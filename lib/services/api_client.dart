@@ -17,14 +17,20 @@ import '../services/widget_service.dart';
 
 class ApiException implements Exception {
   final String message;
+
   /// Machine-readable error code from the backend (e.g. INVALID_INVITE,
   /// HAVE_ACTIVE_STREAK, STREAK_NOT_ACTIVE...). Null when the backend did
-  /// not send one — callers must fall back to [message]/[status].
+  /// not send one â€” callers must fall back to [message]/[status].
   final String? code;
+
   /// HTTP status code (400/401/403/404...) or null for transport errors.
   final int? status;
   ApiException(this.message, {this.code, this.status});
-  bool get isAuthError => status == 401 || code == 'UNAUTHORIZED' || code == 'TOKEN_EXPIRED' || code == 'INVALID_TOKEN';
+  bool get isAuthError =>
+      status == 401 ||
+      code == 'UNAUTHORIZED' ||
+      code == 'TOKEN_EXPIRED' ||
+      code == 'INVALID_TOKEN';
   bool get isNetworkError => status == null;
   @override
   String toString() => message;
@@ -38,13 +44,16 @@ class ApiClient {
 
   PrayerTimesResponse? _cachedPrayerTimes;
   DateTime? _prayerTimesCacheTime;
-  // Cache is only valid for the exact inputs it was built with — a location
+  // Cache is only valid for the exact inputs it was built with â€” a location
   // or calculation-method change must NEVER serve stale times.
   String? _prayerTimesCacheKey;
 
   PrayerTimesResponse? get cachedPrayerTimes {
-    if (_cachedPrayerTimes == null || _prayerTimesCacheTime == null) return null;
-    if (DateTime.now().difference(_prayerTimesCacheTime!) > const Duration(hours: 1)) {
+    if (_cachedPrayerTimes == null || _prayerTimesCacheTime == null) {
+      return null;
+    }
+    if (DateTime.now().difference(_prayerTimesCacheTime!) >
+        const Duration(hours: 1)) {
       _cachedPrayerTimes = null;
       _prayerTimesCacheTime = null;
       return null;
@@ -61,13 +70,14 @@ class ApiClient {
   /// Test-only: seed the prayer-times cache so widget tests can exercise
   /// screen refreshes (e.g. app resume) without any network.
   @visibleForTesting
-  void primePrayerTimesCache(PrayerTimesResponse times,
-      {required String cacheKey}) {
+  void primePrayerTimesCache(
+    PrayerTimesResponse times, {
+    required String cacheKey,
+  }) {
     _cachedPrayerTimes = times;
     _prayerTimesCacheTime = DateTime.now();
     _prayerTimesCacheKey = cacheKey;
   }
-
 
   Map<String, String> _headers() {
     final headers = <String, String>{'Content-Type': 'application/json'};
@@ -83,7 +93,10 @@ class ApiClient {
     try {
       json = jsonDecode(res.body) as Map<String, dynamic>;
     } catch (_) {
-      throw ApiException('Server returned invalid response', status: res.statusCode);
+      throw ApiException(
+        'Server returned invalid response',
+        status: res.statusCode,
+      );
     }
     if (json['success'] != true) {
       throw ApiException(
@@ -95,15 +108,41 @@ class ApiClient {
     return json;
   }
 
-  Future<Map<String, dynamic>> _get(String path) async {
+  Future<Map<String, dynamic>> _get(
+    String path, {
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
+    final sw = Stopwatch()..start();
     http.Response res;
     try {
-      res = await http.get(Uri.parse('$_base$path'), headers: _headers())
-          .timeout(const Duration(seconds: 15));
+      res = await http
+          .get(Uri.parse('$_base$path'), headers: _headers())
+          .timeout(timeout);
     } on Exception {
       rethrow;
     }
-    return _unwrapChecked(res);
+    final netMs = sw.elapsedMilliseconds;
+    final out = _unwrapChecked(res);
+    _logTiming('GET', path, res, netMs, sw.elapsedMilliseconds);
+    return out;
+  }
+
+  void _logTiming(
+    String method,
+    String path,
+    http.Response res,
+    int netMs,
+    int totalMs,
+  ) {
+    if (!kDebugMode) return;
+    final safePath = path
+        .split('?')
+        .first
+        .replaceAll(RegExp(r'[0-9a-f]{24}'), '<id>');
+    debugPrint(
+      '[api-perf] $method $safePath status=${res.statusCode} '
+      'bytes=${res.bodyBytes.length} net=${netMs}ms total=${totalMs}ms',
+    );
   }
 
   Map<String, dynamic> _unwrapChecked(http.Response res) {
@@ -121,26 +160,39 @@ class ApiClient {
     return _unwrap(res);
   }
 
-  Future<Map<String, dynamic>> get(String path) => _get(path);
+  Future<Map<String, dynamic>> get(
+    String path, {
+    Duration timeout = const Duration(seconds: 15),
+  }) => _get(path, timeout: timeout);
 
   /// Public POST for feature repositories (v2 streak, etc.).
-  Future<Map<String, dynamic>> post(String path, Map<String, dynamic> body) => _post(path, body);
+  Future<Map<String, dynamic>> post(String path, Map<String, dynamic> body) =>
+      _post(path, body);
 
-  Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> body) async {
-    final res = await http.post(
-      Uri.parse('$_base$path'),
-      headers: _headers(),
-      body: jsonEncode(body),
-    ).timeout(const Duration(seconds: 15));
-    return _unwrapChecked(res);
+  Future<Map<String, dynamic>> _post(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    final sw = Stopwatch()..start();
+    final res = await http
+        .post(
+          Uri.parse('$_base$path'),
+          headers: _headers(),
+          body: jsonEncode(body),
+        )
+        .timeout(const Duration(seconds: 15));
+    final netMs = sw.elapsedMilliseconds;
+    final out = _unwrapChecked(res);
+    _logTiming('POST', path, res, netMs, sw.elapsedMilliseconds);
+    return out;
   }
 
   // ---------- Prayer ----------
 
   /// Backend `/prayers/times` path. The date travels in the URL as
   /// YYYY-MM-DD (the backend converts it to AlAdhan's DD-MM-YYYY itself,
-  /// see prayerService.js) so the server-side cache — keyed by request URL
-  /// — gets one entry per day instead of serving yesterday's times across
+  /// see prayerService.js) so the server-side cache â€” keyed by request URL
+  /// â€” gets one entry per day instead of serving yesterday's times across
   /// midnight. [method]/[school] are always the caller's resolved settings
   /// (manual choice wins over country auto-detect).
   @visibleForTesting
@@ -167,7 +219,7 @@ class ApiClient {
   }
 
   /// Prayer-times cache key. Only the exact inputs the times were built
-  /// with may be served from cache — coordinates, city, country, timezone,
+  /// with may be served from cache â€” coordinates, city, country, timezone,
   /// civil date, method and school each get their own entry.
   @visibleForTesting
   static String prayerCacheKey({
@@ -179,8 +231,7 @@ class ApiClient {
     required String date,
     required int method,
     required int school,
-  }) =>
-      '$lat|$lng|$city|$country|$timezone|$date|$method|$school';
+  }) => '$lat|$lng|$city|$country|$timezone|$date|$method|$school';
 
   /// The failures the direct AlAdhan call may reasonably hit: HTTP/API
   /// errors, timeout, transport errors. Anything else (JSON shape errors,
@@ -192,7 +243,7 @@ class ApiClient {
       e is http.ClientException ||
       e is IOException;
 
-  /// Sanitized reason for logs. Never the request URL/exception text —
+  /// Sanitized reason for logs. Never the request URL/exception text â€”
   /// those embed the user's coordinates and timezone.
   static String _routeFailureReason(Object e) {
     if (e is ApiException) return e.message;
@@ -200,58 +251,83 @@ class ApiClient {
     return e.runtimeType.toString();
   }
 
-  Future<PrayerTimesResponse> getPrayerTimes(String city, String country,
-      {required String date, required int method, required int school}) async {
-    final json = await _get(prayerTimesPath(
+  Future<PrayerTimesResponse> getPrayerTimes(
+    String city,
+    String country, {
+    required String date,
+    required int method,
+    required int school,
+  }) async {
+    final json = await _get(
+      prayerTimesPath(
         city: city,
         country: country,
         date: date,
         method: method,
-        school: school));
+        school: school,
+      ),
+    );
     return PrayerTimesResponse.fromJson(json['data'] as Map<String, dynamic>);
   }
 
   Future<PrayerTimesResponse> getPrayerTimesForDate(
-      String city, String country, DateTime date,
-      {required int method, required int school}) async {
+    String city,
+    String country,
+    DateTime date, {
+    required int method,
+    required int school,
+  }) async {
     final d =
         '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
-    final json = await _get(prayerTimesPath(
+    final json = await _get(
+      prayerTimesPath(
         city: city,
         country: country,
         date: d,
         method: method,
-        school: school));
+        school: school,
+      ),
+    );
     return PrayerTimesResponse.fromJson(json['data'] as Map<String, dynamic>);
   }
 
-  Future<PrayerTimesResponse> getPrayerTimesByCoords(double lat, double lng) async {
+  Future<PrayerTimesResponse> getPrayerTimesByCoords(
+    double lat,
+    double lng,
+  ) async {
     final json = await _get('/prayers/times?lat=$lat&lng=$lng');
     return PrayerTimesResponse.fromJson(json['data'] as Map<String, dynamic>);
   }
 
-  Future<PrayerTimesResponse> getPrayerTimesFor(AppState state, {bool useCache = true}) async {
+  Future<PrayerTimesResponse> getPrayerTimesFor(
+    AppState state, {
+    bool useCache = true,
+  }) async {
     final lat = state.lat ?? 0.0;
     final lng = state.lng ?? 0.0;
     final city = state.prayerCityParam;
     final country = state.prayerCountryParam;
     final timezone = state.locationTimezone;
     final date = DateTime.now();
-    final dateStr = dateService.formatDateAsYYYYMMDD(date: date, timezone: timezone);
+    final dateStr = dateService.formatDateAsYYYYMMDD(
+      date: date,
+      timezone: timezone,
+    );
     final method = state.prayerMethod;
     final school = state.asrSchool;
 
-    // Cache is only valid for the exact inputs it was built with — a
+    // Cache is only valid for the exact inputs it was built with â€” a
     // location/method/school change or a new day must refetch.
     final cacheKey = prayerCacheKey(
-        lat: lat,
-        lng: lng,
-        city: city,
-        country: country,
-        timezone: timezone,
-        date: dateStr,
-        method: method,
-        school: school);
+      lat: lat,
+      lng: lng,
+      city: city,
+      country: country,
+      timezone: timezone,
+      date: dateStr,
+      method: method,
+      school: school,
+    );
     if (useCache && _prayerTimesCacheKey == cacheKey) {
       final cached = cachedPrayerTimes;
       if (cached != null) return cached;
@@ -262,7 +338,7 @@ class ApiClient {
     // ignore: prefer_final_locals
     PrayerTimesResponse result;
     if (lat != 0.0 && lng != 0.0) {
-      // Local first: `adhan` computes offline in-process — zero network,
+      // Local first: `adhan` computes offline in-process â€” zero network,
       // zero server load, and correct even without connectivity (F3).
       final local = LocalPrayerTimesService.calculate(
         lat: lat,
@@ -270,7 +346,7 @@ class ApiClient {
         timezone: timezone,
         // The location's civil day (never the device's date fields): near
         // midnight the device can already be on tomorrow while [dateStr]
-        // — and every other route below — is still today.
+        // â€” and every other route below â€” is still today.
         date: DateTime.parse(dateStr),
         method: method,
         school: school,
@@ -279,49 +355,81 @@ class ApiClient {
         debugPrint('PrayerTimes: route=local (adhan)');
         result = local;
       } else {
-        // Coordinates rejected by the local calculator (should be rare) —
+        // Coordinates rejected by the local calculator (should be rare) â€”
         // keep the old network paths as a safety net.
         try {
-          result = await _getAladhanPrayerTimes(lat, lng, timezone, dateStr, method, school);
+          result = await _getAladhanPrayerTimes(
+            lat,
+            lng,
+            timezone,
+            dateStr,
+            method,
+            school,
+          );
           debugPrint('PrayerTimes: route=aladhan-direct');
         } catch (e) {
           if (!_isAladhanRouteFailure(e)) rethrow;
           debugPrint(
-              'PrayerTimes: aladhan-direct failed (${_routeFailureReason(e)}) -> route=backend-city');
-          result = await getPrayerTimes(city, country,
-              date: dateStr, method: method, school: school);
+            'PrayerTimes: aladhan-direct failed (${_routeFailureReason(e)}) -> route=backend-city',
+          );
+          result = await getPrayerTimes(
+            city,
+            country,
+            date: dateStr,
+            method: method,
+            school: school,
+          );
         }
       }
     } else {
       debugPrint('PrayerTimes: route=backend-city (no coordinates)');
-      result = await getPrayerTimes(city, country,
-          date: dateStr, method: method, school: school);
+      result = await getPrayerTimes(
+        city,
+        country,
+        date: dateStr,
+        method: method,
+        school: school,
+      );
     }
     _cachedPrayerTimes = result;
     _prayerTimesCacheTime = DateTime.now();
     _prayerTimesCacheKey = cacheKey;
     // Home screen widget (F2): keep the widget's copy of today's times in
     // sync whenever fresh times land (fire-and-forget, fully guarded).
-    unawaited(WidgetService.savePrayerTimes(result, city: state.displayCityName));
+    unawaited(
+      WidgetService.savePrayerTimes(result, city: state.displayCityName),
+    );
     return result;
   }
 
   Future<PrayerTimesResponse> _getAladhanPrayerTimes(
-      double lat, double lng, String timezone, String dateStr, int method, int school) async {
+    double lat,
+    double lng,
+    String timezone,
+    String dateStr,
+    int method,
+    int school,
+  ) async {
     final dateParts = dateStr.split('-');
     final aladhanDate = aladhanDateFromYmd(dateStr);
     final uri = Uri.parse(
-        'https://api.aladhan.com/v1/timings/$aladhanDate?latitude=$lat&longitude=$lng&timezone=${Uri.encodeQueryComponent(timezone)}&method=$method&school=$school');
+      'https://api.aladhan.com/v1/timings/$aladhanDate?latitude=$lat&longitude=$lng&timezone=${Uri.encodeQueryComponent(timezone)}&method=$method&school=$school',
+    );
     final res = await http
         .get(uri, headers: {'User-Agent': 'SajdaDataplus/1.0'})
         .timeout(const Duration(seconds: 15));
-    if (res.statusCode >= 400) throw ApiException('AlAdhan HTTP ${res.statusCode}');
+    if (res.statusCode >= 400) {
+      throw ApiException('AlAdhan HTTP ${res.statusCode}');
+    }
     final json = jsonDecode(res.body) as Map<String, dynamic>;
     if (json['code'] != 200) throw ApiException('AlAdhan API error');
     final timings = json['data']['timings'] as Map<String, dynamic>;
     final prayers = <PrayerTime>[];
     for (final name in ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']) {
-      final time = (timings[name]?.toString() ?? '').replaceAll(RegExp(r'\s*\(.*\)'), '');
+      final time = (timings[name]?.toString() ?? '').replaceAll(
+        RegExp(r'\s*\(.*\)'),
+        '',
+      );
       if (time.isNotEmpty) prayers.add(PrayerTime(name, time));
     }
 
@@ -341,11 +449,17 @@ class ApiClient {
       fullAr: hijriInfo.fullAr,
       monthNumber: hijriInfo.month,
     );
-    return PrayerTimesResponse(prayers: prayers, date: dateStr, hijri: hijriInfoModel);
+    return PrayerTimesResponse(
+      prayers: prayers,
+      date: dateStr,
+      hijri: hijriInfoModel,
+    );
   }
 
   Future<NextPrayerResponse> getNextPrayer(String city, String country) async {
-    final json = await _get('/prayers/next-prayer?city=${Uri.encodeQueryComponent(city)}&country=${Uri.encodeQueryComponent(country)}');
+    final json = await _get(
+      '/prayers/next-prayer?city=${Uri.encodeQueryComponent(city)}&country=${Uri.encodeQueryComponent(country)}',
+    );
     return NextPrayerResponse.fromJson(json['data'] as Map<String, dynamic>);
   }
 
@@ -356,7 +470,10 @@ class ApiClient {
     final date = DateTime.now();
     // Same rule as getPrayerTimesFor: the location's civil day, never the
     // device's date fields (they can already be tomorrow near midnight).
-    final dateStr = dateService.formatDateAsYYYYMMDD(date: date, timezone: timezone);
+    final dateStr = dateService.formatDateAsYYYYMMDD(
+      date: date,
+      timezone: timezone,
+    );
     final method = state.prayerMethod;
     final school = state.asrSchool;
 
@@ -374,17 +491,30 @@ class ApiClient {
 
       try {
         final uri = Uri.parse(
-            'https://api.aladhan.com/v1/timings/${aladhanDateFromYmd(dateStr)}?latitude=$lat&longitude=$lng&timezone=${Uri.encodeQueryComponent(timezone)}&method=$method&school=$school');
+          'https://api.aladhan.com/v1/timings/${aladhanDateFromYmd(dateStr)}?latitude=$lat&longitude=$lng&timezone=${Uri.encodeQueryComponent(timezone)}&method=$method&school=$school',
+        );
         final res = await http
             .get(uri, headers: {'User-Agent': 'SajdaDataplus/1.0'})
             .timeout(const Duration(seconds: 15));
-        if (res.statusCode >= 400) throw ApiException('AlAdhan HTTP ${res.statusCode}');
+        if (res.statusCode >= 400) {
+          throw ApiException('AlAdhan HTTP ${res.statusCode}');
+        }
         final json = jsonDecode(res.body) as Map<String, dynamic>;
         if (json['code'] != 200) throw ApiException('AlAdhan API error');
         final timings = json['data']['timings'] as Map<String, dynamic>;
         final prayers = <PrayerTime>[];
-        for (final name in ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']) {
-          final time = (timings[name]?.toString() ?? '').replaceAll(RegExp(r'\s*\(.*\)'), '');
+        for (final name in [
+          'Fajr',
+          'Sunrise',
+          'Dhuhr',
+          'Asr',
+          'Maghrib',
+          'Isha',
+        ]) {
+          final time = (timings[name]?.toString() ?? '').replaceAll(
+            RegExp(r'\s*\(.*\)'),
+            '',
+          );
           if (time.isNotEmpty) prayers.add(PrayerTime(name, time));
         }
 
@@ -401,45 +531,55 @@ class ApiClient {
           monthNumber: hijriInfo.month,
         );
         return _buildNextPrayer(
-          PrayerTimesResponse(prayers: prayers, date: dateStr, hijri: hijriInfoModel),
+          PrayerTimesResponse(
+            prayers: prayers,
+            date: dateStr,
+            hijri: hijriInfoModel,
+          ),
           timezone,
         );
       } catch (e) {
         if (!_isAladhanRouteFailure(e)) rethrow;
         debugPrint(
-            'PrayerTimes: aladhan-direct failed (${_routeFailureReason(e)}) -> route=backend-city (next-prayer)');
+          'PrayerTimes: aladhan-direct failed (${_routeFailureReason(e)}) -> route=backend-city (next-prayer)',
+        );
       }
     }
     final city = state.prayerCityParam;
     final country = state.prayerCountryParam;
-    final json = await _get('/prayers/next-prayer?city=${Uri.encodeQueryComponent(city)}&country=${Uri.encodeQueryComponent(country)}');
+    final json = await _get(
+      '/prayers/next-prayer?city=${Uri.encodeQueryComponent(city)}&country=${Uri.encodeQueryComponent(country)}',
+    );
     return NextPrayerResponse.fromJson(json['data'] as Map<String, dynamic>);
   }
 
   /// Derives the current/next prayer from [response] evaluated in the
-  /// SAME timezone the prayer times are expressed in — never the device
+  /// SAME timezone the prayer times are expressed in â€” never the device
   /// clock (device TZ can differ from the selected location while travel).
-  NextPrayerResponse _buildNextPrayer(PrayerTimesResponse response, String timezone) {
+  NextPrayerResponse _buildNextPrayer(
+    PrayerTimesResponse response,
+    String timezone,
+  ) {
     final prayers = response.prayers;
     final currentTimeHm = dateService.nowHmInTimezone(timezone);
     final currentTime =
         '${currentTimeHm.$1.toString().padLeft(2, '0')}:${currentTimeHm.$2.toString().padLeft(2, '0')}';
     final currentMinutes = currentTimeHm.$1 * 60 + currentTimeHm.$2;
-    final prayerTimes = prayers.map((p) {
-      final clean = p.time.replaceAll(RegExp(r'\s*\(.*\)'), '');
-      final parts = clean.split(':');
-      final h = parts.length >= 2 ? int.tryParse(parts[0]) : null;
-      final m = parts.length >= 2 ? int.tryParse(parts[1]) : null;
-      if (h == null || m == null) return null;
-      return {
-        'name': p.name,
-        'time': clean,
-        'totalMinutes': h * 60 + m,
-      };
-    }).whereType<Map<String, dynamic>>().toList();
+    final prayerTimes = prayers
+        .map((p) {
+          final clean = p.time.replaceAll(RegExp(r'\s*\(.*\)'), '');
+          final parts = clean.split(':');
+          final h = parts.length >= 2 ? int.tryParse(parts[0]) : null;
+          final m = parts.length >= 2 ? int.tryParse(parts[1]) : null;
+          if (h == null || m == null) return null;
+          return {'name': p.name, 'time': clean, 'totalMinutes': h * 60 + m};
+        })
+        .whereType<Map<String, dynamic>>()
+        .toList();
 
-    final nextPrayers =
-        prayerTimes.where((p) => (p['totalMinutes'] as int) > currentMinutes).toList();
+    final nextPrayers = prayerTimes
+        .where((p) => (p['totalMinutes'] as int) > currentMinutes)
+        .toList();
 
     Map<String, dynamic> next;
     bool isTomorrow;
@@ -540,10 +680,8 @@ class ApiClient {
   // ---------- Account ----------
 
   Future<void> deleteAccount(AppState state) async {
-    await http.delete(
-      Uri.parse('$_base/auth/account'),
-      headers: _headers(),
-    ).timeout(const Duration(seconds: 15));
+    await http
+        .delete(Uri.parse('$_base/auth/account'), headers: _headers())
+        .timeout(const Duration(seconds: 15));
   }
 }
-

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -118,12 +119,17 @@ class MyGroupsScreen extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 10),
                     child: GroupCard(
                       group: g,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              GroupDashboardScreen(groupId: g.groupId),
-                        ),
-                      ),
+                      onTap: () {
+                        if (kDebugMode) {
+                          debugPrint('[group-open] tap group=${g.groupId}');
+                        }
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                GroupDashboardScreen(groupId: g.groupId),
+                          ),
+                        );
+                      },
                       onLongPress: () => showGroupActionsSheet(context, g),
                     ),
                   ),

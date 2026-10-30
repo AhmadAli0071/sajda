@@ -1,18 +1,27 @@
-import 'dart:math' as math;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../data/garden_worlds.dart';
+import '../models/garden.dart';
+import '../services/auth_service.dart';
+import '../services/garden_progression_service.dart';
 import '../services/sajda_stats_service.dart';
+import '../services/streak_v2_api.dart';
 import '../state/app_state.dart';
 import '../state/streak_state.dart';
 import '../theme/app_theme.dart';
-import '../utils/share_image.dart';
+import '../widgets/garden/garden_completion_dialog.dart';
+import '../widgets/garden/garden_scene.dart';
+import '../widgets/garden/garden_share.dart';
+import 'garden_collection_screen.dart';
 
-/// F7 — a living garden that reflects on-device worship stats.
+/// F7 — a six-world journey that reflects on-device worship stats.
 ///
-/// Trees grow with active days, flowers bloom from tasbeeh sets, and fireflies
-/// appear once the user has kept a best streak of at least a week.
+/// Active prayer days grow each world through four stages. Every ten completed
+/// tasbeeh sets earn ten flowers (up to 100), and flowers unlock new worlds.
+/// Best streaks add fireflies, lighting and rare scenery.
 class PrayerGardenScreen extends StatefulWidget {
   const PrayerGardenScreen({super.key});
 
@@ -21,256 +30,708 @@ class PrayerGardenScreen extends StatefulWidget {
 }
 
 class _PrayerGardenScreenState extends State<PrayerGardenScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
+    with WidgetsBindingObserver {
+  final GardenProgressionService _garden = GardenProgressionService.instance;
+
+  SajdaStatsService? _stats;
+  StreakState? _streak;
+  bool _listenersAttached = false;
+  bool _initializing = true;
+  bool _syncing = false;
+  bool _syncAgain = false;
+  bool _syncScheduled = false;
+  bool _celebrationOpen = false;
+  String? _error;
+  String? _viewWorldId;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 8),
-    )..repeat();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _initialize());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_listenersAttached) return;
+    _listenersAttached = true;
+    _stats = context.read<SajdaStatsService>()..addListener(_onStatsChanged);
+    _streak = context.read<StreakState>()..addListener(_onStatsChanged);
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    _stats?.removeListener(_onStatsChanged);
+    _streak?.removeListener(_onStatsChanged);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_syncGarden());
+    }
+  }
+
+  Future<void> _initialize() async {
+    try {
+      final stats = context.read<SajdaStatsService>();
+      final streak = context.read<StreakState>();
+      await stats.load();
+      await _garden.load();
+      if (!mounted) return;
+      setState(() => _initializing = false);
+      unawaited(_refreshRemoteStats(stats, streak));
+      await _syncGarden();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _initializing = false;
+        _error = 'error';
+      });
+    }
+  }
+
+  /// Best-effort backfill of streak state and month history. Never counts as
+  /// new progress — it only mirrors authoritative server data already earned.
+  Future<void> _refreshRemoteStats(
+    SajdaStatsService stats,
+    StreakState streak,
+  ) async {
+    if (!AuthService.instance.isAuthenticated) return;
+    try {
+      if (streak.soloPhase == StreakLoadPhase.idle) {
+        await streak.refreshSolo(silent: true);
+      }
+      final now = DateTime.now();
+      for (var i = 0; i < 3; i++) {
+        final month = DateTime(now.year, now.month - i);
+        final history = await StreakV2Api.instance.getSoloHistory(
+          year: month.year,
+          month: month.month,
+        );
+        await stats.mergeHistory(history);
+      }
+      await _syncGarden();
+    } catch (_) {
+      // Offline — local stats and saved Garden progress still render.
+    }
+  }
+
+  void _onStatsChanged() {
+    if (!mounted || _syncScheduled) return;
+    _syncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncScheduled = false;
+      if (!mounted) return;
+      unawaited(_syncGarden());
+    });
+  }
+
+  Future<void> _syncGarden() async {
+    if (_syncing) {
+      _syncAgain = true;
+      return;
+    }
+    _syncing = true;
+    try {
+      final stats = context.read<SajdaStatsService>();
+      final streak = context.read<StreakState>();
+      final result = await _garden.sync(
+        activeDays: stats.activeDays,
+        tasbeehSets: stats.tasbeehSets,
+        bestStreak: streak.solo?.bestStreak ?? 0,
+      );
+      if (!mounted) return;
+      if (result.save.pendingCelebrations.isNotEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(_maybeShowCelebration());
+        });
+      }
+    } catch (_) {
+      // Keep the last persisted Garden state on transient read failures.
+    } finally {
+      _syncing = false;
+      if (_syncAgain) {
+        _syncAgain = false;
+        unawaited(_syncGarden());
+      }
+    }
+  }
+
+  Future<void> _maybeShowCelebration() async {
+    if (!mounted || _celebrationOpen) return;
+    final pending = _garden.save.pendingCelebrations;
+    if (pending.isEmpty) return;
+    final world = gardenWorldFor(pending.first);
+    if (world == null) {
+      await _garden.acknowledgeCelebration(pending.first);
+      return;
+    }
+    final app = context.read<AppState>();
+    final save = _garden.save;
+    final scene = GardenSceneData.fromSave(save, world);
+    final worldIndex = gardenWorlds.indexWhere((w) => w.id == world.id);
+    final hasNextWorld =
+        worldIndex >= 0 && worldIndex < gardenWorlds.length - 1;
+    _celebrationOpen = true;
+    try {
+      await showGardenCompletionDialog(
+        context: context,
+        app: app,
+        world: world,
+        scene: scene,
+        completion: save.completions[world.id],
+        activeDays: save.activeDaysHighWater,
+        tasbeehSets: save.tasbeehSetsHighWater,
+        bestStreak: save.bestStreakHighWater,
+        hasNextWorld: hasNextWorld,
+      );
+    } finally {
+      // Persist acknowledgement only after the modal has actually closed.
+      // App termination mid-modal leaves the queue intact for one retry.
+      await _garden.acknowledgeCelebration(world.id);
+      _celebrationOpen = false;
+    }
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_maybeShowCelebration());
+    });
+  }
+
+  void _openWorld(GardenWorld world, GardenSave save) {
+    final app = context.read<AppState>();
+    if (!save.isUnlocked(world.id)) {
+      final flowers = gardenFlowerBalance(save.tasbeehSetsHighWater);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            app.t(
+              'Earn ${world.unlockFlowers} flowers to unlock ${world.nameEn}. '
+                  'You have $flowers of ${world.unlockFlowers}.',
+              '${world.nameUr} کھولنے کے لیے ${world.unlockFlowers} پھول حاصل کریں۔ '
+                  'آپ کے پاس ${world.unlockFlowers} میں سے $flowers پھول ہیں۔',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    setState(() {
+      _viewWorldId = world.id == save.activeWorldId ? null : world.id;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final statsService = context.watch<SajdaStatsService>();
-    final streak = context.watch<StreakState>();
+    final garden = context.watch<GardenProgressionService>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final stats = statsService.snapshot(
-      currentStreak: streak.solo?.currentStreak ?? 0,
-      bestStreak: streak.solo?.bestStreak ?? 0,
-    );
-    final trees = (stats.activeDays / 2).ceil().clamp(0, 18);
-    final flowers = (stats.tasbeehSets / 10).ceil().clamp(0, 26);
-    final fireflies = stats.bestStreak >= 7
-        ? (stats.bestStreak / 7).ceil().clamp(0, 9)
-        : 0;
+
+    if (_initializing) {
+      return Scaffold(
+        backgroundColor: isDark
+            ? AppColors.darkBackground
+            : AppColors.lightBackground,
+        appBar: AppBar(title: Text(app.t('Prayer Garden', 'نماز کا باغ'))),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(height: 14),
+              Text(
+                app.t('Growing your garden…', 'آپ کا باغ اگ رہا ہے…'),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_error != null && !garden.loaded) {
+      return Scaffold(
+        backgroundColor: isDark
+            ? AppColors.darkBackground
+            : AppColors.lightBackground,
+        appBar: AppBar(title: Text(app.t('Prayer Garden', 'نماز کا باغ'))),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.cloud_off_rounded, size: 40),
+                const SizedBox(height: 12),
+                Text(
+                  app.t(
+                    'Your garden could not be loaded. Your saved progress is safe.',
+                    'آپ کا باغ لوڈ نہیں ہو سکا۔ آپ کی محفوظ پیش رفت محفوظ ہے۔',
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 14),
+                FilledButton(
+                  onPressed: () {
+                    setState(() {
+                      _initializing = true;
+                      _error = null;
+                    });
+                    unawaited(_initialize());
+                  },
+                  child: Text(app.t('Try again', 'دوبارہ کوشش کریں')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final save = garden.save;
+    final stats = context.watch<SajdaStatsService>();
+    final activeWorld = gardenWorldFor(save.activeWorldId) ?? firstGardenWorld;
+    final viewedWorld = gardenWorldFor(_viewWorldId) ?? activeWorld;
+    final viewingOther = viewedWorld.id != activeWorld.id;
+    final scene = GardenSceneData.fromSave(save, viewedWorld);
+    final days = save.activeDaysHighWater;
+    final flowers = gardenFlowerBalance(save.tasbeehSetsHighWater);
+    final todayPrayers = stats.countOn(DateTime.now()).clamp(0, 5);
+    final completion = save.completions[viewedWorld.id];
+    final completedCount = save.completions.length;
+    GardenWorld? nextLockedWorld;
+    for (final world in gardenWorlds) {
+      if (!save.isUnlocked(world.id)) {
+        nextLockedWorld = world;
+        break;
+      }
+    }
 
     return Scaffold(
-      backgroundColor:
-          isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : AppColors.lightBackground,
       appBar: AppBar(
         title: Text(app.t('Prayer Garden', 'نماز کا باغ')),
         actions: [
           IconButton(
+            tooltip: app.t('Garden collection', 'باغ کا مجموعہ'),
+            icon: const Icon(Icons.auto_stories_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const GardenCollectionScreen()),
+            ),
+          ),
+          IconButton(
             tooltip: app.t('Share', 'شیئر کریں'),
             icon: const Icon(Icons.ios_share_rounded),
-            onPressed: () => shareWidgetAsImage(
+            onPressed: () => showGardenShareSheet(
               context: context,
-              widget: _GardenShareCard(
-                app: app,
-                stats: stats,
-                trees: trees,
-                flowers: flowers,
-              ),
-              fileName: 'sajda_prayer_garden',
-              caption:
-                  '${app.t('My Prayer Garden', 'میرا نماز کا باغ')} — '
-                  '${app.t('$trees trees, $flowers flowers', '$trees درخت، $flowers پھول')}\n'
-                  'https://play.google.com/store/apps/details?id=com.sajda.dataplus',
+              app: app,
+              world: viewedWorld,
+              scene: scene,
+              completion: completion,
+              activeDays: days,
+              tasbeehSets: save.tasbeehSetsHighWater,
+              bestStreak: save.bestStreakHighWater,
+              initialKind: scene.complete
+                  ? GardenShareKind.achievementCard
+                  : GardenShareKind.gardenImage,
             ),
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          Container(
-            height: 430,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
-              gradient: const LinearGradient(
-                colors: [Color(0xFF071E2B), Color(0xFF0F4C5C), Color(0xFF1B7F6B)],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
+      body: RefreshIndicator(
+        onRefresh: _syncGarden,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          children: [
+            _GardenHero(
+              app: app,
+              world: viewedWorld,
+              scene: scene,
+              save: save,
+              viewingOther: viewingOther,
+              onBackToCurrent: () => setState(() => _viewWorldId = null),
             ),
-            child: Stack(
+            const SizedBox(height: 14),
+            Row(
               children: [
-                Positioned(
-                  top: 34,
-                  right: 36,
-                  child: Container(
-                    width: 54,
-                    height: 54,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0xFFFFF3C4).withValues(alpha: 0.92),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFFFF3C4).withValues(alpha: 0.5),
-                          blurRadius: 40,
-                          spreadRadius: 14,
-                        ),
-                      ],
-                    ),
+                Expanded(
+                  child: _StatCard(
+                    icon: Icons.today_rounded,
+                    value: '$todayPrayers/5',
+                    label: app.t("Today's prayers", 'آج کی نمازیں'),
+                    color: const Color(0xFF1B7F5C),
+                    isDark: isDark,
                   ),
                 ),
-                AnimatedBuilder(
-                  animation: _controller,
-                  builder: (context, _) => CustomPaint(
-                    size: Size.infinite,
-                    painter: _GardenPainter(
-                      trees: trees,
-                      flowers: flowers,
-                      fireflies: fireflies,
-                      phase: _controller.value,
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 16,
-                  right: 16,
-                  bottom: 14,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.34),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.12),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.park_rounded,
-                            color: Colors.white, size: 20),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            app.t(
-                              '$trees trees • $flowers flowers',
-                              '$trees درخت • $flowers پھول',
-                            ),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          app.t(
-                            '${stats.currentStreak}-day streak',
-                            '${stats.currentStreak} دن کا سلسلہ',
-                          ),
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.72),
-                            fontSize: 10.5,
-                          ),
-                        ),
-                      ],
-                    ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _StatCard(
+                    icon: Icons.mosque_rounded,
+                    value: '$days',
+                    label: app.t('Active prayer days', 'فعال نماز دن'),
+                    color: const Color(0xFF1B7F5C),
+                    isDark: isDark,
                   ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: _StatCard(
-                  icon: Icons.park_rounded,
-                  value: '$trees',
-                  label: app.t('Trees grown', 'اگائے گئے درخت'),
-                  color: const Color(0xFF1B7F5C),
-                  isDark: isDark,
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _StatCard(
+                    icon: Icons.local_florist_rounded,
+                    value: '$flowers/100',
+                    label: app.t('Flowers', 'پھول'),
+                    color: const Color(0xFFC0392B),
+                    isDark: isDark,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _StatCard(
-                  icon: Icons.local_florist_rounded,
-                  value: '$flowers',
-                  label: app.t('Flowers bloomed', 'کھلے پھول'),
-                  color: const Color(0xFFC0392B),
-                  isDark: isDark,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _StatCard(
+                    icon: Icons.local_fire_department_rounded,
+                    value: '${save.bestStreakHighWater}',
+                    label: app.t('Best streak', 'بہترین سلسلہ'),
+                    color: const Color(0xFFB9770E),
+                    isDark: isDark,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _StatCard(
-                  icon: Icons.local_fire_department_rounded,
-                  value: '${stats.bestStreak}',
-                  label: app.t('Best streak', 'بہترین سلسلہ'),
-                  color: const Color(0xFFB9770E),
-                  isDark: isDark,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _StatCard(
-                  icon: Icons.auto_awesome_rounded,
-                  value: '$fireflies',
-                  label: app.t('Fireflies', 'جگنو'),
-                  color: const Color(0xFF7D3C98),
-                  isDark: isDark,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
+              ],
+            ),
+            const SizedBox(height: 16),
+            _WorldJourney(
+              app: app,
+              save: save,
+              activeWorld: activeWorld,
+              viewedWorld: viewedWorld,
+              onWorldTap: (world) => _openWorld(world, save),
+              isDark: isDark,
+            ),
+            const SizedBox(height: 14),
+            _ProgressCard(
+              app: app,
+              world: viewedWorld,
+              scene: scene,
+              days: days,
+              flowers: flowers,
+              todayPrayers: todayPrayers,
+              nextLockedWorld: nextLockedWorld,
+              isDark: isDark,
+            ),
+            const SizedBox(height: 12),
+            _BonusesCard(app: app, save: save, isDark: isDark),
+            const SizedBox(height: 12),
+            Material(
               color: isDark ? AppColors.darkSurface : AppColors.lightCard,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: isDark ? AppColors.darkSurfaceAlt : AppColors.lightBorder,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const GardenCollectionScreen(),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(9),
+                        decoration: BoxDecoration(
+                          color: const Color(
+                            0xFF1B7F5C,
+                          ).withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.auto_stories_rounded,
+                          color: Color(0xFF1B7F5C),
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              app.t('Garden Collection', 'باغ کا مجموعہ'),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              app.t(
+                                '$completedCount of 6 worlds preserved',
+                                '6 میں سے $completedCount دنیائیں محفوظ',
+                              ),
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded),
+                    ],
+                  ),
+                ),
               ),
             ),
-            child: Column(
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GardenHero extends StatelessWidget {
+  final AppState app;
+  final GardenWorld world;
+  final GardenSceneData scene;
+  final GardenSave save;
+  final bool viewingOther;
+  final VoidCallback onBackToCurrent;
+
+  const _GardenHero({
+    required this.app,
+    required this.world,
+    required this.scene,
+    required this.save,
+    required this.viewingOther,
+    required this.onBackToCurrent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isUrdu = app.language == 'ur';
+    final complete = save.isCompleted(world.id);
+    final stage = complete ? 3 : scene.stage;
+    final days = save.activeDaysHighWater;
+    final progress = complete ? 1.0 : world.progressAt(days);
+    return Container(
+      height: 420,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        color: const Color(0xFF071E2B),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          GardenScene(world: world, data: scene, animate: true),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.black.withValues(alpha: 0.3),
+                  Colors.transparent,
+                  Colors.black.withValues(alpha: 0.08),
+                  Colors.black.withValues(alpha: 0.62),
+                ],
+                stops: const [0, 0.24, 0.6, 1],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 14,
+            right: 14,
+            top: 14,
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  app.t('How your garden grows', 'آپ کا باغ کیسے بڑھتا ہے'),
-                  style: const TextStyle(
-                      fontSize: 14, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 10),
-                _LegendRow(
-                  color: const Color(0xFF1B7F5C),
-                  icon: Icons.park_rounded,
-                  text: app.t(
-                    'Every 2 active prayer days grows a tree.',
-                    'ہر 2 فعال نماز دن ایک درخت اگاتے ہیں۔',
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          if (viewingOther)
+                            Container(
+                              margin: const EdgeInsets.only(right: 6),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.4),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                app.t('VIEWING', 'دیکھ رہے ہیں'),
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 6.5,
+                                  letterSpacing: 0.8,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                          Flexible(
+                            child: Text(
+                              app.t(world.nameEn, world.nameUr),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w900,
+                                shadows: [
+                                  Shadow(color: Colors.black38, blurRadius: 8),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        app.t(world.descriptionEn, world.descriptionUr),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.8),
+                          fontSize: 10,
+                          height: 1.35,
+                          shadows: const [
+                            Shadow(color: Colors.black38, blurRadius: 6),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                _LegendRow(
-                  color: const Color(0xFFC0392B),
-                  icon: Icons.local_florist_rounded,
-                  text: app.t(
-                    'Every 10 tasbeeh sets blooms a flower.',
-                    'ہر 10 تسبیح کے دور ایک پھول کھلاتے ہیں۔',
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 5,
                   ),
-                ),
-                const SizedBox(height: 8),
-                _LegendRow(
-                  color: const Color(0xFF7D3C98),
-                  icon: Icons.auto_awesome_rounded,
-                  text: app.t(
-                    'A 7-day best streak brings fireflies to your garden.',
-                    '7 دن کا بہترین سلسلہ آپ کے باغ میں جگنو لاتا ہے۔',
+                  decoration: BoxDecoration(
+                    color: complete
+                        ? const Color(0xFFE9C46A)
+                        : Colors.black.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.18),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        complete
+                            ? Icons.emoji_events_rounded
+                            : Icons.spa_rounded,
+                        size: 11,
+                        color: complete
+                            ? const Color(0xFF3D2E00)
+                            : Colors.white,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        gardenStageName(stage, isUrdu),
+                        style: TextStyle(
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w900,
+                          color: complete
+                              ? const Color(0xFF3D2E00)
+                              : Colors.white,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
+            ),
+          ),
+          Positioned(
+            left: 14,
+            right: 14,
+            bottom: 12,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.34),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        complete
+                            ? Icons.check_circle_rounded
+                            : Icons.mosque_rounded,
+                        color: complete
+                            ? const Color(0xFFE9C46A)
+                            : Colors.white,
+                        size: 15,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          complete
+                              ? app.t('Garden complete', 'باغ مکمل')
+                              : app.t(
+                                  '${days.clamp(0, world.completeActiveDays)}'
+                                      ' of ${world.completeActiveDays} active prayer days',
+                                  '${world.completeActiveDays} میں سے '
+                                      '${days.clamp(0, world.completeActiveDays)} فعال نماز دن',
+                                ),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      if (viewingOther)
+                        GestureDetector(
+                          onTap: onBackToCurrent,
+                          child: Text(
+                            app.t('Back to current', 'موجودہ پر واپس'),
+                            style: const TextStyle(
+                              color: Color(0xFFE9C46A),
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 7),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 5,
+                      backgroundColor: Colors.white.withValues(alpha: 0.16),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        complete
+                            ? const Color(0xFFE9C46A)
+                            : const Color(0xFF7BE3D2),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -297,34 +758,43 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkSurface : AppColors.lightCard,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDark ? AppColors.darkSurfaceAlt : AppColors.lightBorder,
         ),
       ),
       child: Row(
         children: [
-          Icon(icon, color: color, size: 22),
-          const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                value,
-                style: const TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.w900, height: 1.1),
-              ),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+          Icon(icon, color: color, size: 20),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
+                    height: 1.1,
+                  ),
                 ),
-              ),
-            ],
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -332,31 +802,212 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-class _LegendRow extends StatelessWidget {
-  final Color color;
-  final IconData icon;
-  final String text;
+class _WorldJourney extends StatelessWidget {
+  final AppState app;
+  final GardenSave save;
+  final GardenWorld activeWorld;
+  final GardenWorld viewedWorld;
+  final ValueChanged<GardenWorld> onWorldTap;
+  final bool isDark;
 
-  const _LegendRow({
-    required this.color,
-    required this.icon,
-    required this.text,
+  const _WorldJourney({
+    required this.app,
+    required this.save,
+    required this.activeWorld,
+    required this.viewedWorld,
+    required this.onWorldTap,
+    required this.isDark,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: color, size: 17),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.4,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                app.t('Your journey', 'آپ کا سفر'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
             ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                app.t(
+                  '${gardenWorlds.where((w) => save.isUnlocked(w.id)).length} of 6 unlocked',
+                  '6 میں سے ${gardenWorlds.where((w) => save.isUnlocked(w.id)).length} کھلی',
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: TextStyle(
+                  fontSize: 9.5,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 126,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: gardenWorlds.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 9),
+            itemBuilder: (context, index) {
+              final world = gardenWorlds[index];
+              final unlocked = save.isUnlocked(world.id);
+              final completed = save.isCompleted(world.id);
+              final selected = world.id == viewedWorld.id;
+              return SizedBox(
+                width: 128,
+                child: Material(
+                  color: isDark ? AppColors.darkSurface : AppColors.lightCard,
+                  borderRadius: BorderRadius.circular(14),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => onWorldTap(world),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: selected
+                              ? const Color(0xFF1B7F5C)
+                              : (isDark
+                                    ? AppColors.darkSurfaceAlt
+                                    : AppColors.lightBorder),
+                          width: selected ? 2 : 1,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                GardenScene(
+                                  world: world,
+                                  data: GardenSceneData.fromSave(save, world),
+                                  animate: false,
+                                ),
+                                if (!unlocked)
+                                  Container(
+                                    color: Colors.black.withValues(alpha: 0.55),
+                                    child: Center(
+                                      child: Icon(
+                                        Icons.lock_outline_rounded,
+                                        color: Colors.white.withValues(
+                                          alpha: 0.9,
+                                        ),
+                                        size: 20,
+                                      ),
+                                    ),
+                                  ),
+                                if (completed)
+                                  const Positioned(
+                                    right: 5,
+                                    top: 5,
+                                    child: Icon(
+                                      Icons.check_circle_rounded,
+                                      size: 15,
+                                      color: Color(0xFFE9C46A),
+                                    ),
+                                  ),
+                                if (world.id == activeWorld.id)
+                                  Positioned(
+                                    left: 5,
+                                    top: 5,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 5,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withValues(
+                                          alpha: 0.45,
+                                        ),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        app.t('NOW', 'اب'),
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 6.5,
+                                          letterSpacing: 0.8,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(7, 5, 7, 6),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  app.t(world.nameEn, world.nameUr),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                Text(
+                                  !unlocked
+                                      ? app.t(
+                                          '${world.unlockFlowers} flowers',
+                                          '${world.unlockFlowers} پھول',
+                                        )
+                                      : completed
+                                      ? app.t('Complete', 'مکمل')
+                                      : app.t(
+                                          gardenStageName(
+                                            world.stageIndexAt(
+                                              save.activeDaysHighWater,
+                                            ),
+                                            app.language == 'ur',
+                                          ),
+                                          gardenStageName(
+                                            world.stageIndexAt(
+                                              save.activeDaysHighWater,
+                                            ),
+                                            true,
+                                          ),
+                                        ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 8,
+                                    color: completed
+                                        ? const Color(0xFFB9770E)
+                                        : Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ],
@@ -364,317 +1015,499 @@ class _LegendRow extends StatelessWidget {
   }
 }
 
-class _GardenPainter extends CustomPainter {
-  final int trees;
-  final int flowers;
-  final int fireflies;
-  final double phase;
-
-  _GardenPainter({
-    required this.trees,
-    required this.flowers,
-    required this.fireflies,
-    required this.phase,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final groundTop = h * 0.66;
-
-    // Stars.
-    final starPaint = Paint()..color = Colors.white.withValues(alpha: 0.7);
-    for (var i = 0; i < 42; i++) {
-      final x = ((i * 73) % 101) / 101 * w;
-      final y = ((i * 37) % 47) / 47 * groundTop * 0.8;
-      final r = (i % 3) * 0.4 + 0.5;
-      canvas.drawCircle(Offset(x, y), r, starPaint);
-    }
-
-    // Far hills.
-    final hillPaint = Paint()..color = const Color(0xFF0D3B34);
-    final hill = Path()
-      ..moveTo(0, groundTop - 10)
-      ..quadraticBezierTo(w * 0.2, groundTop - 70, w * 0.42, groundTop - 20)
-      ..quadraticBezierTo(w * 0.66, groundTop - 92, w, groundTop - 28)
-      ..lineTo(w, groundTop + 20)
-      ..lineTo(0, groundTop + 20)
-      ..close();
-    canvas.drawPath(hill, hillPaint);
-
-    final hillNear = Paint()..color = const Color(0xFF0B2C27);
-    final hill2 = Path()
-      ..moveTo(0, groundTop)
-      ..quadraticBezierTo(w * 0.3, groundTop - 44, w * 0.58, groundTop - 4)
-      ..quadraticBezierTo(w * 0.82, groundTop - 34, w, groundTop)
-      ..lineTo(w, groundTop + 30)
-      ..lineTo(0, groundTop + 30)
-      ..close();
-    canvas.drawPath(hill2, hillNear);
-
-    // Ground gradient.
-    final groundRect = Rect.fromLTWH(0, groundTop, w, h - groundTop);
-    final groundPaint = Paint()
-      ..shader = const LinearGradient(
-        colors: [Color(0xFF145043), Color(0xFF0A2F28)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ).createShader(groundRect);
-    canvas.drawRect(groundRect, groundPaint);
-
-    // Winding stream.
-    final stream = Path()
-      ..moveTo(w * 0.18, h)
-      ..cubicTo(
-        w * 0.28,
-        h * 0.86,
-        w * 0.62,
-        h * 0.9,
-        w * 0.82,
-        h * 0.74,
-      );
-    final streamPaint = Paint()
-      ..color = const Color(0xFF7FD8C7).withValues(alpha: 0.35)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 13
-      ..strokeCap = StrokeCap.round;
-    canvas.drawPath(stream, streamPaint);
-    final streamShine = Paint()
-      ..color = Colors.white.withValues(alpha: 0.22)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    canvas.drawPath(stream, streamShine);
-
-    // Trees.
-    for (var i = 0; i < trees; i++) {
-      final t = trees <= 1 ? 0.5 : i / (trees - 1);
-      final x = w * 0.08 + t * w * 0.84 + math.sin(i * 1.7) * 12;
-      final baseY = groundTop + 18 + ((i * 13) % 26) * 1.2;
-      final scale = 0.7 + ((i * 7) % 10) / 18;
-      _drawTree(canvas, Offset(x, baseY), scale, i);
-    }
-
-    // Flowers.
-    for (var i = 0; i < flowers; i++) {
-      final t = flowers <= 1 ? 0.5 : i / (flowers - 1);
-      final x = w * 0.05 + t * w * 0.9 + math.sin(i * 2.3) * 8;
-      final y = h * 0.78 + ((i * 11) % 9) * 7.0;
-      final sway = math.sin(phase * math.pi * 2 + i) * 1.6;
-      _drawFlower(canvas, Offset(x + sway, y), i);
-    }
-
-    // Fireflies.
-    for (var i = 0; i < fireflies; i++) {
-      final baseX = w * 0.15 + ((i * 61) % 89) / 89 * w * 0.72;
-      final baseY = h * 0.42 + ((i * 29) % 43) / 43 * h * 0.28;
-      final dx = math.sin(phase * math.pi * 2 + i * 1.9) * 14;
-      final dy = math.cos(phase * math.pi * 2 + i * 1.3) * 9;
-      final glow = Paint()
-        ..color = const Color(0xFFFFE082).withValues(alpha: 0.22)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7);
-      canvas.drawCircle(Offset(baseX + dx, baseY + dy), 7, glow);
-      canvas.drawCircle(
-        Offset(baseX + dx, baseY + dy),
-        1.8,
-        Paint()..color = const Color(0xFFFFF8D6),
-      );
-    }
-  }
-
-  void _drawTree(Canvas canvas, Offset base, double scale, int seed) {
-    final trunkPaint = Paint()..color = const Color(0xFF5B3A22);
-    final trunk = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(base.dx, base.dy - 18 * scale),
-        width: 5 * scale,
-        height: 36 * scale,
-      ),
-      const Radius.circular(3),
-    );
-    canvas.drawRRect(trunk, trunkPaint);
-
-    final canopyColors = [
-      const Color(0xFF2E8B57),
-      const Color(0xFF3FA46A),
-      const Color(0xFF237A4B),
-    ];
-    final canopy = Paint()
-      ..color = canopyColors[seed % canopyColors.length];
-    final center = Offset(base.dx, base.dy - 42 * scale);
-    canvas.drawCircle(center, 19 * scale, canopy);
-    canvas.drawCircle(
-      Offset(center.dx - 13 * scale, center.dy + 7 * scale),
-      13 * scale,
-      canopy..color = canopyColors[(seed + 1) % canopyColors.length],
-    );
-    canvas.drawCircle(
-      Offset(center.dx + 13 * scale, center.dy + 6 * scale),
-      12 * scale,
-      canopy..color = canopyColors[(seed + 2) % canopyColors.length],
-    );
-  }
-
-  void _drawFlower(Canvas canvas, Offset base, int seed) {
-    final stem = Paint()
-      ..color = const Color(0xFF4F9D69)
-      ..strokeWidth = 1.4
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(base, Offset(base.dx, base.dy - 9), stem);
-    final colors = [
-      const Color(0xFFFFB3BA),
-      const Color(0xFFFFD166),
-      const Color(0xFFE8BAFF),
-      const Color(0xFFFF8FA3),
-    ];
-    final petal = Paint()..color = colors[seed % colors.length];
-    final center = Offset(base.dx, base.dy - 10);
-    for (var p = 0; p < 5; p++) {
-      final angle = p * math.pi * 2 / 5;
-      canvas.drawCircle(
-        center + Offset(math.cos(angle) * 2.4, math.sin(angle) * 2.4),
-        2.1,
-        petal,
-      );
-    }
-    canvas.drawCircle(center, 1.5, Paint()..color = const Color(0xFFFFE082));
-  }
-
-  @override
-  bool shouldRepaint(_GardenPainter oldDelegate) =>
-      oldDelegate.phase != phase ||
-      oldDelegate.trees != trees ||
-      oldDelegate.flowers != flowers ||
-      oldDelegate.fireflies != fireflies;
-}
-
-class _GardenShareCard extends StatelessWidget {
+class _ProgressCard extends StatelessWidget {
   final AppState app;
-  final SajdaStatsSnapshot stats;
-  final int trees;
+  final GardenWorld world;
+  final GardenSceneData scene;
+  final int days;
   final int flowers;
+  final int todayPrayers;
+  final GardenWorld? nextLockedWorld;
+  final bool isDark;
 
-  const _GardenShareCard({
+  const _ProgressCard({
     required this.app,
-    required this.stats,
-    required this.trees,
+    required this.world,
+    required this.scene,
+    required this.days,
     required this.flowers,
+    required this.todayPrayers,
+    required this.nextLockedWorld,
+    required this.isDark,
   });
 
   @override
   Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: 3 / 4,
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF071E2B), Color(0xFF0F4C5C), Color(0xFF1B7F6B)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
+    final isUrdu = app.language == 'ur';
+    final complete = scene.complete;
+    final next = world.nextThresholdAfter(days);
+    final nextStage = next == null ? null : world.stageIndexAt(next);
+    final nextDays = next ?? world.completeActiveDays;
+    final lockedWorld = nextLockedWorld;
+    final remainingFlowers = lockedWorld == null
+        ? 0
+        : (lockedWorld.unlockFlowers - flowers).clamp(
+            0,
+            lockedWorld.unlockFlowers,
+          );
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurface : AppColors.lightCard,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isDark ? AppColors.darkSurfaceAlt : AppColors.lightBorder,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.spa_rounded, size: 17, color: Color(0xFF1B7F5C)),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  app.t('Prayer guidance', 'نماز کی رہنمائی'),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Text(
+                app.t('Namaz is the path', 'نماز ہی راستہ ہے'),
+                style: TextStyle(
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w700,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _GuidanceMetric(
+                  icon: Icons.today_rounded,
+                  color: const Color(0xFF1B7F5C),
+                  value: '$todayPrayers / 5',
+                  label: app.t("Today's prayers", 'آج کی نمازیں'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _GuidanceMetric(
+                  icon: Icons.local_florist_rounded,
+                  color: const Color(0xFFC0392B),
+                  value: '$flowers / 100',
+                  label: app.t('Flower balance', 'پھولوں کا توازن'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 11),
+          Text(
+            app.t(
+              'Active prayer days grow this world. Flowers unlock new worlds.',
+              'فعال نماز کے دن اس دنیا کو بڑھاتے ہیں۔ پھول نئی دنیائیں کھولتے ہیں۔',
+            ),
+            style: TextStyle(
+              fontSize: 9.5,
+              height: 1.4,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 11),
+          Row(
+            children: [
+              for (var i = 0; i < 4; i++) ...[
+                if (i > 0)
+                  Expanded(
+                    child: Container(
+                      height: 2,
+                      margin: const EdgeInsets.only(bottom: 14),
+                      color: days >= world.stageActiveDays[i]
+                          ? const Color(0xFF1B7F5C)
+                          : (isDark
+                                ? AppColors.darkSurfaceAlt
+                                : AppColors.lightBorder),
+                    ),
+                  ),
+                Column(
+                  children: [
+                    Container(
+                      width: 16,
+                      height: 16,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: days >= world.stageActiveDays[i]
+                            ? const Color(0xFF1B7F5C)
+                            : Colors.transparent,
+                        border: Border.all(
+                          color: days >= world.stageActiveDays[i]
+                              ? const Color(0xFF1B7F5C)
+                              : (isDark
+                                    ? AppColors.darkSurfaceAlt
+                                    : AppColors.lightBorder),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: days >= world.stageActiveDays[i]
+                          ? const Icon(
+                              Icons.check_rounded,
+                              size: 10,
+                              color: Colors.white,
+                            )
+                          : null,
+                    ),
+                    const SizedBox(height: 4),
+                    SizedBox(
+                      width: 62,
+                      child: Text(
+                        gardenStageName(i, isUrdu),
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 7.5,
+                          height: 1.15,
+                          fontWeight: days >= world.stageActiveDays[i]
+                              ? FontWeight.w800
+                              : FontWeight.w500,
+                          color: days >= world.stageActiveDays[i]
+                              ? null
+                              : Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 9),
+          Text(
+            complete
+                ? app.t(
+                    'MashaAllah — this garden is complete.',
+                    'ماشاء اللہ — یہ باغ مکمل ہے۔',
+                  )
+                : app.t(
+                    '${nextDays - days} more active prayer days to '
+                        '${gardenStageName(nextStage ?? 3, false)} '
+                        '($nextDays total).',
+                    '${nextDays - days} مزید فعال نماز دن '
+                        '${gardenStageName(nextStage ?? 3, true)} تک '
+                        '($nextDays کل)۔',
+                  ),
+            style: TextStyle(
+              fontSize: 10.5,
+              height: 1.4,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          if (lockedWorld != null) ...[
+            const SizedBox(height: 11),
+            Divider(
+              height: 1,
+              color: isDark ? AppColors.darkSurfaceAlt : AppColors.lightBorder,
+            ),
+            const SizedBox(height: 10),
             Row(
               children: [
-                const Icon(Icons.mosque_rounded,
-                    color: Colors.white70, size: 16),
-                const SizedBox(width: 5),
+                const Icon(
+                  Icons.lock_outline_rounded,
+                  size: 15,
+                  color: Color(0xFFB9770E),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    app.t(
+                      'Next world · ${lockedWorld.nameEn}',
+                      'اگلی دنیا · ${lockedWorld.nameUr}',
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
                 Text(
-                  'SAJDA',
-                  style: TextStyle(
-                    letterSpacing: 3,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 11,
-                    color: Colors.white.withValues(alpha: 0.85),
+                  '$flowers / ${lockedWorld.unlockFlowers}',
+                  style: const TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFFB9770E),
                   ),
                 ),
               ],
             ),
-            const Spacer(),
-            const Icon(Icons.park_rounded, color: Colors.white, size: 46),
-            const SizedBox(height: 14),
-            Text(
-              app.t('MY PRAYER GARDEN', 'میرا نماز کا باغ'),
-              style: TextStyle(
-                letterSpacing: 2,
-                fontSize: 9,
-                fontWeight: FontWeight.w800,
-                color: Colors.white.withValues(alpha: 0.6),
-              ),
-            ),
             const SizedBox(height: 6),
-            Text(
-              app.t('$trees trees', '$trees درخت'),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 42,
-                height: 1,
-                fontWeight: FontWeight.w900,
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: LinearProgressIndicator(
+                value: lockedWorld.unlockProgressAt(flowers),
+                minHeight: 5,
+                backgroundColor: isDark
+                    ? AppColors.darkSurfaceAlt
+                    : AppColors.lightBorder,
+                valueColor: const AlwaysStoppedAnimation<Color>(
+                  Color(0xFFB9770E),
+                ),
               ),
             ),
             const SizedBox(height: 6),
             Text(
               app.t(
-                '$flowers flowers grown from dhikr',
-                'ذکر سے کھلے $flowers پھول',
+                '$remainingFlowers more flowers to unlock '
+                    '${lockedWorld.nameEn}. Every 10 completed tasbeeh sets '
+                    'adds 10 flowers.',
+                '${lockedWorld.nameUr} کھولنے کے لیے $remainingFlowers مزید پھول۔ '
+                    'ہر 10 مکمل تسبیح دور 10 پھول بڑھاتے ہیں۔',
               ),
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.78),
-                fontSize: 13,
+                fontSize: 9,
+                height: 1.4,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
-            const Spacer(),
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  _stat('${stats.activeDays}', app.t('DAYS', 'دن')),
-                  _stat('${stats.currentStreak}', app.t('STREAK', 'سلسلہ')),
-                  _stat('${stats.totalPrayers}', app.t('PRAYERS', 'نمازیں')),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
+          ] else ...[
+            const SizedBox(height: 8),
             Text(
-              'play.google.com/store/apps/details?id=com.sajda.dataplus',
+              app.t(
+                'All six worlds are unlocked. Keep growing your collection.',
+                'چھوں دنیائیں کھل چکی ہیں۔ اپنا مجموعہ بڑھاتے رہیں۔',
+              ),
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.32),
-                fontSize: 7.5,
+                fontSize: 9,
+                height: 1.4,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _GuidanceMetric extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String value;
+  final String label;
+
+  const _GuidanceMetric({
+    required this.icon,
+    required this.color,
+    required this.value,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.18)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 15, color: color),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w900,
+                    height: 1.1,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 8,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BonusesCard extends StatelessWidget {
+  final AppState app;
+  final GardenSave save;
+  final bool isDark;
+
+  const _BonusesCard({
+    required this.app,
+    required this.save,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final flowerBonus = gardenFlowerBalance(save.tasbeehSetsHighWater);
+    final fireflies = gardenFireflies(save.bestStreakHighWater);
+    final nextFlowerSet = ((save.tasbeehSetsHighWater ~/ 10) + 1) * 10;
+    final flowerCapReached = flowerBonus >= gardenFlowerLimit;
+    final nextStreak = _nextMilestone(
+      save.bestStreakHighWater,
+      gardenStreakMilestones,
+    );
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurface : AppColors.lightCard,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isDark ? AppColors.darkSurfaceAlt : AppColors.lightBorder,
         ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.auto_awesome_rounded,
+                size: 17,
+                color: Color(0xFF7D3C98),
+              ),
+              const SizedBox(width: 7),
+              Text(
+                app.t('Bonus blessings', 'اضافی برکتیں'),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 11),
+          _BonusRow(
+            color: const Color(0xFFC0392B),
+            icon: Icons.local_florist_rounded,
+            title: app.t(
+              '$flowerBonus flowers from ${save.tasbeehSetsHighWater} tasbeeh sets',
+              '${save.tasbeehSetsHighWater} تسبیح دور سے $flowerBonus پھول',
+            ),
+            subtitle: flowerCapReached
+                ? app.t(
+                    'Your flower balance is full at 100.',
+                    'آپ کے پھولوں کا توازن 100 پر مکمل ہے۔',
+                  )
+                : app.t(
+                    'Complete $nextFlowerSet total sets to earn the next 10 flowers.',
+                    'اگلے 10 پھولوں کے لیے کل $nextFlowerSet دور مکمل کریں۔',
+                  ),
+          ),
+          const SizedBox(height: 9),
+          _BonusRow(
+            color: const Color(0xFF7D3C98),
+            icon: Icons.local_fire_department_rounded,
+            title: app.t(
+              '$fireflies fireflies from a ${save.bestStreakHighWater}-day best streak',
+              '${save.bestStreakHighWater} دن کے بہترین سلسلے سے $fireflies جگنو',
+            ),
+            subtitle: nextStreak == null
+                ? app.t(
+                    'The garden glows with every earned light.',
+                    'باغ ہر کمائی ہوئی روشنی سے چمکتا ہے۔',
+                  )
+                : app.t(
+                    'A $nextStreak-day best streak brings the next glow.',
+                    '$nextStreak دن کا بہترین سلسلہ اگلی روشنی لاتا ہے۔',
+                  ),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            app.t(
+              'Tasbeeh earns flowers that unlock worlds — prayer days grow each garden.',
+              'تسبیح پھول کماتی ہے جو دنیائیں کھولتے ہیں — نماز کے دن ہر باغ کو بڑھاتے ہیں۔',
+            ),
+            style: TextStyle(
+              fontSize: 9,
+              height: 1.4,
+              fontStyle: FontStyle.italic,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _stat(String value, String label) {
-    return Column(
+  int? _nextMilestone(int value, List<int> milestones) {
+    for (final milestone in milestones) {
+      if (value < milestone) return milestone;
+    }
+    return null;
+  }
+}
+
+class _BonusRow extends StatelessWidget {
+  final Color color;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  const _BonusRow({
+    required this.color,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          value,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 19,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        Text(
-          label,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.55),
-            fontSize: 8,
-            letterSpacing: 1,
-            fontWeight: FontWeight.w700,
+        Icon(icon, color: color, size: 17),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 1),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  fontSize: 9.5,
+                  height: 1.35,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
         ),
       ],

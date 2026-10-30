@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../models/models.dart';
 import '../services/api_client.dart';
+import '../services/compass_sensor_service.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/qibla_compass.dart';
@@ -20,12 +21,21 @@ class QiblaScreen extends StatefulWidget {
 class _QiblaScreenState extends State<QiblaScreen> {
   QiblaResponse? _qibla;
   bool _loading = true;
+  bool? _hasCompassSensor;
   String? _error;
 
   @override
   void initState() {
     super.initState();
     _loadQibla();
+  }
+
+  Future<bool> _checkCompassSensor() async {
+    final available = await CompassSensorService.hasCompassSensor();
+    if (mounted) {
+      setState(() => _hasCompassSensor = available);
+    }
+    return available;
   }
 
   Future<void> _loadQibla() async {
@@ -56,7 +66,9 @@ class _QiblaScreenState extends State<QiblaScreen> {
         }
 
         final position = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(accuracy: LocationAccuracy.best),
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.best,
+          ),
         );
         lat = position.latitude;
         lng = position.longitude;
@@ -97,8 +109,10 @@ class _QiblaScreenState extends State<QiblaScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     // Scale the dial with the screen instead of a fixed 230px so it fits
     // small phones (320dp) and never exceeds ~280px on tablets.
-    final compassSize =
-        (MediaQuery.of(context).size.width * 0.62).clamp(180.0, 280.0);
+    final compassSize = (MediaQuery.of(context).size.width * 0.62).clamp(
+      180.0,
+      280.0,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -125,6 +139,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
                     qibla: _qibla!,
                     isUrdu: state.isUrdu,
                     size: compassSize,
+                    sensorAvailabilityCheck: _checkCompassSensor,
                   ),
                 ),
 
@@ -205,33 +220,37 @@ class _QiblaScreenState extends State<QiblaScreen> {
 
               const SizedBox(height: 16),
 
-              // How to use
-              GlassCard(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.lightbulb_rounded, color: AppColors.primary, size: 18),
-                        const SizedBox(width: 8),
-                        Text(
-                          state.t('How to use', 'استعمال کیسے کریں'),
-                          style: Theme.of(context).textTheme.titleSmall,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      state.t(
-                        'Hold your phone flat and rotate until the Kaaba marker aligns with the fixed red line at the top of the screen.',
-                        'اپنے فون کو افقی رکھیں اور اس وقت تک گھمائیں جب تک کعبہ کا نشان سکرین کے اوپر لکڑی لکیر کے ساتھ align نہ ہو جائے۔',
+              if (_hasCompassSensor != false)
+                GlassCard(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.lightbulb_rounded,
+                            color: AppColors.primary,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            state.t('How to use', 'استعمال کیسے کریں'),
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                        ],
                       ),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
+                      const SizedBox(height: 8),
+                      Text(
+                        state.t(
+                          'Hold your phone flat and rotate until the Kaaba marker aligns with the fixed red line at the top of the screen.',
+                          'اپنے فون کو افقی رکھیں اور اس وقت تک گھمائیں جب تک کعبہ کا نشان سکرین کے اوپر لکڑی لکیر کے ساتھ align نہ ہو جائے۔',
+                        ),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
 
               // Retry
               if (_error != null)
@@ -264,15 +283,9 @@ class _QiblaScreenState extends State<QiblaScreen> {
       children: [
         Icon(icon, size: 18, color: AppColors.primary),
         const SizedBox(height: 4),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 2),
-        Text(
-          value,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+        Text(value, style: Theme.of(context).textTheme.titleMedium),
       ],
     );
   }

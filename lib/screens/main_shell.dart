@@ -15,7 +15,7 @@ import '../services/prayer_checkin_service.dart';
 import '../services/prayer_notification_service.dart';
 import '../services/push_service.dart';
 import '../services/ramadan_service.dart';
-import '../theme/app_theme.dart';
+import '../widgets/home/premium_bottom_nav.dart';
 import '../widgets/mini_player_bar.dart';
 import 'achievements_screen.dart';
 import 'adhkar_screen.dart';
@@ -86,7 +86,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   /// Runtime notification permission (Android 13+) — asked once per
   /// session, only when the user actually has prayer alerts enabled.
-  Future<void> _requestNotificationPermissionIfNeeded(BuildContext context) async {
+  Future<void> _requestNotificationPermissionIfNeeded(
+    BuildContext context,
+  ) async {
     try {
       final state = context.read<AppState>();
       if (!state.notificationsEnabled) return;
@@ -102,8 +104,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   Future<void> _maybePromptExactAlarms() async {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool(_kExactAlarmPrompted) ?? false) return;
-    final allowed =
-        await PrayerNotificationService.instance.exactAlarmsAllowed();
+    final allowed = await PrayerNotificationService.instance
+        .exactAlarmsAllowed();
     if (allowed || !mounted) return;
     await prefs.setBool(_kExactAlarmPrompted, true);
     if (!mounted) return;
@@ -114,10 +116,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(state.t('Exact Azan Timing', 'درست اذان ٹائمنگ')),
-        content: Text(state.t(
-          'Allow "Alarms & reminders" in system settings so the azan rings at the exact prayer time. Without it the azan may be a few minutes late.',
-          'سسٹم ترتیبات میں "الارمز اینڈ ریمائنڈرز" کی اجازت دیں تاکہ اذان ٹھیک نماز کے وقت پر ہو۔ اجازت کے بغیر اذان چند منٹ تاخیر سے ہو سکتی ہے۔',
-        )),
+        content: Text(
+          state.t(
+            'Allow "Alarms & reminders" in system settings so the azan rings at the exact prayer time. Without it the azan may be a few minutes late.',
+            'سسٹم ترتیبات میں "الارمز اینڈ ریمائنڈرز" کی اجازت دیں تاکہ اذان ٹھیک نماز کے وقت پر ہو۔ اجازت کے بغیر اذان چند منٹ تاخیر سے ہو سکتی ہے۔',
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
@@ -126,9 +130,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           FilledButton(
             onPressed: () {
               Navigator.of(ctx).pop();
-              unawaited(
-                PrayerNotificationService.instance.ensureExactAlarms(),
-              );
+              unawaited(PrayerNotificationService.instance.ensureExactAlarms());
             },
             child: Text(state.t('Allow', 'اجازت دیں')),
           ),
@@ -143,7 +145,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       _scheduleDailyNotifications(context);
       // The app may have slept through midnight — refresh streak data when
       // the local day has rolled over (cheap no-op otherwise).
-      context.read<StreakState>().refreshIfDayChanged();
+      final streak = context.read<StreakState>();
+      streak.refreshIfDayChanged();
+      // Pick up nudges/feed items that arrived while the app was away.
+      unawaited(streak.refreshNotifications());
     }
   }
 
@@ -169,7 +174,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       setState(() => _index = 0);
       return false;
     }
-    if (_lastBackPress == null || now.difference(_lastBackPress!) > const Duration(seconds: 2)) {
+    if (_lastBackPress == null ||
+        now.difference(_lastBackPress!) > const Duration(seconds: 2)) {
       _lastBackPress = now;
       return false; // Don't exit, show toast
     }
@@ -186,18 +192,18 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     context.select<AppState, String>((s) => s.language);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // Home is always dark; other tabs follow the theme.
-    final iconsLight = _index == 0 || isDark;
+    final iconsLight = isDark;
     SystemChrome.setSystemUIOverlayStyle(
       SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness:
-            iconsLight ? Brightness.light : Brightness.dark,
-        statusBarBrightness:
-            iconsLight ? Brightness.dark : Brightness.light,
+        statusBarIconBrightness: iconsLight
+            ? Brightness.light
+            : Brightness.dark,
+        statusBarBrightness: iconsLight ? Brightness.dark : Brightness.light,
         systemNavigationBarColor: Colors.transparent,
-        systemNavigationBarIconBrightness:
-            isDark ? Brightness.light : Brightness.dark,
+        systemNavigationBarIconBrightness: isDark
+            ? Brightness.light
+            : Brightness.dark,
         systemNavigationBarDividerColor: Colors.transparent,
       ),
     );
@@ -216,119 +222,31 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           child: IndexedStack(index: _index, children: _pages),
         ),
         bottomNavigationBar: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-          child: Container(
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF16201D) : AppColors.lightCard,
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(
-                color: isDark
-                    ? const Color(0xFF26352F)
-                    : AppColors.lightBorder,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.08),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(26),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const MiniPlayerBar(),
-                   NavigationBar(
-                     height: 80,
-                     backgroundColor: Colors.transparent,
-                     elevation: 0,
-                     selectedIndex: _index,
-                       onDestinationSelected: (i) {
-                         setState(() => _index = i);
-                         // Returning to the Streak tab must never show
-                         // yesterday's ticks after midnight.
-                         if (i == 2) context.read<StreakState>().refreshIfDayChanged();
-                       },
-                     indicatorColor: isDark ? AppColors.primary.withValues(alpha: 0.25) : AppColors.primaryLight,
-                     indicatorShape: const RoundedRectangleBorder(
-                       borderRadius: BorderRadius.all(Radius.circular(18)),
-                     ),
-                       destinations: [
-                         _tab(
-                           Icons.home_outlined,
-                           Icons.home_rounded,
-                           app.t('Home', 'ہوم'),
-                         ),
-                         _tab(
-                           Icons.podcasts_outlined,
-                           Icons.podcasts_rounded,
-                           app.t('Radio', 'ریڈیو'),
-                         ),
-                         _streakTab(app.t('Streak', 'سٹریک')),
-                         _tab(
-                           Icons.circle_outlined,
-                           Icons.circle,
-                           app.t('Tasbeeh', 'تسبیح'),
-                         ),
-                         _tab(
-                           Icons.settings_outlined,
-                           Icons.settings_rounded,
-                           app.t('Settings', 'ترتیبات'),
-                         ),
-                       ],
-                  ),
+          minimum: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const MiniPlayerBar(),
+              PremiumBottomNav(
+                selectedIndex: _index,
+                labels: [
+                  app.t('Home', 'ہوم'),
+                  app.t('Radio', 'ریڈیو'),
+                  app.t('Streak', 'سٹریک'),
+                  app.t('Tasbeeh', 'تسبیح'),
+                  app.t('Settings', 'ترتیبات'),
                 ],
+                onSelected: (i) {
+                  setState(() => _index = i);
+                  if (i == 2) {
+                    context.read<StreakState>().refreshIfDayChanged();
+                  }
+                },
               ),
-            ),
+            ],
           ),
         ),
       ),
-    );
-  }
-
-  NavigationDestination _tab(IconData icon, IconData selectedIcon, String label) {
-    return NavigationDestination(
-      icon: Icon(icon),
-      selectedIcon: Icon(selectedIcon),
-      label: label,
-    );
-  }
-
-  NavigationDestination _streakTab(String label) {
-    return NavigationDestination(
-      icon: Container(
-        width: 42,
-        height: 42,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [AppColors.primary, AppColors.primaryDeep],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          shape: BoxShape.circle,
-        ),
-        child: const Icon(Icons.local_fire_department_rounded, color: Colors.white, size: 24),
-      ),
-      selectedIcon: Container(
-        width: 52,
-        height: 52,
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [AppColors.primary, AppColors.primaryDeep],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(color: AppColors.primary.withValues(alpha: 0.5), blurRadius: 20, offset: Offset(0, 6)),
-            BoxShadow(color: AppColors.primary.withValues(alpha: 0.3), blurRadius: 30, offset: Offset(0, 10)),
-          ],
-        ),
-        child: const Icon(Icons.local_fire_department_rounded, color: Colors.white, size: 28),
-      ),
-      label: label,
     );
   }
 
@@ -363,13 +281,19 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         );
       }
       if (state.prayerCheckinEnabled) {
-        await PrayerCheckinService.instance.scheduleCheckIns(times.prayers, timezone: tz);
+        await PrayerCheckinService.instance.scheduleCheckIns(
+          times.prayers,
+          timezone: tz,
+        );
       }
     } catch (_) {}
 
     if (state.ayahNotificationsEnabled) {
-      await AyahNotificationService.instance
-          .scheduleNext7Days(hour: zuhr, minute: zuhrMin + 15, timezone: tz);
+      await AyahNotificationService.instance.scheduleNext7Days(
+        hour: zuhr,
+        minute: zuhrMin + 15,
+        timezone: tz,
+      );
     }
     if (state.dailyReminderEnabled) {
       try {
@@ -443,7 +367,7 @@ List<MoreItem> moreItems(BuildContext context) {
       screen: const SupportScreen(),
     ),
     MoreItem(
-      title: 'Adhkar',
+      title: 'Azkar',
       titleUr: 'اذکار',
       icon: Icons.volunteer_activism_outlined,
       color: const Color(0xFF1E8449),

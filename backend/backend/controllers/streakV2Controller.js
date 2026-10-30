@@ -795,8 +795,12 @@ export const getGroupDashboard = async (req, res, next) => {
         .select('userId displayName role effectiveFromDate status').lean(),
       GroupDailyProgress.find({ groupId, dateKey: gKey }).lean(),
       GroupDailySummary.findOne({ groupId, dateKey: gKey }).lean(),
-      // Same feed filter as getGroupActivity — per-prayer rows are retired.
-      GroupActivity.find({ groupId, type: { $ne: 'prayer_completed' } })
+      // Same feed filter as getGroupActivity — per-prayer and personal nudge
+      // rows never appear in the shared group feed.
+      GroupActivity.find({
+        groupId,
+        type: { $nin: ['prayer_completed', 'nudge'] },
+      })
         .sort({ createdAt: -1 }).limit(ACTIVITY_PAGE_SIZE).lean(),
     ]);
     const rowByUser = new Map(rows.map((r) => [String(r.userId), r]));
@@ -830,6 +834,11 @@ export const getGroupDashboard = async (req, res, next) => {
           maghrib: !!row?.maghrib,
           isha: !!row?.isha,
           isMe: String(m.userId) === user.id,
+          nudgesRemaining: nudgeRemainingToday(
+            group.groupId,
+            String(m.userId),
+            gKey,
+          ),
         };
       })
       .sort((a, b) => (a.isDayComplete === b.isDayComplete ? b.completedCount - a.completedCount : (a.isDayComplete ? -1 : 1)));
@@ -891,8 +900,13 @@ export const getGroupActivity = async (req, res, next) => {
     const limit = Math.min(Number(req.query?.limit) || ACTIVITY_PAGE_SIZE, 50);
     const before = req.query?.before ? new Date(req.query.before) : null;
     // Feed is EVENTS only — per-prayer entries were retired; old rows stay
-    // in the DB but are filtered out of every feed.
-    const q = { groupId, type: { $ne: 'prayer_completed' }, ...(before ? { createdAt: { $lt: before } } : {}) };
+    // in the DB but are filtered out of every feed. Nudges are personal to
+    // the target and only surface in the notification bell.
+    const q = {
+      groupId,
+      type: { $nin: ['prayer_completed', 'nudge'] },
+      ...(before ? { createdAt: { $lt: before } } : {}),
+    };
     const items = await GroupActivity.find(q).sort({ createdAt: -1 }).limit(limit + 1).lean();
     const hasMore = items.length > limit;
     res.json({
@@ -1507,7 +1521,12 @@ export const getNotifications = async (req, res, next) => {
       .select('groupId role')
       .lean();
     const groupIds = memberships.map((m) => m.groupId);
-    if (groupIds.length === 0) return res.json({ success: true, data: { items: [], unread: 0 } });
+    if (groupIds.length === 0) {
+      return res.json({
+        success: true,
+        data: { items: [], unread: 0, seenAt: seenAt.toISOString() },
+      });
+    }
     // Pending join requests are actionable: surface them in the same bell
     // feed (owner/admin only) so they can be approved/declined in place.
     const adminGroupIds = memberships
@@ -1516,12 +1535,19 @@ export const getNotifications = async (req, res, next) => {
     const groups = await Group.find({ groupId: { $in: groupIds } }).select('groupId name').lean();
     const nameMap = new Map(groups.map((g) => [g.groupId, g.name]));
     const feedTypes = ['group_day_completed', 'member_joined', 'member_left', 'member_removed'];
-    const [activity, pendingRequests, activityUnread, requestUnread] = await Promise.all([
-      GroupActivity.find({
-        groupId: { $in: groupIds },
-        userId: { $ne: new mongoose.Types.ObjectId(user.id) }, // never your own actions
-        type: { $in: feedTypes },
-      })
+    const meId = new mongoose.Types.ObjectId(user.id);
+    // One query covers both shared group events and personal nudges. Nudge
+    // rows only match when the viewer is the target, so they never leak to
+    // other group members.
+    const feedFilter = {
+      groupId: { $in: groupIds },
+      $or: [
+        { type: { $in: feedTypes }, userId: { $ne: meId } }, // never your own actions
+        { type: 'nudge', targetUserId: meId },
+      ],
+    };
+    const [activity, pendingRequests, feedUnread, requestUnread] = await Promise.all([
+      GroupActivity.find(feedFilter)
         .sort({ createdAt: -1 })
         .limit(30)
         .lean(),
@@ -1530,9 +1556,7 @@ export const getNotifications = async (req, res, next) => {
         .limit(30)
         .lean(),
       GroupActivity.countDocuments({
-        groupId: { $in: groupIds },
-        userId: { $ne: new mongoose.Types.ObjectId(user.id) },
-        type: { $in: feedTypes },
+        ...feedFilter,
         createdAt: { $gt: seenAt },
       }),
       JoinRequest.countDocuments({
@@ -1558,7 +1582,11 @@ export const getNotifications = async (req, res, next) => {
       .slice(0, 30);
     res.json({
       success: true,
-      data: { unread: activityUnread + requestUnread, items },
+      data: {
+        unread: feedUnread + requestUnread,
+        seenAt: seenAt.toISOString(),
+        items,
+      },
     });
   } catch (error) {
     next(error);
@@ -1593,19 +1621,25 @@ export const registerDevice = async (req, res, next) => {
 
 // ─────────────────────────────────────────────────────────────────────────
 // NUDGE — "tap a member → send a friendly reminder". Push-only; the streak
-// never depends on it. Rate limits (in-memory, sufficient for a single
-// node process — this backend is not horizontally scaled):
-//   • once per (sender → target, prayer) per active day
-//   • max 3 nudges per target per day (from anyone)
+// never depends on it. Rate limit (in-memory, sufficient for a single node
+// process — this backend is not horizontally scaled):
+//   • max 10 nudges per target per active day, per group
 // ─────────────────────────────────────────────────────────────────────────
 
 const nudgeState = new Map(); // key -> { count, lastAt }
-const NUDGE_MAX_PER_TARGET_PER_DAY = 3;
+const NUDGE_MAX_PER_TARGET_PER_DAY = 10;
 const NUDGE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-const nudgeRateKey = (targetId, dayKey) => `nudge:${targetId}:${dayKey}`;
-const nudgePairKey = (senderId, targetId, prayer, dayKey) =>
-  `nudgepair:${senderId}:${targetId}:${prayer || 'any'}:${dayKey}`;
+const nudgeRateKey = (groupId, targetId, dayKey) =>
+  `nudge:${groupId}:${targetId}:${dayKey}`;
+
+const nudgeRemainingToday = (groupId, targetId, dayKey) => {
+  const rate = nudgeState.get(nudgeRateKey(groupId, targetId, dayKey));
+  if (!rate || Date.now() - rate.lastAt >= NUDGE_WINDOW_MS) {
+    return NUDGE_MAX_PER_TARGET_PER_DAY;
+  }
+  return Math.max(0, NUDGE_MAX_PER_TARGET_PER_DAY - rate.count);
+};
 
 // Drop stale entries opportunistically so the Map never grows unbounded.
 const nudgePrune = () => {
@@ -1642,22 +1676,33 @@ export const nudgeMember = async (req, res, next) => {
     // Rate limiting keyed on the GROUP's active prayer day.
     nudgePrune();
     const dayKey = activePrayerDayKey(group.timezone);
-    const pairKey = nudgePairKey(user.id, targetUserId, prayerName, dayKey);
-    const rateKey = nudgeRateKey(targetUserId, dayKey);
+    const rateKey = nudgeRateKey(group.groupId, targetUserId, dayKey);
     const nowMs = Date.now();
-    const pair = nudgeState.get(pairKey);
-    if (pair && nowMs - pair.lastAt < NUDGE_WINDOW_MS) {
-      return fail(res, 429, 'NUDGE_DUPLICATE', 'You already sent this nudge — try a different prayer or tomorrow');
-    }
-    const rate = nudgeState.get(rateKey);
-    if (rate && nowMs - rate.lastAt < NUDGE_WINDOW_MS && rate.count >= NUDGE_MAX_PER_TARGET_PER_DAY) {
+    const remaining = nudgeRemainingToday(group.groupId, targetUserId, dayKey);
+    if (remaining <= 0) {
       return fail(res, 429, 'NUDGE_LIMIT', 'This member has received enough nudges today');
     }
-    nudgeState.set(pairKey, { count: 1, lastAt: nowMs });
+    const remainingToday = Math.max(0, remaining - 1);
     nudgeState.set(rateKey, {
-      count: (rate && nowMs - rate.lastAt < NUDGE_WINDOW_MS ? rate.count : 0) + 1,
+      count: Math.max(0, NUDGE_MAX_PER_TARGET_PER_DAY - remainingToday),
       lastAt: nowMs,
     });
+
+    // Persist the nudge so the target sees it in the in-app bell even when
+    // push delivery is delayed, disabled, or the app is in the foreground.
+    try {
+      await GroupActivity.create({
+        groupId: group.groupId,
+        userId: new mongoose.Types.ObjectId(user.id),
+        displayName: user.displayName || 'A member',
+        type: 'nudge',
+        prayer: prayerName || undefined,
+        targetUserId: new mongoose.Types.ObjectId(targetUserId),
+        dateKey: dayKey,
+      });
+    } catch (e) {
+      console.warn('[streak] nudge persist failed:', e.message);
+    }
 
     // Fire-and-forget push — never blocks/negates the nudge response.
     (async () => {
@@ -1679,10 +1724,7 @@ export const nudgeMember = async (req, res, next) => {
         nudged: true,
         targetUserId,
         prayer: prayerName,
-        remainingToday: Math.max(
-          0,
-          NUDGE_MAX_PER_TARGET_PER_DAY - (nudgeState.get(rateKey)?.count || 0),
-        ),
+        remainingToday,
       },
     });
   } catch (error) {

@@ -21,7 +21,7 @@ class AdhkarScreen extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(
-        title: Text(state.t('Adhkar (Hisnul Muslim)', 'اذکار (حصون مسلم)')),
+        title: Text(state.t('Azkar (Hisnul Muslim)', 'اذکار (حصون مسلم)')),
         actions: [
           ContentLanguageMenu(
             selected: contentLang,

@@ -48,13 +48,13 @@ class DayProgress {
   });
 
   bool of(String prayer) => switch (prayer) {
-        'fajr' => fajr,
-        'dhuhr' => dhuhr,
-        'asr' => asr,
-        'maghrib' => maghrib,
-        'isha' => isha,
-        _ => false,
-      };
+    'fajr' => fajr,
+    'dhuhr' => dhuhr,
+    'asr' => asr,
+    'maghrib' => maghrib,
+    'isha' => isha,
+    _ => false,
+  };
 
   DayProgress withPrayer(String prayer, bool done) {
     var count = completedCount;
@@ -73,24 +73,24 @@ class DayProgress {
   }
 
   DayProgress _withComplete() => DayProgress(
-        fajr: fajr,
-        dhuhr: dhuhr,
-        asr: asr,
-        maghrib: maghrib,
-        isha: isha,
-        completedCount: completedCount,
-        isDayComplete: completedCount >= 5,
-      );
+    fajr: fajr,
+    dhuhr: dhuhr,
+    asr: asr,
+    maghrib: maghrib,
+    isha: isha,
+    completedCount: completedCount,
+    isDayComplete: completedCount >= 5,
+  );
 
   factory DayProgress.fromJson(Map<String, dynamic> json) => DayProgress(
-        fajr: _b(json['fajr']),
-        dhuhr: _b(json['dhuhr']),
-        asr: _b(json['asr']),
-        maghrib: _b(json['maghrib']),
-        isha: _b(json['isha']),
-        completedCount: _i(json['completedCount']),
-        isDayComplete: _b(json['isDayComplete']),
-      );
+    fajr: _b(json['fajr']),
+    dhuhr: _b(json['dhuhr']),
+    asr: _b(json['asr']),
+    maghrib: _b(json['maghrib']),
+    isha: _b(json['isha']),
+    completedCount: _i(json['completedCount']),
+    isDayComplete: _b(json['isDayComplete']),
+  );
 }
 
 class SoloStreakData {
@@ -111,22 +111,22 @@ class SoloStreakData {
   });
 
   SoloStreakData copyWith({DayProgress? today}) => SoloStreakData(
-        started: started,
-        currentStreak: currentStreak,
-        bestStreak: bestStreak,
-        currentStreakStartDate: currentStreakStartDate,
-        lastCompletedDay: lastCompletedDay,
-        today: today ?? this.today,
-      );
+    started: started,
+    currentStreak: currentStreak,
+    bestStreak: bestStreak,
+    currentStreakStartDate: currentStreakStartDate,
+    lastCompletedDay: lastCompletedDay,
+    today: today ?? this.today,
+  );
 
   factory SoloStreakData.fromJson(Map<String, dynamic> json) => SoloStreakData(
-        started: _b(json['started'], true),
-        currentStreak: _i(json['currentStreak']),
-        bestStreak: _i(json['bestStreak']),
-        currentStreakStartDate: json['currentStreakStartDate']?.toString(),
-        lastCompletedDay: json['lastCompletedDay']?.toString(),
-        today: DayProgress.fromJson(json['today'] as Map<String, dynamic>? ?? {}),
-      );
+    started: _b(json['started'], true),
+    currentStreak: _i(json['currentStreak']),
+    bestStreak: _i(json['bestStreak']),
+    currentStreakStartDate: json['currentStreakStartDate']?.toString(),
+    lastCompletedDay: json['lastCompletedDay']?.toString(),
+    today: DayProgress.fromJson(json['today'] as Map<String, dynamic>? ?? {}),
+  );
 }
 
 // ---------- history ----------
@@ -145,11 +145,11 @@ class MonthDay {
   });
 
   factory MonthDay.fromJson(Map<String, dynamic> json) => MonthDay(
-        dateKey: _s(json['dateKey']),
-        day: _i(json['day']),
-        state: _s(json['state'], 'future'),
-        completedCount: _i(json['completedCount']),
-      );
+    dateKey: _s(json['dateKey']),
+    day: _i(json['day']),
+    state: _s(json['state'], 'future'),
+    completedCount: _i(json['completedCount']),
+  );
 }
 
 class HistoryData {
@@ -168,14 +168,14 @@ class HistoryData {
   });
 
   factory HistoryData.fromJson(Map<String, dynamic> json) => HistoryData(
-        year: _i(json['year']),
-        month: _i(json['month']),
-        calendar: (json['calendar'] as List? ?? [])
-            .map((e) => MonthDay.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        currentStreak: _i(json['currentStreak']),
-        bestStreak: _i(json['bestStreak']),
-      );
+    year: _i(json['year']),
+    month: _i(json['month']),
+    calendar: (json['calendar'] as List? ?? [])
+        .map((e) => MonthDay.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    currentStreak: _i(json['currentStreak']),
+    bestStreak: _i(json['bestStreak']),
+  );
 }
 
 // ---------- groups ----------
@@ -256,7 +256,8 @@ class MemberProgress {
   final String displayName;
   final String role;
   final bool eligible;
-  final bool isRequiredToday; // false = brand-new joiner (counts, blocks from tomorrow)
+  final bool
+  isRequiredToday; // false = brand-new joiner (counts, blocks from tomorrow)
   final bool excludedInactive; // true = 3-day ghost, not blocking the group day
   final int completedCount;
   final bool isDayComplete;
@@ -266,6 +267,7 @@ class MemberProgress {
   final bool asr;
   final bool maghrib;
   final bool isha;
+  final int nudgesRemaining; // 0..10, resets with the group's active day
 
   const MemberProgress({
     required this.userId,
@@ -282,16 +284,17 @@ class MemberProgress {
     this.asr = false,
     this.maghrib = false,
     this.isha = false,
+    this.nudgesRemaining = 10,
   }) : isRequiredToday = isRequiredToday ?? eligible;
 
   bool prayerDone(String prayer) => switch (prayer) {
-        'fajr' => fajr,
-        'dhuhr' => dhuhr,
-        'asr' => asr,
-        'maghrib' => maghrib,
-        'isha' => isha,
-        _ => false,
-      };
+    'fajr' => fajr,
+    'dhuhr' => dhuhr,
+    'asr' => asr,
+    'maghrib' => maghrib,
+    'isha' => isha,
+    _ => false,
+  };
 
   factory MemberProgress.fromJson(Map<String, dynamic> json) {
     final eligible = _b(json['eligible']);
@@ -310,6 +313,7 @@ class MemberProgress {
       asr: _b(json['asr']),
       maghrib: _b(json['maghrib']),
       isha: _b(json['isha']),
+      nudgesRemaining: _i(json['nudgesRemaining'], 10).clamp(0, 10).toInt(),
     );
   }
 }
@@ -336,15 +340,15 @@ class ActivityItem {
   });
 
   factory ActivityItem.fromJson(Map<String, dynamic> json) => ActivityItem(
-        id: _s(json['_id'] ?? json['id']),
-        groupId: _s(json['groupId']),
-        groupName: _s(json['groupName']),
-        userId: _s(json['userId']),
-        displayName: _s(json['displayName'], 'Someone'),
-        type: _s(json['type']),
-        prayer: json['prayer']?.toString(),
-        createdAt: _date(json['createdAt']) ?? DateTime.now(),
-      );
+    id: _s(json['_id'] ?? json['id']),
+    groupId: _s(json['groupId']),
+    groupName: _s(json['groupName']),
+    userId: _s(json['userId']),
+    displayName: _s(json['displayName'], 'Someone'),
+    type: _s(json['type']),
+    prayer: json['prayer']?.toString(),
+    createdAt: _date(json['createdAt']) ?? DateTime.now(),
+  );
 }
 
 class GroupDetail {
@@ -379,20 +383,20 @@ class GroupDetail {
   });
 
   factory GroupDetail.fromJson(Map<String, dynamic> json) => GroupDetail(
-        groupId: _s(json['groupId']),
-        name: _s(json['name']),
-        status: _s(json['status'], 'active'),
-        visibility: _s(json['visibility'], 'invite'),
-        timezone: _s(json['timezone'], 'Asia/Karachi'),
-        memberCount: _i(json['memberCount']),
-        inviteCode: json['inviteCode']?.toString(),
-        currentStreak: _i(json['currentStreak']),
-        bestStreak: _i(json['bestStreak']),
-        currentStreakStartDate: json['currentStreakStartDate']?.toString(),
-        isOwner: _b(json['isOwner']),
-        myRole: _s(json['myRole'], 'member'),
-        dateKey: _s(json['dateKey']),
-      );
+    groupId: _s(json['groupId']),
+    name: _s(json['name']),
+    status: _s(json['status'], 'active'),
+    visibility: _s(json['visibility'], 'invite'),
+    timezone: _s(json['timezone'], 'Asia/Karachi'),
+    memberCount: _i(json['memberCount']),
+    inviteCode: json['inviteCode']?.toString(),
+    currentStreak: _i(json['currentStreak']),
+    bestStreak: _i(json['bestStreak']),
+    currentStreakStartDate: json['currentStreakStartDate']?.toString(),
+    isOwner: _b(json['isOwner']),
+    myRole: _s(json['myRole'], 'member'),
+    dateKey: _s(json['dateKey']),
+  );
 }
 
 class GroupDashboardData {
@@ -416,8 +420,11 @@ class GroupDashboardData {
     this.activity = const [],
   });
 
-  factory GroupDashboardData.fromJson(Map<String, dynamic> json) => GroupDashboardData(
-        group: GroupDetail.fromJson(json['group'] as Map<String, dynamic>? ?? {}),
+  factory GroupDashboardData.fromJson(Map<String, dynamic> json) =>
+      GroupDashboardData(
+        group: GroupDetail.fromJson(
+          json['group'] as Map<String, dynamic>? ?? {},
+        ),
         members: (json['members'] as List? ?? [])
             .map((e) => MemberProgress.fromJson(e as Map<String, dynamic>))
             .toList(),
@@ -458,17 +465,17 @@ class InvitePreview {
   });
 
   factory InvitePreview.fromJson(Map<String, dynamic> json) => InvitePreview(
-        groupId: _s(json['group']?['groupId']),
-        name: _s(json['group']?['name'], 'Group'),
-        currentStreak: _i(json['group']?['currentStreak']),
-        memberCount: _i(json['group']?['memberCount']),
-        maxMembers: _i(json['group']?['maxMembers'], 50),
-        visibility: _s(json['group']?['visibility'], 'invite'),
-        timezone: _s(json['group']?['timezone'], 'Asia/Karachi'),
-        ownerName: _s(json['group']?['ownerName'], 'Someone'),
-        inviteCode: _s(json['inviteCode']),
-        viewerState: _s(json['viewerState'], 'none'),
-      );
+    groupId: _s(json['group']?['groupId']),
+    name: _s(json['group']?['name'], 'Group'),
+    currentStreak: _i(json['group']?['currentStreak']),
+    memberCount: _i(json['group']?['memberCount']),
+    maxMembers: _i(json['group']?['maxMembers'], 50),
+    visibility: _s(json['group']?['visibility'], 'invite'),
+    timezone: _s(json['group']?['timezone'], 'Asia/Karachi'),
+    ownerName: _s(json['group']?['ownerName'], 'Someone'),
+    inviteCode: _s(json['inviteCode']),
+    viewerState: _s(json['viewerState'], 'none'),
+  );
 }
 
 class DiscoverGroup {
@@ -489,13 +496,13 @@ class DiscoverGroup {
   });
 
   factory DiscoverGroup.fromJson(Map<String, dynamic> json) => DiscoverGroup(
-        groupId: _s(json['groupId']),
-        name: _s(json['name'], 'Group'),
-        memberCount: _i(json['memberCount']),
-        currentStreak: _i(json['currentStreak']),
-        ownerName: _s(json['ownerName'], 'Someone'),
-        isMember: _b(json['isMember']),
-      );
+    groupId: _s(json['groupId']),
+    name: _s(json['name'], 'Group'),
+    memberCount: _i(json['memberCount']),
+    currentStreak: _i(json['currentStreak']),
+    ownerName: _s(json['ownerName'], 'Someone'),
+    isMember: _b(json['isMember']),
+  );
 }
 
 class JoinRequestItem {
@@ -517,7 +524,8 @@ class JoinRequestItem {
     required this.createdAt,
   });
 
-  factory JoinRequestItem.fromJson(Map<String, dynamic> json) => JoinRequestItem(
+  factory JoinRequestItem.fromJson(Map<String, dynamic> json) =>
+      JoinRequestItem(
         id: _s(json['_id'] ?? json['id']),
         groupId: _s(json['groupId']),
         groupName: _s(json['groupName']),
@@ -541,7 +549,8 @@ class NotificationItem extends ActivityItem {
     required super.createdAt,
   });
 
-  factory NotificationItem.fromJson(Map<String, dynamic> json) => NotificationItem(
+  factory NotificationItem.fromJson(Map<String, dynamic> json) =>
+      NotificationItem(
         id: _s(json['_id'] ?? json['id']),
         groupId: _s(json['groupId']),
         notifGroupName: _s(json['groupName']),

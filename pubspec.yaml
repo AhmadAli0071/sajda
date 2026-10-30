@@ -2,7 +2,7 @@ name: sajda_dataplus
 description: "Daily Athan: Namaz & Qibla — complete Islamic lifestyle app."
 publish_to: 'none'
 
-version: 1.0.4+5
+version: 1.0.6+7
 
 environment:
   sdk: ^3.12.1
@@ -56,6 +56,10 @@ flutter:
     - assets/app_logo.png
     - assets/audio/adhan.ogg
     - assets/audio/tick.wav
+    - assets/ui/
+    - assets/ui/illustrations/
+    - assets/ui/decorations/
+
 
 
 flutter_launcher_icons:

@@ -103,7 +103,7 @@ class _RadioScreenState extends State<RadioScreen> {
       case RadioCategory.tafsir:
         return state.t('Tafsir', 'تفسیر');
       case RadioCategory.adhkar:
-        return state.t('Adhkar', 'اذکار');
+        return state.t('Azkar', 'اذکار');
       case RadioCategory.hadith:
         return state.t('Hadith', 'حدیث');
       case RadioCategory.occasion:

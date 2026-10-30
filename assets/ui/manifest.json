@@ -1,0 +1,219 @@
+{
+  "generated_by": "scripts/extract_ui_assets.py",
+  "generated_at_utc": "2026-10-29T17:53:02.870929+00:00",
+  "source": "Sajda Prayer App Home Screen.png",
+  "reference_copy": "design_reference/home_light_mode.png",
+  "source_size": [
+    1024,
+    1536
+  ],
+  "contact_sheet": "assets/ui/previews/asset_contact_sheet.png",
+  "assets": [
+    {
+      "id": "mosque_hero_scene",
+      "category": "illustrations",
+      "file": "illustrations/mosque_hero_scene.png",
+      "source_box": [
+        700,
+        310,
+        940,
+        545
+      ],
+      "size": [
+        240,
+        235
+      ],
+      "method": "crop+feather",
+      "status": "verified",
+      "used_in": [
+        "PrayerHeroCard"
+      ],
+      "notes": "Clean arch and mosque artwork, cropped below the baked location pill and feathered into the card."
+    },
+    {
+      "id": "streak_shield",
+      "category": "illustrations",
+      "file": "illustrations/streak_shield.png",
+      "source_box": [
+        80,
+        666,
+        246,
+        804
+      ],
+      "size": [
+        143,
+        138
+      ],
+      "method": "crop+chroma",
+      "status": "verified",
+      "used_in": [
+        "StreakSummaryCard"
+      ],
+      "notes": "Gold and emerald flame shield with the cream card background removed."
+    },
+    {
+      "id": "streak_leaves",
+      "category": "decorations",
+      "file": "decorations/streak_leaves.png",
+      "source_box": [
+        610,
+        715,
+        800,
+        805
+      ],
+      "size": [
+        182,
+        90
+      ],
+      "method": "crop+chroma",
+      "status": "verified",
+      "used_in": [
+        "StreakSummaryCard"
+      ],
+      "notes": "Faint mosque and leaf watermark from the streak card."
+    },
+    {
+      "id": "ayah_corner",
+      "category": "decorations",
+      "file": "decorations/ayah_corner.png",
+      "source_box": [
+        900,
+        1335,
+        956,
+        1392
+      ],
+      "size": [
+        52,
+        57
+      ],
+      "method": "crop+chroma",
+      "status": "verified",
+      "used_in": [
+        "PremiumAyahCard"
+      ],
+      "notes": "Bottom-right gold corner ornament; mirrored for the top-left corner."
+    },
+    {
+      "id": "leaves_bottom_left",
+      "category": "decorations",
+      "file": "decorations/leaves_bottom_left.png",
+      "source_box": [
+        0,
+        1395,
+        108,
+        1536
+      ],
+      "size": [
+        108,
+        131
+      ],
+      "method": "crop+chroma",
+      "status": "verified",
+      "used_in": [
+        "HomeBackdrop"
+      ],
+      "notes": "Olive leaf branch extracted from the lower-left page background."
+    },
+    {
+      "id": "leaves_bottom_right",
+      "category": "decorations",
+      "file": "decorations/leaves_bottom_right.png",
+      "source_box": [
+        940,
+        1380,
+        1024,
+        1536
+      ],
+      "size": [
+        84,
+        145
+      ],
+      "method": "crop+chroma",
+      "status": "verified",
+      "used_in": [
+        "HomeBackdrop"
+      ],
+      "notes": "Olive leaf branch extracted from the lower-right page background."
+    },
+    {
+      "id": "leaves_header_right",
+      "category": "decorations",
+      "file": "decorations/leaves_header_right.png",
+      "source_box": [
+        956,
+        145,
+        1024,
+        335
+      ],
+      "size": [
+        68,
+        190
+      ],
+      "method": "crop+chroma",
+      "status": "verified",
+      "used_in": [
+        "HomeBackdrop"
+      ],
+      "notes": "Narrow olive leaf sprig from the upper-right page background."
+    }
+  ],
+  "existing_assets": [
+    {
+      "id": "app_logo",
+      "category": "illustrations",
+      "file": "assets/app_logo.png",
+      "method": "existing",
+      "status": "existing",
+      "used_in": [
+        "HomeHeader"
+      ],
+      "notes": "The reference logo is the existing app artwork clipped to a rounded square."
+    }
+  ],
+  "recreated_assets": [
+    {
+      "id": "hero_islamic_pattern",
+      "category": "patterns",
+      "file": null,
+      "method": "recreated",
+      "status": "verified",
+      "used_in": [
+        "PrayerHeroCard"
+      ],
+      "notes": "Flutter CustomPainter geometric star pattern."
+    },
+    {
+      "id": "page_skyline",
+      "category": "decorations",
+      "file": null,
+      "method": "recreated",
+      "status": "verified",
+      "used_in": [
+        "HomeBackdrop"
+      ],
+      "notes": "Flutter CustomPainter mosque skyline."
+    },
+    {
+      "id": "quick_access_icons",
+      "category": "icons",
+      "file": null,
+      "method": "recreated",
+      "status": "verified",
+      "used_in": [
+        "QuickAccessCard"
+      ],
+      "notes": "Material rounded icons for Quran, prayer times, Azkar, and Qibla."
+    },
+    {
+      "id": "language_chips",
+      "category": "controls",
+      "file": null,
+      "method": "recreated",
+      "status": "verified",
+      "used_in": [
+        "PremiumAyahCard"
+      ],
+      "notes": "Existing ContentLanguageChips reused inside the Ayah card."
+    }
+  ]
+}

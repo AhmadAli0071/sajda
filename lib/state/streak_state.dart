@@ -41,8 +41,12 @@ class StreakState extends ChangeNotifier {
   // ── Notifications (in-app feed; actor never sees own actions) ──
   int _unreadCount = 0;
   List<NotificationItem> _notifications = [];
+  DateTime? _notificationsSeenAt;
   int get unreadCount => _unreadCount;
   List<NotificationItem> get notifications => List.unmodifiable(_notifications);
+
+  /// Server-side read marker; items newer than this are shown as unread.
+  DateTime? get notificationsSeenAt => _notificationsSeenAt;
 
   // ── In-flight guards (no duplicate submissions) ──
   final Set<String> _prayersInFlight = {};
@@ -101,6 +105,7 @@ class StreakState extends ChangeNotifier {
       _groups = [];
       _notifications = [];
       _unreadCount = 0;
+      _notificationsSeenAt = null;
       _soloPhase = StreakLoadPhase.idle;
       _groupsPhase = StreakLoadPhase.idle;
       notifyListeners();
@@ -221,6 +226,7 @@ class StreakState extends ChangeNotifier {
       final feed = await _withAuthRecovery(_api.getNotifications);
       _notifications = feed.items;
       _unreadCount = feed.unread;
+      _notificationsSeenAt = feed.seenAt;
     } catch (_) {
       // Notifications are supplementary — never break flows on them.
     }
@@ -229,6 +235,7 @@ class StreakState extends ChangeNotifier {
 
   Future<void> markNotificationsSeen() async {
     _unreadCount = 0;
+    _notificationsSeenAt = DateTime.now().toUtc();
     notifyListeners();
     try {
       await _api.markNotificationsSeen();
@@ -420,6 +427,7 @@ class StreakState extends ChangeNotifier {
     _groups = [];
     _notifications = [];
     _unreadCount = 0;
+    _notificationsSeenAt = null;
     _soloPhase = StreakLoadPhase.idle;
     _groupsPhase = StreakLoadPhase.idle;
     _soloError = null;

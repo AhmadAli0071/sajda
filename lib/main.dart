@@ -17,11 +17,13 @@ import 'services/deep_link_service.dart';
 import 'services/firebase_auth_service.dart';
 import 'services/notification_router.dart';
 import 'services/prayer_notification_service.dart';
+import 'services/garden_progression_service.dart';
 import 'services/quran_translation_provider.dart';
 import 'services/sajda_stats_service.dart';
 import 'services/tafsir_provider.dart';
 import 'services/auth_service.dart';
 import 'screens/group_preview_screen.dart';
+import 'screens/update_gate_screen.dart';
 import 'state/app_state.dart';
 import 'state/audio_player_state.dart';
 import 'state/streak_state.dart';
@@ -44,7 +46,7 @@ Future<void> main() async {
     ),
   );
   // ONE initialize() for the shared FlutterLocalNotificationsPlugin singleton
-  // — every notification service routes taps through NotificationRouter.
+  // â€” every notification service routes taps through NotificationRouter.
   // A per-service initialize() stole the tap callback from the others.
   await NotificationRouter.instance.ensureInitialized();
   await PrayerNotificationService.instance.init();
@@ -61,11 +63,17 @@ Future<void> main() async {
         providers: [
           ChangeNotifierProvider(create: (_) => AppState()..load()),
           ChangeNotifierProvider(
-              create: (_) => SajdaStatsService.instance..load()),
+            create: (_) => SajdaStatsService.instance..load(),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => GardenProgressionService.instance..load(),
+          ),
           ChangeNotifierProvider(create: (_) => StreakState()),
           ChangeNotifierProvider(create: (_) => AudioPlayerState()),
           ChangeNotifierProvider(create: (_) => AzkarAudioProvider()),
-          ChangeNotifierProvider(create: (_) => AdhkarService.instance..ensureTranslations()),
+          ChangeNotifierProvider(
+            create: (_) => AdhkarService.instance..ensureTranslations(),
+          ),
           ChangeNotifierProvider(create: (_) => QuranTranslationProvider()),
           ChangeNotifierProvider(create: (_) => TafsirProvider()),
           Provider(create: (_) => AuthService.instance),
@@ -83,7 +91,7 @@ class SajdaApp extends StatelessWidget {
   Widget build(BuildContext context) {
     // context.select isolates MaterialApp to ONLY the fields it consumes.
     // The old blanket watch<AppState>() rebuilt the entire app tree
-    // (every mounted screen, dialogs, routes) on every AppState tick —
+    // (every mounted screen, dialogs, routes) on every AppState tick â€”
     // quran position saves, streak refreshes, audio state, etc.
     final loaded = context.select<AppState, bool>((s) => s.loaded);
     final themeMode = context.select<AppState, ThemeMode>((s) => s.themeMode);
@@ -109,8 +117,9 @@ class SajdaApp extends StatelessWidget {
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
       locale: lang == 'en' ? const Locale('en') : Locale(lang),
-      supportedLocales:
-          AppStrings.supportedLanguages.map((l) => Locale(l.code)).toList(),
+      supportedLocales: AppStrings.supportedLanguages
+          .map((l) => Locale(l.code))
+          .toList(),
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -125,12 +134,14 @@ class SajdaApp extends StatelessWidget {
           child: AnnotatedRegion<SystemUiOverlayStyle>(
             value: SystemUiOverlayStyle(
               statusBarColor: Colors.transparent,
-              statusBarIconBrightness:
-                  isDark ? Brightness.light : Brightness.dark,
+              statusBarIconBrightness: isDark
+                  ? Brightness.light
+                  : Brightness.dark,
               statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
               systemNavigationBarColor: Colors.transparent,
-              systemNavigationBarIconBrightness:
-                  isDark ? Brightness.light : Brightness.dark,
+              systemNavigationBarIconBrightness: isDark
+                  ? Brightness.light
+                  : Brightness.dark,
               systemNavigationBarDividerColor: Colors.transparent,
             ),
             child: SafeArea(
@@ -161,8 +172,10 @@ class _Root extends StatefulWidget {
   State<_Root> createState() => _RootState();
 }
 
-class _RootState extends State<_Root> {
+class _RootState extends State<_Root> with WidgetsBindingObserver {
+  final VersionCheckService _versionCheck = VersionCheckService.instance;
   bool _showSplash = true;
+  bool _softUpdateShown = false;
   StreamSubscription<String>? _linkSub;
   bool _handlingLink = false;
   bool _handlingAuthLink = false;
@@ -170,7 +183,48 @@ class _RootState extends State<_Root> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _versionCheck.addListener(_onVersionCheckChanged);
+    unawaited(_versionCheck.initialize());
     WidgetsBinding.instance.addPostFrameCallback((_) => _initDeepLinks());
+  }
+
+  void _onVersionCheckChanged() {
+    if (!mounted) return;
+    if (!_showSplash && !_versionCheck.canEnterApp) {
+      // A background policy refresh can flip an already-open app into the
+      // gate. Pop every pushed screen/dialog so no normal route remains above
+      // the blocking home screen.
+      final navigator = Navigator.maybeOf(context, rootNavigator: true);
+      if (navigator != null) {
+        navigator.popUntil((route) => route.isFirst);
+      }
+    }
+    setState(() {});
+    _maybeShowSoftUpdate();
+  }
+
+  void _maybeShowSoftUpdate() {
+    if (_showSplash || _softUpdateShown || !mounted) return;
+    if (!_versionCheck.canEnterApp || !_versionCheck.offersOptionalUpdate) {
+      return;
+    }
+    _softUpdateShown = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          !_versionCheck.canEnterApp ||
+          !_versionCheck.offersOptionalUpdate) {
+        return;
+      }
+      unawaited(_versionCheck.showSoftUpdateDialog(context));
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_versionCheck.refreshOnResume());
+    }
   }
 
   void _initDeepLinks() {
@@ -179,12 +233,13 @@ class _RootState extends State<_Root> {
   }
 
   void _handleLink(String link) {
-    // Firebase magic link (passwordless sign-in) takes priority — it can
+    // Firebase magic link (passwordless sign-in) takes priority â€” it can
     // arrive while the user is anywhere in the app.
     if (FirebaseAuthService.instance.isSignInLink(link)) {
       _handleMagicLink(link);
       return;
     }
+    if (!_versionCheck.canEnterApp) return;
     final restore = DeepLinkService.instance.restoreFromLink(link);
     if (restore != null) {
       _handleRestoreLink(restore);
@@ -240,9 +295,14 @@ class _RootState extends State<_Root> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(error == null
-              ? app.t('Signed in — welcome!', 'داخل ہو گیا — خوش آمدید!')
-              : '${app.t('Sign-in failed', 'داخلہ ناکام')}: $error'),
+          content: Text(
+            error == null
+                ? app.t(
+                    'Signed in â€” welcome!',
+                    'Ø¯Ø§Ø®Ù„ ÛÙˆ Ú¯ÛŒØ§ â€” Ø®ÙˆØ´ Ø¢Ù…Ø¯ÛŒØ¯!',
+                  )
+                : '${app.t('Sign-in failed', 'Ø¯Ø§Ø®Ù„Û Ù†Ø§Ú©Ø§Ù…')}: $error',
+          ),
         ),
       );
     }
@@ -260,20 +320,24 @@ class _RootState extends State<_Root> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(error == null
-            ? app.t('Account restored', 'اکاؤنٹ بحال ہو گیا')
-            : app.t('Restore failed', 'بحالی ناکام')),
+        title: Text(
+          error == null
+              ? app.t('Account restored', 'Ø§Ú©Ø§Ø¤Ù†Ù¹ Ø¨Ø­Ø§Ù„ ÛÙˆ Ú¯ÛŒØ§')
+              : app.t('Restore failed', 'Ø¨Ø­Ø§Ù„ÛŒ Ù†Ø§Ú©Ø§Ù…'),
+        ),
         content: Text(
           error ??
               app
-                  .t('Signed in as {name}. Please close and reopen the app.',
-                      '{name} کے طور پر داخل ہو گئے۔ براہ کرم ایپ بند کر کے دوبارہ کھولیں۔')
+                  .t(
+                    'Signed in as {name}. Please close and reopen the app.',
+                    '{name} Ú©Û’ Ø·ÙˆØ± Ù¾Ø± Ø¯Ø§Ø®Ù„ ÛÙˆ Ú¯Ø¦Û’Û” Ø¨Ø±Ø§Û Ú©Ø±Ù… Ø§ÛŒÙ¾ Ø¨Ù†Ø¯ Ú©Ø± Ú©Û’ Ø¯ÙˆØ¨Ø§Ø±Û Ú©Ú¾ÙˆÙ„ÛŒÚºÛ”',
+                  )
                   .replaceAll('{name}', link.displayName),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(isUrdu ? 'ٹھیک ہے' : 'OK'),
+            child: Text(isUrdu ? 'Ù¹Ú¾ÛŒÚ© ÛÛ’' : 'OK'),
           ),
         ],
       ),
@@ -283,6 +347,8 @@ class _RootState extends State<_Root> {
   @override
   void dispose() {
     _linkSub?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _versionCheck.removeListener(_onVersionCheckChanged);
     super.dispose();
   }
 
@@ -291,26 +357,30 @@ class _RootState extends State<_Root> {
     // Select only the boot-phase flags; a blanket watch here would
     // rebuild the shell on every unrelated AppState tick.
     final loaded = context.select<AppState, bool>((s) => s.loaded);
-    final onboardingDone = context.select<AppState, bool>((s) => s.onboardingDone);
-    final locationConfigured =
-        context.select<AppState, bool>((s) => s.locationConfigured);
+    final onboardingDone = context.select<AppState, bool>(
+      (s) => s.onboardingDone,
+    );
+    final locationConfigured = context.select<AppState, bool>(
+      (s) => s.locationConfigured,
+    );
     if (!loaded) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (_showSplash) {
       return PopScope(
         canPop: false,
-        child: SplashScreen(onDone: () {
-          setState(() => _showSplash = false);
-          // Force-update gate: runs once per app start, right after the
-          // splash — if the installed version is below the backend's
-          // minimum, a non-dismissible dialog blocks the rest of the app.
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              unawaited(VersionCheckService.instance.checkOnLaunch(context));
-            }
-          });
-        }),
+        child: SplashScreen(
+          onDone: () {
+            setState(() => _showSplash = false);
+            _maybeShowSoftUpdate();
+          },
+        ),
+      );
+    }
+    if (!_versionCheck.canEnterApp) {
+      return PopScope(
+        canPop: false,
+        child: UpdateGateScreen(service: _versionCheck),
       );
     }
     if (!onboardingDone) {

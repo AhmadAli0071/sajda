@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -311,7 +312,7 @@ class _StreakHome extends StatelessWidget {
                   ),
                 ),
               ),
-              _BellButton(unread: streak.unreadCount),
+              NotificationBellButton(unread: streak.unreadCount),
               const SizedBox(width: 10),
               IconButton(
                 onPressed: () {
@@ -432,9 +433,11 @@ class _ActionTile extends StatelessWidget {
   }
 }
 
-class _BellButton extends StatelessWidget {
+/// Bell with an unread badge; shared by the Home and Streak tabs. Tapping it
+/// opens the in-app notification center ([showNotificationsSheet]).
+class NotificationBellButton extends StatelessWidget {
   final int unread;
-  const _BellButton({required this.unread});
+  const NotificationBellButton({super.key, required this.unread});
 
   @override
   Widget build(BuildContext context) {
@@ -711,11 +714,16 @@ class _GroupsPreview extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 10),
             child: GroupCard(
               group: g,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => GroupDashboardScreen(groupId: g.groupId),
-                ),
-              ),
+              onTap: () {
+                if (kDebugMode) {
+                  debugPrint('[group-open] tap group=${g.groupId}');
+                }
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => GroupDashboardScreen(groupId: g.groupId),
+                  ),
+                );
+              },
               onLongPress: () => showGroupActionsSheet(context, g),
             ),
           ),
@@ -731,11 +739,9 @@ class _GroupsPreview extends StatelessWidget {
 void showNotificationsSheet(BuildContext context) {
   final streak = context.read<StreakState>();
   final app = context.read<AppState>();
-  // Mark the feed read, then pull the latest items (including pending join
-  // requests) so the sheet always reflects the server state.
-  unawaited(
-    streak.markNotificationsSeen().then((_) => streak.refreshNotifications()),
-  );
+  // Pull the latest items (including pending join requests) without marking
+  // them read — the user explicitly taps "Mark all read" when ready.
+  unawaited(streak.refreshNotifications());
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -762,14 +768,41 @@ void showNotificationsSheet(BuildContext context) {
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                app.t('Notifications', 'اطلاعات'),
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: isDark ? AppColors.darkText : AppColors.lightText,
+            Consumer<StreakState>(
+              builder: (_, st, _) => Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        app.t('Notifications', 'اطلاعات'),
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: isDark
+                              ? AppColors.darkText
+                              : AppColors.lightText,
+                        ),
+                      ),
+                    ),
+                    if (st.unreadCount > 0)
+                      TextButton(
+                        onPressed: () => st.markNotificationsSeen().then(
+                          (_) => st.refreshNotifications(),
+                        ),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.primary,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        child: Text(
+                          app.t('Mark all read', 'سب پڑھا ہوا کریں'),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -777,6 +810,7 @@ void showNotificationsSheet(BuildContext context) {
               child: Consumer<StreakState>(
                 builder: (_, st, _) {
                   final items = st.notifications;
+                  final seenAt = st.notificationsSeenAt;
                   if (items.isEmpty) {
                     return Padding(
                       padding: const EdgeInsets.all(32),
@@ -784,8 +818,8 @@ void showNotificationsSheet(BuildContext context) {
                         icon: Icons.notifications_none_rounded,
                         title: app.t('Nothing yet', 'ابھی کچھ نہیں ہے'),
                         subtitle: app.t(
-                          'Group activity will appear here.',
-                          'گروپ کی سرگرمی یہاں نظر آئے گی۔',
+                          'Group activity and reminders will appear here.',
+                          'گروپ کی سرگرمی اور یاد دہانیاں یہاں نظر آئیں گی۔',
                         ),
                       ),
                     );
@@ -802,29 +836,42 @@ void showNotificationsSheet(BuildContext context) {
                     ),
                     itemBuilder: (_, i) {
                       final n = items[i];
+                      final unread =
+                          seenAt == null || n.createdAt.isAfter(seenAt);
+                      final tint = unread
+                          ? AppColors.primary.withValues(
+                              alpha: isDark ? 0.12 : 0.05,
+                            )
+                          : null;
                       if (n.type == 'join_request') {
-                        return _JoinRequestRow(
-                          key: ValueKey('join-request-${n.id}'),
-                          item: n,
+                        return Container(
+                          color: tint,
+                          child: _JoinRequestRow(
+                            key: ValueKey('join-request-${n.id}'),
+                            item: n,
+                          ),
                         );
                       }
-                      return InkWell(
-                        onTap: () {
-                          Navigator.of(ctx).pop();
-                          if (n.groupId.isNotEmpty) {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    GroupDashboardScreen(groupId: n.groupId),
-                              ),
-                            );
-                          }
-                        },
-                        child: ActivityRow(
-                          item: n,
-                          groupName: n.notifGroupName.isEmpty
-                              ? ''
-                              : ' · ${n.notifGroupName}',
+                      return Container(
+                        color: tint,
+                        child: InkWell(
+                          onTap: () {
+                            Navigator.of(ctx).pop();
+                            if (n.groupId.isNotEmpty) {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      GroupDashboardScreen(groupId: n.groupId),
+                                ),
+                              );
+                            }
+                          },
+                          child: ActivityRow(
+                            item: n,
+                            groupName: n.notifGroupName.isEmpty
+                                ? ''
+                                : ' · ${n.notifGroupName}',
+                          ),
                         ),
                       );
                     },

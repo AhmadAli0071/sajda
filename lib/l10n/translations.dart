@@ -72,7 +72,7 @@ class AppTranslations {
       'ms': "Aktiviti",
       'fr': "Activité",
     },
-    'Adhkar': {
+    'Azkar': {
       'ar': "الأذكار",
       'bn': "আজকার",
       'id': "Adzkar",
@@ -82,7 +82,7 @@ class AppTranslations {
       'ms': "Zikir",
       'fr': "Adhkar",
     },
-    'Adhkar (Hisnul Muslim)': {
+    'Azkar (Hisnul Muslim)': {
       'ar': "الأذكار (حصن المسلم)",
       'bn': "আজকার (হিসনুল মুসলিম)",
       'id': "Adzkar (Hisnul Muslim)",

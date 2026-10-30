@@ -93,13 +93,6 @@ class PrayerCheckinService {
         priority: Priority.high,
         category: AndroidNotificationCategory.reminder,
         autoCancel: true,
-        actions: const [
-          AndroidNotificationAction('yes', 'Yes'),
-          AndroidNotificationAction('no', 'No'),
-        ],
-      ),
-      iOS: const DarwinNotificationDetails(
-        categoryIdentifier: 'PRAYER_CHECKIN',
       ),
     );
   }

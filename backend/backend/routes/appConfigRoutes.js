@@ -1,29 +1,29 @@
 import { Router } from 'express';
+import { buildAppConfig } from '../services/appConfigService.js';
 
 const router = Router();
 
-// Public app-configuration endpoint — consulted once at app launch.
+// Public app-configuration endpoint — consulted at app launch.
 //
-// Environment-driven (Remote-Config style): bump MIN_REQUIRED_VERSION to
-// force every older client into the update gate. '0.0.0' (default) means
-// "no minimum" so a missing/failed config NEVER blocks app usage.
+// Operators change the policy by editing environment variables and
+// redeploying; no app release is required:
 //
-//   MIN_REQUIRED_VERSION=2.1.0
-//   LATEST_VERSION=2.1.0
-//   RELEASE_NOTES="Faster Qibla compass and bug fixes"
-//   APP_STORE_URL=https://apps.apple.com/app/idXXXXXXXX
+//   MINIMUM_SUPPORTED_VERSION=2.1.0   # below this = mandatory gate
+//   LATEST_VERSION=2.1.0              # newer than installed = soft nudge
+//   FORCE_UPDATE=true                 # elevate LATEST_VERSION to mandatory
+//   STORE_URL=https://play.google.com/store/apps/details?id=com.sajda.dataplus
+//   UPDATE_MESSAGE="Faster Qibla compass and bug fixes"
+//   POLICY_VERSION=2026-10-28-1       # optional audit/rollback marker
+//
+// Legacy names (MIN_REQUIRED_VERSION, PLAY_STORE_URL, RELEASE_NOTES) are
+// still accepted so older app builds keep working during migration.
+// buildAppConfig validates every value; bad input falls back to safe defaults
+// instead of forcing an unexpected update or exposing an arbitrary URL.
 router.get('/', (req, res) => {
+  res.set('Cache-Control', 'no-store');
   res.json({
     success: true,
-    data: {
-      min_required_version: process.env.MIN_REQUIRED_VERSION || '0.0.0',
-      latest_version: process.env.LATEST_VERSION || '',
-      release_notes: process.env.RELEASE_NOTES || '',
-      play_store_url:
-        process.env.PLAY_STORE_URL ||
-        'https://play.google.com/store/apps/details?id=com.sajda.dataplus',
-      app_store_url: process.env.APP_STORE_URL || '',
-    },
+    data: buildAppConfig(process.env),
   });
 });
 

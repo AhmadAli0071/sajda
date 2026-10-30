@@ -39,6 +39,38 @@ class AppColors {
   static const gradientSunset = [Color(0xFFFFB3BA), Color(0xFFFFD9BA)];
   static const gradientOcean = [Color(0xFFBAE1FF), Color(0xFFE0F7F3)];
 
+  // ── Premium Home (warm cream + emerald + gold) ───────────
+  static const homeCream = Color(0xFFF7F2E6);
+  static const homeCreamDeep = Color(0xFFEFE7D4);
+  static const homePaper = Color(0xFFFFFCF5);
+  static const homeInk = Color(0xFF1E2B3A);
+  static const homeSlate = Color(0xFF66717D);
+  static const homeLine = Color(0xFFE8DFC9);
+  static const homeGold = Color(0xFFD6B66D);
+  static const homeGoldSoft = Color(0xFFF3E6C3);
+  static const homeGreen = Color(0xFF086B55);
+  static const homeGreenDeep = Color(0xFF034238);
+  static const homeMint = Color(0xFFEAF6EF);
+  static const homeMintStrong = Color(0xFFCFEAE1);
+  static const homeBlue = Color(0xFFEDF6FA);
+  static const homeBlueStrong = Color(0xFFD3E9F3);
+  static const homeLavender = Color(0xFFF3EFF8);
+  static const homeLavenderStrong = Color(0xFFE3D8F1);
+  static const homePeach = Color(0xFFFCF1E5);
+  static const homePeachStrong = Color(0xFFF4D9C3);
+  static const homeNavy = Color(0xFF2B3A55);
+  static const homeQuranInk = Color(0xFF1D7A55);
+  static const homePrayerInk = Color(0xFF2B6F9C);
+  static const homeAzkarInk = Color(0xFF9A5BC2);
+  static const homeQiblaInk = Color(0xFFD36B2F);
+
+  static Color homePage(bool isDark) =>
+      isDark ? darkBackground : homeCream;
+  static Color homeCard(bool isDark) => isDark ? darkSurface : homePaper;
+  static Color homeText(bool isDark) => isDark ? darkText : homeInk;
+  static Color homeSubText(bool isDark) => isDark ? darkMuted : homeSlate;
+  static Color homeHairline(bool isDark) => isDark ? darkSurfaceAlt : homeLine;
+
   // ── Light Mode (warm cream — easy on the eyes) ──────────
   static const lightBackground = Color(0xFFFAF5EA);
   static const lightCard = Color(0xFFFFFCF3);
@@ -71,7 +103,8 @@ class AppColors {
   static const shadowSoft = Color(0x0A0D5C46);
 
   // ── Dark/Light adaptive helpers ───────────────────────────
-  static Color primaryPill(bool isDark) => isDark ? primary.withValues(alpha: 0.18) : emeraldTint;
+  static Color primaryPill(bool isDark) =>
+      isDark ? primary.withValues(alpha: 0.18) : emeraldTint;
   static Color surfaceCard(bool isDark) => isDark ? darkSurface : lightCard;
   static Color borderLine(bool isDark) => isDark ? darkSurfaceAlt : lightBorder;
   static Color textMain(bool isDark) => isDark ? darkText : lightText;
@@ -103,12 +136,14 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor:
-          isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      scaffoldBackgroundColor: isDark
+          ? AppColors.darkBackground
+          : AppColors.lightBackground,
       splashFactory: InkSparkle.splashFactory,
       appBarTheme: AppBarTheme(
-        backgroundColor:
-            isDark ? AppColors.darkBackground : AppColors.lightBackground,
+        backgroundColor: isDark
+            ? AppColors.darkBackground
+            : AppColors.lightBackground,
         foregroundColor: baseText,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -126,9 +161,7 @@ class AppTheme {
         elevation: isDark ? 0 : 1,
         shadowColor: isDark ? Colors.black26 : AppColors.lightCardShadow,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: isDark ? AppColors.darkSurface : AppColors.lightCard,
@@ -138,8 +171,9 @@ class AppTheme {
         ),
         height: 76,
         elevation: 8,
-        shadowColor:
-            isDark ? Colors.black54 : AppColors.emerald.withValues(alpha: 0.12),
+        shadowColor: isDark
+            ? Colors.black54
+            : AppColors.emerald.withValues(alpha: 0.12),
         labelTextStyle: WidgetStatePropertyAll(
           TextStyle(
             fontSize: 11,
@@ -162,11 +196,9 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor:
-            isDark ? AppColors.darkSurfaceAlt : AppColors.lightFieldFill,
+        fillColor: isDark ? AppColors.darkSurfaceAlt : AppColors.lightFieldFill,
         hintStyle: TextStyle(color: mutedText, fontSize: 14),
-        labelStyle:
-            TextStyle(color: mutedText, fontWeight: FontWeight.w500),
+        labelStyle: TextStyle(color: mutedText, fontWeight: FontWeight.w500),
         prefixIconColor: mutedText,
         suffixIconColor: mutedText,
         border: OutlineInputBorder(
@@ -176,17 +208,17 @@ class AppTheme {
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(
-            color: isDark
-                ? AppColors.darkSurfaceAlt
-                : AppColors.lightBorder,
+            color: isDark ? AppColors.darkSurfaceAlt : AppColors.lightBorder,
           ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(color: accent, width: 1.6),
         ),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 15,
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -215,10 +247,7 @@ class AppTheme {
           ),
           minimumSize: const Size(48, 52),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          textStyle: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-          ),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -232,24 +261,22 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor:
-            isDark ? AppColors.darkSurfaceAlt : AppColors.lightText,
+        backgroundColor: isDark
+            ? AppColors.darkSurfaceAlt
+            : AppColors.lightText,
         contentTextStyle: const TextStyle(
           color: Colors.white,
           fontWeight: FontWeight.w600,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor:
-            isDark ? AppColors.darkSurfaceAlt : AppColors.lightChip,
+        backgroundColor: isDark
+            ? AppColors.darkSurfaceAlt
+            : AppColors.lightChip,
         selectedColor: accent,
         side: BorderSide.none,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         labelStyle: TextStyle(
           color: isDark ? AppColors.darkText : AppColors.textDark,
           fontWeight: FontWeight.w600,
@@ -278,11 +305,8 @@ class AppTheme {
         dividerColor: Colors.transparent,
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor:
-            isDark ? AppColors.darkSurface : AppColors.lightCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(28),
-        ),
+        backgroundColor: isDark ? AppColors.darkSurface : AppColors.lightCard,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         titleTextStyle: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.w800,
@@ -295,8 +319,7 @@ class AppTheme {
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor:
-            isDark ? AppColors.darkSurface : AppColors.lightCard,
+        backgroundColor: isDark ? AppColors.darkSurface : AppColors.lightCard,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
@@ -311,9 +334,7 @@ class AppTheme {
       listTileTheme: ListTileThemeData(
         iconColor: accent,
         textColor: baseText,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       textTheme: TextTheme(
         displaySmall: TextStyle(
@@ -354,21 +375,9 @@ class AppTheme {
           color: baseText,
           height: 1.3,
         ),
-        bodyLarge: TextStyle(
-          fontSize: 15.5,
-          color: baseText,
-          height: 1.6,
-        ),
-        bodyMedium: TextStyle(
-          fontSize: 14,
-          color: baseText,
-          height: 1.55,
-        ),
-        bodySmall: TextStyle(
-          fontSize: 12.5,
-          color: mutedText,
-          height: 1.45,
-        ),
+        bodyLarge: TextStyle(fontSize: 15.5, color: baseText, height: 1.6),
+        bodyMedium: TextStyle(fontSize: 14, color: baseText, height: 1.55),
+        bodySmall: TextStyle(fontSize: 12.5, color: mutedText, height: 1.45),
         labelLarge: TextStyle(
           fontSize: 13.5,
           fontWeight: FontWeight.w700,
@@ -415,22 +424,19 @@ class GlassCard extends StatelessWidget {
       margin: margin,
       padding: padding,
       decoration: BoxDecoration(
-        color: color ??
-            (isDark ? AppColors.darkSurface : AppColors.lightCard),
+        color: color ?? (isDark ? AppColors.darkSurface : AppColors.lightCard),
         gradient: gradient,
         borderRadius: BorderRadius.circular(radius),
-        border: border ??
+        border:
+            border ??
             Border.all(
-              color: isDark
-                  ? AppColors.darkSurfaceAlt
-                  : AppColors.lightBorder,
+              color: isDark ? AppColors.darkSurfaceAlt : AppColors.lightBorder,
             ),
-        boxShadow: shadows ??
+        boxShadow:
+            shadows ??
             [
               BoxShadow(
-                color: isDark
-                    ? Colors.black26
-                    : AppColors.lightCardShadow,
+                color: isDark ? Colors.black26 : AppColors.lightCardShadow,
                 blurRadius: 16,
                 offset: const Offset(0, 4),
               ),
@@ -639,9 +645,7 @@ class PastelCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: color.withValues(alpha: 0.2),
-          ),
+          border: Border.all(color: color.withValues(alpha: 0.2)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -659,20 +663,25 @@ class PastelCard extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
                 color: Theme.of(context).textTheme.titleMedium?.color,
               ),
             ),
-            Text(
-              subtitle,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: Theme.of(context).textTheme.bodySmall?.color,
+            if (subtitle.isNotEmpty)
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: Theme.of(context).textTheme.bodySmall?.color,
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -701,29 +710,26 @@ class FilterPill extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeOut,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-          decoration: BoxDecoration(
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.accent(isDark)
+              : (isDark ? AppColors.darkSurfaceAlt : AppColors.lightCard),
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(
             color: selected
                 ? AppColors.accent(isDark)
-                : (isDark ? AppColors.darkSurfaceAlt : AppColors.lightCard),
-            borderRadius: BorderRadius.circular(30),
-            border: Border.all(
-              color: selected
-                  ? AppColors.accent(isDark)
-                  : (isDark
-                      ? AppColors.darkSurfaceAlt
-                      : AppColors.lightBorder),
-            ),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color:
-                          AppColors.accent(isDark).withValues(alpha: 0.3),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : null,
+                : (isDark ? AppColors.darkSurfaceAlt : AppColors.lightBorder),
           ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: AppColors.accent(isDark).withValues(alpha: 0.3),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
+        ),
         child: Text(
           label,
           style: TextStyle(
@@ -758,7 +764,8 @@ class ProgressRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ringColor = color ??
+    final ringColor =
+        color ??
         AppColors.accent(Theme.of(context).brightness == Brightness.dark);
     return SizedBox(
       width: size,
@@ -773,8 +780,7 @@ class ProgressRing extends StatelessWidget {
             valueColor: AlwaysStoppedAnimation<Color>(ringColor),
             strokeCap: StrokeCap.round,
           ),
-          if (child != null)
-            Center(child: child),
+          if (child != null) Center(child: child),
         ],
       ),
     );
@@ -856,19 +862,19 @@ class EmptyView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-              Container(
-                width: 84,
-                height: 84,
-                decoration: const BoxDecoration(
-                  color: AppColors.emeraldTint,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.inbox_rounded,
-                  size: 40,
-                  color: AppColors.emerald,
-                ),
+            Container(
+              width: 84,
+              height: 84,
+              decoration: const BoxDecoration(
+                color: AppColors.emeraldTint,
+                shape: BoxShape.circle,
               ),
+              child: const Icon(
+                Icons.inbox_rounded,
+                size: 40,
+                color: AppColors.emerald,
+              ),
+            ),
             const SizedBox(height: 16),
             Text(
               message,
@@ -893,4 +899,3 @@ void showAppSnack(BuildContext context, String message, {bool error = false}) {
     ),
   );
 }
-

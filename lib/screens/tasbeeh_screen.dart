@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -32,7 +32,12 @@ class _TasbeehScreenState extends State<TasbeehScreen>
     with TickerProviderStateMixin {
   TasbeehPreset _preset = tasbeehPresets.isNotEmpty
       ? tasbeehPresets.first
-      : const TasbeehPreset(name: '', arabic: '', meaning: '', defaultCount: 33);
+      : const TasbeehPreset(
+          name: '',
+          arabic: '',
+          meaning: '',
+          defaultCount: 33,
+        );
   CustomTasbeeh? _custom;
   List<CustomTasbeeh> _customs = [];
   int _count = 0;
@@ -51,19 +56,34 @@ class _TasbeehScreenState extends State<TasbeehScreen>
   void initState() {
     super.initState();
     _target = _preset.defaultCount;
-    _bounceCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 180));
+    _bounceCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 180),
+    );
     _bounceAnim = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween(begin: 1.0, end: 0.86).chain(CurveTween(curve: Curves.easeOut)),
+        tween: Tween(
+          begin: 1.0,
+          end: 0.86,
+        ).chain(CurveTween(curve: Curves.easeOut)),
         weight: 35,
       ),
       TweenSequenceItem(
-        tween: Tween(begin: 0.86, end: 1.0).chain(CurveTween(curve: Curves.easeOutBack)),
+        tween: Tween(
+          begin: 0.86,
+          end: 1.0,
+        ).chain(CurveTween(curve: Curves.easeOutBack)),
         weight: 65,
       ),
     ]).animate(_bounceCtrl);
-    _rippleCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 450));
-    _celebrateCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1300));
+    _rippleCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 450),
+    );
+    _celebrateCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1300),
+    );
     _celebrateCtrl.addListener(() => setState(() {}));
     _initSound();
     _restoreSession();
@@ -82,7 +102,9 @@ class _TasbeehScreenState extends State<TasbeehScreen>
 
   Future<void> _initSound() async {
     try {
-      await _tickPlayer.setAudioSource(AudioSource.asset('assets/audio/tick.wav'));
+      await _tickPlayer.setAudioSource(
+        AudioSource.asset('assets/audio/tick.wav'),
+      );
       await _tickPlayer.setVolume(0.55);
     } catch (_) {
       // Sound is a nice-to-have — never let it break the counter.
@@ -101,7 +123,12 @@ class _TasbeehScreenState extends State<TasbeehScreen>
     final customs = await CustomTasbeehService.instance.getAll();
     TasbeehPreset preset = tasbeehPresets.isNotEmpty
         ? tasbeehPresets.first
-        : const TasbeehPreset(name: '', arabic: '', meaning: '', defaultCount: 33);
+        : const TasbeehPreset(
+            name: '',
+            arabic: '',
+            meaning: '',
+            defaultCount: 33,
+          );
     CustomTasbeeh? custom;
     int count = 0;
     int sets = 0;
@@ -184,7 +211,10 @@ class _TasbeehScreenState extends State<TasbeehScreen>
   void _celebrate(AppState state) {
     if (state.tasbeehVibration) _haptic(180);
     if (state.tasbeehSound) {
-      Future.delayed(const Duration(milliseconds: 130), () => _playTick(volume: 0.7));
+      Future.delayed(
+        const Duration(milliseconds: 130),
+        () => _playTick(volume: 0.7),
+      );
     }
     final rng = Random();
     _confetti = List.generate(46, (i) {
@@ -247,7 +277,9 @@ class _TasbeehScreenState extends State<TasbeehScreen>
             TextField(
               controller: nameCtrl,
               autofocus: true,
-              decoration: const InputDecoration(labelText: 'Dhikr name (e.g. Rabighfirli)'),
+              decoration: const InputDecoration(
+                labelText: 'Dhikr name (e.g. Rabighfirli)',
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -258,8 +290,14 @@ class _TasbeehScreenState extends State<TasbeehScreen>
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Add')),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Add'),
+          ),
         ],
       ),
     );
@@ -284,20 +322,76 @@ class _TasbeehScreenState extends State<TasbeehScreen>
       builder: (ctx) => AlertDialog(
         title: Text('Delete "${c.name}"?'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Delete')),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );
     if (ok == true) {
       await CustomTasbeehService.instance.remove(c.id);
       if (_custom?.id == c.id) {
-        _selectPreset(tasbeehPresets.isNotEmpty
-            ? tasbeehPresets.first
-            : const TasbeehPreset(name: '', arabic: '', meaning: '', defaultCount: 33));
+        _selectPreset(
+          tasbeehPresets.isNotEmpty
+              ? tasbeehPresets.first
+              : const TasbeehPreset(
+                  name: '',
+                  arabic: '',
+                  meaning: '',
+                  defaultCount: 33,
+                ),
+        );
       }
       await _loadCustoms();
     }
+  }
+
+  Widget _presetChipAt(int i, AppState state, bool isSmall, bool isDark) {
+    if (i < tasbeehPresets.length) {
+      final p = tasbeehPresets[i];
+      final selected = _custom == null && p.name == _preset.name;
+      return _PresetChip(
+        isSmall: isSmall,
+        selected: selected,
+        arabic: p.arabic,
+        name: p.name,
+        count: p.defaultCount,
+        color: selected ? AppColors.accent(isDark) : null,
+        onTap: () => _selectPreset(p),
+      );
+    }
+    final customIndex = i - tasbeehPresets.length;
+    if (customIndex < _customs.length) {
+      final c = _customs[customIndex];
+      final selected = _custom?.id == c.id;
+      return _PresetChip(
+        isSmall: isSmall,
+        selected: selected,
+        arabic: '',
+        name: c.name,
+        count: c.count,
+        icon: Icons.bookmark_added_outlined,
+        color: selected ? AppColors.primaryPill(isDark) : null,
+        onTap: () => _selectCustom(c),
+        onLongPress: () => _deleteCustom(c),
+      );
+    }
+    return _PresetChip(
+      isSmall: isSmall,
+      selected: false,
+      arabic: '',
+      name: state.t('Custom', 'اپنا ذکر'),
+      count: 0,
+      icon: Icons.add_circle_outline_rounded,
+      color: null,
+      borderColor: AppColors.accent(isDark).withValues(alpha: 0.5),
+      onTap: _addCustom,
+    );
   }
 
   @override
@@ -325,55 +419,24 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.start,
                   children: [
-                    SizedBox(
-                      height: isSmall ? 84 : 96,
-                      child: ListView.separated(
-                        padding: EdgeInsets.symmetric(horizontal: isSmall ? 10 : 16, vertical: 8),
-                        scrollDirection: Axis.horizontal,
-                        itemCount: tasbeehPresets.length + _customs.length + 1,
-                        separatorBuilder: (_, _) => SizedBox(width: isSmall ? 8 : 10),
-                        itemBuilder: (ctx, i) {
-                          if (i < tasbeehPresets.length) {
-                            final p = tasbeehPresets[i];
-                            final selected = _custom == null && p.name == _preset.name;
-                            return _PresetChip(
-                              isSmall: isSmall,
-                              selected: selected,
-                              arabic: p.arabic,
-                              name: p.name,
-                              count: p.defaultCount,
-                              color: selected ? AppColors.accent(isDark) : null,
-                              onTap: () => _selectPreset(p),
-                            );
-                          }
-                          final customIndex = i - tasbeehPresets.length;
-                          if (customIndex < _customs.length) {
-                            final c = _customs[customIndex];
-                            final selected = _custom?.id == c.id;
-                            return _PresetChip(
-                              isSmall: isSmall,
-                              selected: selected,
-                              arabic: '',
-                              name: c.name,
-                              count: c.count,
-                              icon: Icons.bookmark_added_outlined,
-                              color: selected ? AppColors.primaryPill(isDark) : null,
-                              onTap: () => _selectCustom(c),
-                              onLongPress: () => _deleteCustom(c),
-                            );
-                          }
-                          return _PresetChip(
-                            isSmall: isSmall,
-                            selected: false,
-                            arabic: '',
-                            name: state.t('Custom', 'اپنا ذکر'),
-                            count: 0,
-                            icon: Icons.add_circle_outline_rounded,
-                            color: null,
-                            borderColor: AppColors.accent(isDark).withValues(alpha: 0.5),
-                            onTap: _addCustom,
-                          );
-                        },
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isSmall ? 10 : 16,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          for (
+                            var i = 0;
+                            i < tasbeehPresets.length + _customs.length + 1;
+                            i++
+                          ) ...[
+                            if (i > 0) SizedBox(width: isSmall ? 8 : 10),
+                            _presetChipAt(i, state, isSmall, isDark),
+                          ],
+                        ],
                       ),
                     ),
                     SizedBox(height: isSmall ? 6 : 10),
@@ -414,7 +477,9 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                               builder: (ctx, _) => CustomPaint(
                                 size: Size(ringSize + 44, ringSize + 44),
                                 painter: _RipplePainter(
-                                  value: _rippleCtrl.isAnimating ? _rippleCtrl.value : 0,
+                                  value: _rippleCtrl.isAnimating
+                                      ? _rippleCtrl.value
+                                      : 0,
                                   color: AppColors.accent(isDark),
                                 ),
                               ),
@@ -426,7 +491,10 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                               curve: Curves.easeOut,
                               builder: (ctx, value, _) => CustomPaint(
                                 size: Size(ringSize, ringSize),
-                                painter: _RingPainter(progress: value, isDark: isDark),
+                                painter: _RingPainter(
+                                  progress: value,
+                                  isDark: isDark,
+                                ),
                               ),
                             ),
                             // Confetti burst on set completion
@@ -462,7 +530,10 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                                 ),
                                 SizedBox(height: isSmall ? 4 : 6),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 3,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: AppColors.primaryPill(isDark),
                                     borderRadius: BorderRadius.circular(20),
@@ -484,9 +555,14 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                               builder: (ctx, child) {
                                 final v = _celebrateCtrl.value;
                                 return Opacity(
-                                  opacity: v < 0.15 ? v / 0.15 : (v > 0.8 ? (1 - v) / 0.2 : 1),
+                                  opacity: v < 0.15
+                                      ? v / 0.15
+                                      : (v > 0.8 ? (1 - v) / 0.2 : 1),
                                   child: Transform.translate(
-                                    offset: Offset(0, (1 - min(v / 0.15, 1.0)) * 10),
+                                    offset: Offset(
+                                      0,
+                                      (1 - min(v / 0.15, 1.0)) * 10,
+                                    ),
                                     child: child,
                                   ),
                                 );
@@ -497,9 +573,14 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                                 child: Padding(
                                   padding: EdgeInsets.only(top: ringSize - 18),
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 6,
+                                    ),
                                     decoration: BoxDecoration(
-                                      gradient: const LinearGradient(colors: [_gold, _goldLight]),
+                                      gradient: const LinearGradient(
+                                        colors: [_gold, _goldLight],
+                                      ),
                                       borderRadius: BorderRadius.circular(30),
                                       boxShadow: [
                                         BoxShadow(
@@ -510,7 +591,10 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                                       ],
                                     ),
                                     child: Text(
-                                      state.t('MashaAllah! Set complete', 'ماشاء اللہ! سیٹ مکمل'),
+                                      state.t(
+                                        'MashaAllah! Set complete',
+                                        'ماشاء اللہ! سیٹ مکمل',
+                                      ),
                                       style: TextStyle(
                                         fontSize: isSmall ? 11 : 13,
                                         fontWeight: FontWeight.w800,
@@ -527,14 +611,19 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                     ),
                     SizedBox(height: isSmall ? 2 : 6),
                     Text(
-                      state.t('Tap the ring to count', 'گنتی کے لیے رنگ پر ٹیپ کریں'),
+                      state.t(
+                        'Tap the ring to count',
+                        'گنتی کے لیے رنگ پر ٹیپ کریں',
+                      ),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            fontSize: isSmall ? 10.5 : 12,
-                          ),
+                        fontSize: isSmall ? 10.5 : 12,
+                      ),
                     ),
                     SizedBox(height: isSmall ? 10 : 14),
                     Padding(
-                      padding: EdgeInsets.symmetric(horizontal: isSmall ? 10 : 16),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isSmall ? 10 : 16,
+                      ),
                       child: Row(
                         children: [
                           Expanded(
@@ -561,16 +650,27 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                     ),
                     SizedBox(height: isSmall ? 10 : 12),
                     Padding(
-                      padding: EdgeInsets.symmetric(horizontal: isSmall ? 10 : 16),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isSmall ? 10 : 16,
+                      ),
                       child: OutlinedButton.icon(
                         onPressed: _reset,
-                        icon: Icon(Icons.refresh_rounded, size: isSmall ? 18 : 20),
-                        label: Text(state.t('Reset', 'ری سیٹ'),
-                            style: TextStyle(
-                                fontSize: isSmall ? 13 : 15, fontWeight: FontWeight.w600)),
+                        icon: Icon(
+                          Icons.refresh_rounded,
+                          size: isSmall ? 18 : 20,
+                        ),
+                        label: Text(
+                          state.t('Reset', 'ری سیٹ'),
+                          style: TextStyle(
+                            fontSize: isSmall ? 13 : 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                         style: OutlinedButton.styleFrom(
                           minimumSize: Size.fromHeight(isSmall ? 48 : 52),
-                          padding: EdgeInsets.symmetric(vertical: isSmall ? 10 : 12),
+                          padding: EdgeInsets.symmetric(
+                            vertical: isSmall ? 10 : 12,
+                          ),
                         ),
                       ),
                     ),
@@ -617,7 +717,11 @@ class _ConfettiPainter extends CustomPainter {
       final dx = cos(c.angle) * r;
       final dy = sin(c.angle) * r + 70 * t * t;
       paint.color = c.color.withValues(alpha: (1 - t).clamp(0.0, 1.0));
-      canvas.drawCircle(Offset(center.dx + dx, center.dy + dy), c.size * (1 - t * 0.5), paint);
+      canvas.drawCircle(
+        Offset(center.dx + dx, center.dy + dy),
+        c.size * (1 - t * 0.5),
+        paint,
+      );
     }
   }
 
@@ -710,7 +814,8 @@ class _RingPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) => old.progress != progress || old.isDark != isDark;
+  bool shouldRepaint(_RingPainter old) =>
+      old.progress != progress || old.isDark != isDark;
 }
 
 class _PresetChip extends StatelessWidget {
@@ -741,7 +846,8 @@ class _PresetChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = color ?? (dark ? AppColors.darkSurface : AppColors.lightCard);
+    final bgColor =
+        color ?? (dark ? AppColors.darkSurface : AppColors.lightCard);
     final bdColor = selected
         ? (color ?? AppColors.primary)
         : (borderColor ?? Colors.grey.withValues(alpha: 0.3));
@@ -759,22 +865,51 @@ class _PresetChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: bdColor),
           boxShadow: selected && color != null
-              ? [BoxShadow(color: color!.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 5))]
+              ? [
+                  BoxShadow(
+                    color: color!.withValues(alpha: 0.35),
+                    blurRadius: 12,
+                    offset: const Offset(0, 5),
+                  ),
+                ]
               : null,
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null && arabic.isEmpty)
               Icon(icon, size: 18, color: color ?? AppColors.primary)
             else
-              Text(arabic, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: isSmall ? 13 : 16, fontWeight: FontWeight.w700, color: textColor)),
+              Text(
+                arabic,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: isSmall ? 13 : 16,
+                  fontWeight: FontWeight.w700,
+                  color: textColor,
+                ),
+              ),
             SizedBox(height: isSmall ? 3 : 5),
-            Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-                style: TextStyle(fontSize: isSmall ? 9 : (icon != null ? 10 : 11.5),
-                    fontWeight: FontWeight.w700, color: selected ? Colors.white70 : AppColors.textMuted)),
-            Text('$count', style: TextStyle(fontSize: isSmall ? 8 : 10, color: selected ? Colors.white54 : AppColors.textMuted)),
+            Text(
+              name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: isSmall ? 9 : (icon != null ? 10 : 11.5),
+                fontWeight: FontWeight.w700,
+                color: selected ? Colors.white70 : AppColors.textMuted,
+              ),
+            ),
+            Text(
+              '$count',
+              style: TextStyle(
+                fontSize: isSmall ? 8 : 10,
+                color: selected ? Colors.white54 : AppColors.textMuted,
+              ),
+            ),
           ],
         ),
       ),
@@ -818,14 +953,21 @@ class _ToggleCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, size: 17, color: value ? AppColors.accent(isDark) : AppColors.textMuted),
+            Icon(
+              icon,
+              size: 17,
+              color: value ? AppColors.accent(isDark) : AppColors.textMuted,
+            ),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             SizedBox(

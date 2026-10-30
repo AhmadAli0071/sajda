@@ -3,22 +3,25 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:provider/provider.dart';
 
 import '../screens/daily_zikr_screen.dart';
 import '../screens/group_dashboard_screen.dart';
 import '../screens/group_settings_screen.dart';
 import '../screens/ramadan_screen.dart';
+import '../state/streak_state.dart';
 import 'api_client.dart';
 import 'streak_v2_api.dart';
+import 'version_check_service.dart';
 
-/// The ONE place every notification tap lands — local plugin taps, FCM
+/// The ONE place every notification tap lands â€” local plugin taps, FCM
 /// background taps, FCM data messages, and cold-start launch payloads.
 ///
 /// Why this exists: `FlutterLocalNotificationsPlugin` is a factory SINGLETON
 /// (see `factory FlutterLocalNotificationsPlugin() => _instance`), and every
 /// `initialize()` call OVERWRITES the shared `_onDidReceiveNotificationResponse`
 /// field on the platform implementation. Before this router, six services each
-/// called `initialize()` with their own callback — whichever ran LAST stole
+/// called `initialize()` with their own callback â€” whichever ran LAST stole
 /// every other service's taps, and a `null` callback silently disabled routing
 /// for all of them. `ensureInitialized()` below is now the only `initialize()`
 /// in the app; services create their channels and schedule through [plugin].
@@ -36,7 +39,7 @@ class NotificationRouter {
   bool _initialized = false;
 
   /// Payload of a notification the app was cold-started from. Held until the
-  /// shell exists (see [flushPendingLaunch]) — the navigator is not mounted
+  /// shell exists (see [flushPendingLaunch]) â€” the navigator is not mounted
   /// during main()/splash, so routing early would be a no-op.
   String? _pendingLaunchPayload;
 
@@ -53,7 +56,10 @@ class NotificationRouter {
       requestSoundPermission: false,
     );
     await plugin.initialize(
-      settings: const InitializationSettings(android: androidInit, iOS: iosInit),
+      settings: const InitializationSettings(
+        android: androidInit,
+        iOS: iosInit,
+      ),
       onDidReceiveNotificationResponse: _onLocalTap,
       onDidReceiveBackgroundNotificationResponse: _onBackgroundTap,
     );
@@ -75,7 +81,7 @@ class NotificationRouter {
   }
 
   /// Called once the shell (and its navigator) is up: replays a cold-start
-  /// tap. Safe to call repeatedly — the pending payload is cleared on use.
+  /// tap. Safe to call repeatedly â€” the pending payload is cleared on use.
   void flushPendingLaunch() {
     final raw = _pendingLaunchPayload;
     if (raw == null) return;
@@ -84,14 +90,14 @@ class NotificationRouter {
     WidgetsBinding.instance.addPostFrameCallback((_) => handlePayload(raw));
   }
 
-  // ── Entry points ──
+  // â”€â”€ Entry points â”€â”€
 
   void _onLocalTap(NotificationResponse response) {
     handlePayload(response.payload, actionId: response.actionId);
   }
 
   /// Background isolate entry point (Android action buttons). Navigation is
-  /// impossible here — only the side effect (the prayer tick) runs; the
+  /// impossible here â€” only the side effect (the prayer tick) runs; the
   /// foreground tap path handles UI.
   @pragma('vm:entry-point')
   static Future<void> _onBackgroundTap(NotificationResponse response) async {
@@ -107,6 +113,17 @@ class NotificationRouter {
   /// [handlePayload] so FCM and local taps share one routing table.
   static void handleRemoteMessageData(Map<String, dynamic> data) {
     instance._route(data);
+  }
+
+  /// Pull the latest bell feed (e.g. a foreground push just landed) so the
+  /// unread badge updates without waiting for the next screen open/resume.
+  static void refreshStreakNotifications() {
+    final ctx = navigatorKey.currentContext;
+    if (ctx == null) return;
+    try {
+      final streak = Provider.of<StreakState>(ctx, listen: false);
+      unawaited(streak.refreshNotifications());
+    } catch (_) {}
   }
 
   /// Public entry for any raw payload string (JSON map or legacy plain
@@ -130,9 +147,12 @@ class NotificationRouter {
     return {'type': raw};
   }
 
-  // ── Routing ──
+  // â”€â”€ Routing â”€â”€
 
   void _route(Map<String, dynamic> data) {
+    // The mandatory update gate owns the root while it is active. Never push
+    // a notification route above it; the gate cannot be bypassed.
+    if (!VersionCheckService.instance.canEnterApp) return;
     final type = data['type']?.toString() ?? '';
     switch (type) {
       case 'daily_ayah':
@@ -150,6 +170,11 @@ class NotificationRouter {
       case 'join_decided':
         _routeGroup(data);
         break;
+      case 'nudge':
+        // Refresh the bell feed, then open the group it came from.
+        refreshStreakNotifications();
+        _routeGroup(data);
+        break;
       case 'daily_reminder':
         _push((_) => const DailyZikrScreen());
         break;
@@ -159,7 +184,7 @@ class NotificationRouter {
     }
   }
 
-  /// join_request / member_joined → owners and admins land directly on the
+  /// join_request / member_joined â†’ owners and admins land directly on the
   /// approve/decline tab of group settings; everyone else (and join_decided
   /// approvals) lands on the group dashboard.
   Future<void> _routeGroup(Map<String, dynamic> data) async {
@@ -184,7 +209,7 @@ class NotificationRouter {
     _push((_) => screen);
   }
 
-  /// THE one canonical prayer tick — updates the solo streak and every group
+  /// THE one canonical prayer tick â€” updates the solo streak and every group
   /// the user belongs to (server fan-out). Timezone/dateKey are resolved
   /// server-side from the user's profile.
   static Future<void> _tickPrayer(Map<String, dynamic> data) async {
@@ -217,7 +242,7 @@ class NotificationRouter {
     }
   }
 
-  // ── Navigation helpers ──
+  // â”€â”€ Navigation helpers â”€â”€
 
   /// Switches the bottom-nav bar to [index]. MainShell listens on
   /// [tabIndex]; if the shell isn't mounted yet (cold start / onboarding)

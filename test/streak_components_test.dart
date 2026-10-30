@@ -19,13 +19,13 @@ void main() {
   }
 
   ActivityItem item(String type) => ActivityItem(
-        id: 'a1',
-        groupId: 'g1',
-        userId: 'u1',
-        displayName: 'Aisha',
-        type: type,
-        createdAt: DateTime(2026, 10, 19, 12),
-      );
+    id: 'a1',
+    groupId: 'g1',
+    userId: 'u1',
+    displayName: 'Aisha',
+    type: type,
+    createdAt: DateTime(2026, 10, 19, 12),
+  );
 
   group('ActivityRow', () {
     testWidgets('shield activity reads as a sentence', (tester) async {
@@ -40,6 +40,29 @@ void main() {
       expect(find.textContaining('group_archived'), findsNothing);
     });
 
+    testWidgets('nudge activity reads as a reminder', (tester) async {
+      await pump(
+        tester,
+        ActivityRow(
+          item: ActivityItem(
+            id: 'n1',
+            groupId: 'g1',
+            userId: 'u1',
+            displayName: 'Aisha',
+            type: 'nudge',
+            prayer: 'fajr',
+            createdAt: DateTime(2026, 10, 19, 12),
+          ),
+          groupName: ' · Testers',
+        ),
+      );
+      expect(
+        find.textContaining('Aisha reminded you to complete Fajr'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('nudge'), findsNothing);
+    });
+
     testWidgets('unknown types never leak raw snake_case', (tester) async {
       await pump(tester, ActivityRow(item: item('some_new_event')));
       expect(find.textContaining('Group activity'), findsOneWidget);
@@ -51,8 +74,10 @@ void main() {
         tester,
         ActivityRow(item: item('group_shield_used'), groupName: ' · Testers'),
       );
-      expect(find.textContaining('Shield saved the group day · Testers'),
-          findsOneWidget);
+      expect(
+        find.textContaining('Shield saved the group day · Testers'),
+        findsOneWidget,
+      );
     });
   });
 
@@ -74,8 +99,9 @@ void main() {
       expect(find.text('from tomorrow'), findsNothing);
     });
 
-    testWidgets('brand-new joiners keep the from-tomorrow badge',
-        (tester) async {
+    testWidgets('brand-new joiners keep the from-tomorrow badge', (
+      tester,
+    ) async {
       await pump(
         tester,
         const MemberProgressRow(

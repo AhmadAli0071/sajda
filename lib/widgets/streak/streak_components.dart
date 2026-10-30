@@ -637,7 +637,16 @@ class ActivityRow extends StatelessWidget {
         return (
           Icons.archive_outlined,
           AppColors.lightMutedText,
-          '${state.t('Group archived', 'گروپ آرکائیو ہو گیا')}$g',
+          '${state.t('Group archived', 'گروپ محفوظ شدہ')}$g',
+        );
+      case 'nudge':
+        final p = item.prayer == null || item.prayer!.isEmpty
+            ? state.t('all prayers', 'تمام نمازیں')
+            : _prayerLabel(state, item.prayer!);
+        return (
+          Icons.notifications_active_rounded,
+          AppColors.pastelOrange,
+          '${item.displayName} ${state.t('reminded you to complete', 'نے آپ کو یاد دلایا')} $p$g',
         );
       default:
         return (

@@ -14,3 +14,7 @@
 
 # General: keep resource shrinker safe for dynamically loaded assets.
 -keepattributes *Annotation*
+
+-keep class androidx.core.view.WindowCompat {
+    public static void enableEdgeToEdge(android.view.Window);
+}

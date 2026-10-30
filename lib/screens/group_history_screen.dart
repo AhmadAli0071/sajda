@@ -26,15 +26,13 @@ class GroupHistoryScreen extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: IconThemeData(color: AppColors.textMain(isDark)),
-        title: Flexible(
-          child: Text(
-            '${group.name} · ${app.t('history', 'تاریخ')}',
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textMain(isDark),
-            ),
+        title: Text(
+          '${group.name} · ${app.t('history', 'تاریخ')}',
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textMain(isDark),
           ),
         ),
       ),

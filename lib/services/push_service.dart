@@ -51,12 +51,18 @@ class PushService {
 
   Future<void> _init() async {
     if (_initialized) return;
-    await FirebaseMessaging.instance.requestPermission(alert: true, badge: true, sound: true);
+    await FirebaseMessaging.instance.requestPermission(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
     // ONE initialize() for the plugin singleton — taps are routed by
     // NotificationRouter (a second initialize here would steal its callback).
     await NotificationRouter.instance.ensureInitialized();
     await _plugin
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
         ?.createNotificationChannel(_channel);
     FirebaseMessaging.onMessage.listen(_onMessage);
     // Taps: app open in background, or cold-start from a terminated state.
@@ -80,6 +86,9 @@ class PushService {
   }
 
   void _onMessage(RemoteMessage message) {
+    // Refresh the in-app bell immediately — even when the system notification
+    // is suppressed (foreground/disabled channels), the feed stays current.
+    NotificationRouter.refreshStreakNotifications();
     final n = message.notification;
     final title = n?.title;
     if (title == null || title.isEmpty) return;

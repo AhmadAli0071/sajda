@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -39,20 +40,28 @@ class _GroupDashboardScreenState extends State<GroupDashboardScreen> {
   bool _hasMoreActivity = false;
   String? _activityCursor;
   final List<ActivityItem> _activity = [];
+  final Map<String, int> _nudgesRemaining = {};
+  final Stopwatch _screenTrace = Stopwatch()..start();
+  bool _firstReadyLogged = false;
 
   @override
   void initState() {
     super.initState();
+    if (kDebugMode) {
+      debugPrint('[group-open] init group=${widget.groupId}');
+    }
     _load();
   }
 
   Future<void> _load() async {
+    final loadTrace = Stopwatch()..start();
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
       final data = await StreakV2Api.instance.getGroupDashboard(widget.groupId);
+      final loadMs = loadTrace.elapsedMilliseconds;
       if (!mounted) return;
       setState(() {
         _data = data;
@@ -63,8 +72,29 @@ class _GroupDashboardScreenState extends State<GroupDashboardScreen> {
         _activityCursor = data.activity.isNotEmpty
             ? data.activity.last.createdAt.toIso8601String()
             : null;
+        _nudgesRemaining
+          ..clear()
+          ..addEntries(
+            data.members.map((m) => MapEntry(m.userId, m.nudgesRemaining)),
+          );
         _loading = false;
       });
+      if (kDebugMode) {
+        debugPrint(
+          '[group-open] data group=${widget.groupId} '
+          'load=${loadMs}ms sinceInit=${_screenTrace.elapsedMilliseconds}ms',
+        );
+        if (!_firstReadyLogged) {
+          _firstReadyLogged = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            debugPrint(
+              '[group-open] ready group=${widget.groupId} '
+              'total=${_screenTrace.elapsedMilliseconds}ms',
+            );
+          });
+        }
+      }
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -257,7 +287,7 @@ class _GroupDashboardScreenState extends State<GroupDashboardScreen> {
           dayComplete: d.isGroupDayComplete,
           shielded: d.shielded,
           shieldAvailable: d.shieldAvailable,
-          onMemberTap: (m) => _showMemberSheet(app, isDark, m),
+          onMemberTap: (m) => _showMemberSheet(isDark, m),
         ),
         const SizedBox(height: 16),
 
@@ -536,7 +566,7 @@ class _GroupDashboardScreenState extends State<GroupDashboardScreen> {
 
   // ── Group Prayer Circle: member sheet with prayer status + nudge ──
 
-  void _showMemberSheet(AppState app, bool isDark, MemberProgress m) {
+  void _showMemberSheet(bool isDark, MemberProgress m) {
     showModalBottomSheet(
       context: context,
       backgroundColor: isDark ? AppColors.darkSurface : AppColors.lightCard,
@@ -545,7 +575,12 @@ class _GroupDashboardScreenState extends State<GroupDashboardScreen> {
       ),
       builder: (ctx) => _MemberSheetBody(
         member: m,
-        onNudge: () => _nudge(app, m),
+        initialRemaining: _nudgesRemaining[m.userId] ?? m.nudgesRemaining,
+        onRemainingChanged: (remaining) {
+          _nudgesRemaining[m.userId] = remaining;
+        },
+        onNudge: () =>
+            StreakV2Api.instance.nudgeMember(widget.groupId, m.userId),
         onOpenDetail: () {
           Navigator.of(ctx).pop();
           Navigator.of(context).push(
@@ -557,39 +592,6 @@ class _GroupDashboardScreenState extends State<GroupDashboardScreen> {
         },
       ),
     );
-  }
-
-  Future<void> _nudge(AppState app, MemberProgress m) async {
-    try {
-      await StreakV2Api.instance.nudgeMember(widget.groupId, m.userId);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(app.t('Reminder sent', 'یاد دہانی بھیج دی گئی')),
-        ),
-      );
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      final msg = e.code == 'NUDGE_DUPLICATE'
-          ? app.t(
-              'Already nudged today — try again tomorrow',
-              'آج یاد دہانی بھیج دی — کل دوبارہ بھیجیں',
-            )
-          : e.code == 'NUDGE_LIMIT'
-          ? app.t(
-              'They got enough reminders for today',
-              'آج کے لیے کافی یاد دہانیاں بھیج چکیں',
-            )
-          : e.isNetworkError
-          ? app.t('No connection. Check your internet.', 'انٹرنیٹ نہیں چل رہا۔')
-          : e.message;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.toString())));
-    }
   }
 }
 
@@ -787,18 +789,96 @@ class _ShieldChip extends StatelessWidget {
 // Member sheet — prayer status + nudge (Group Prayer Circle tap target)
 // ─────────────────────────────────────────────────────────────────────
 
-class _MemberSheetBody extends StatelessWidget {
+class _MemberSheetBody extends StatefulWidget {
   final MemberProgress member;
-  final VoidCallback onNudge;
+  final int initialRemaining;
+  final Future<int> Function() onNudge;
+  final ValueChanged<int> onRemainingChanged;
   final VoidCallback onOpenDetail;
 
   const _MemberSheetBody({
     required this.member,
+    required this.initialRemaining,
     required this.onNudge,
+    required this.onRemainingChanged,
     required this.onOpenDetail,
   });
 
+  @override
+  State<_MemberSheetBody> createState() => _MemberSheetBodyState();
+}
+
+class _MemberSheetBodyState extends State<_MemberSheetBody> {
   static const _prayers = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+  late int _remaining;
+  bool _sending = false;
+  String? _feedback;
+  bool _feedbackError = false;
+
+  MemberProgress get member => widget.member;
+
+  @override
+  void initState() {
+    super.initState();
+    _remaining = widget.initialRemaining.clamp(0, 10).toInt();
+  }
+
+  Future<void> _sendNudge(AppState app) async {
+    if (_sending || _remaining <= 0) return;
+    setState(() {
+      _sending = true;
+      _feedback = null;
+    });
+    try {
+      final remaining = (await widget.onNudge()).clamp(0, 10).toInt();
+      if (!mounted) return;
+      widget.onRemainingChanged(remaining);
+      setState(() {
+        _remaining = remaining;
+        _feedbackError = false;
+        final sent = app.t('Reminder sent', 'یاد دہانی بھیج دی گئی');
+        _feedback = remaining > 0
+            ? '$sent · $remaining ${app.t('left today', 'باقی')}'
+            : '$sent · ${app.t('limit reached for today', 'آج کی حد پوری')}';
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      final limitReached = e.code == 'NUDGE_LIMIT';
+      final legacyDuplicate = e.code == 'NUDGE_DUPLICATE';
+      if (limitReached || legacyDuplicate) {
+        _remaining = 0;
+        widget.onRemainingChanged(0);
+      }
+      setState(() {
+        _feedbackError = true;
+        _feedback = limitReached
+            ? app.t(
+                'Daily nudge limit reached',
+                'آج کی یاد دہانی کی حد پوری ہو گئی',
+              )
+            : legacyDuplicate
+            ? app.t(
+                'Already nudged — update the app and server',
+                'یاد دہانی بھیج دی — ایپ اور سرور اپ ڈیٹ کریں',
+              )
+            : e.isNetworkError
+            ? app.t(
+                'No connection. Check your internet.',
+                'انٹرنیٹ نہیں چل رہا۔',
+              )
+            : e.message;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _feedbackError = true;
+        _feedback = e.toString();
+      });
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -909,12 +989,24 @@ class _MemberSheetBody extends StatelessWidget {
                 }).toList(),
               ),
             ),
+            if (_feedback != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _feedback!,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: _feedbackError ? AppColors.danger : AppColors.success,
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: onOpenDetail,
+                    onPressed: widget.onOpenDetail,
                     icon: const Icon(Icons.person_outline_rounded, size: 18),
                     label: Text(app.t('View profile', 'پروفائل دیکھیں')),
                     style: OutlinedButton.styleFrom(
@@ -937,12 +1029,27 @@ class _MemberSheetBody extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: ElevatedButton.icon(
-                      onPressed: onNudge,
-                      icon: const Icon(
-                        Icons.notifications_active_outlined,
-                        size: 18,
+                      onPressed: _sending || _remaining <= 0
+                          ? null
+                          : () => _sendNudge(app),
+                      icon: _sending
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.notifications_active_outlined,
+                              size: 18,
+                            ),
+                      label: Text(
+                        _remaining <= 0
+                            ? app.t('Limit reached', 'حد پوری')
+                            : '${app.t('Nudge', 'یاد دہانی')} · $_remaining',
                       ),
-                      label: Text(app.t('Nudge', 'یاد دہانی')),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,

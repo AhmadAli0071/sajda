@@ -48,7 +48,7 @@ PRAYERS = ["fajr", "dhuhr", "asr", "maghrib", "isha"]
 GRACE_MINUTES = 4 * 60
 GHOST_WINDOW_DAYS = 3
 SHIELD_MIN_RATIO = 0.8
-NUDGE_MAX_PER_TARGET = 3
+NUDGE_MAX_PER_TARGET = 10
 MEMBER_LIMIT = 50
 KHI = "Asia/Karachi"
 UTC_TZ = "UTC"
@@ -1068,24 +1068,30 @@ def phase_management(ctx):
            ((payload.get("data") or {}).get("nudged"),
             (payload.get("data") or {}).get("remainingToday")))
     status, payload = ctx.api.call(
-        "POST", "/api/streak/v2/groups/nudge", token=nudger.token,
+        "POST", "/api/group/v2/nudge", token=nudger.token,
         body={"groupId": group.group_id, "targetUserId": target.uid, "prayerName": "fajr"})
-    res.eq("nudge", "same pair + prayer is a duplicate", "NUDGE_DUPLICATE",
-           payload.get("code"))
+    res.eq("nudge", "repeat nudge is allowed (no per-prayer duplicate rule)",
+           (True, NUDGE_MAX_PER_TARGET - 2),
+           ((payload.get("data") or {}).get("nudged"),
+            (payload.get("data") or {}).get("remainingToday")))
     status, payload = ctx.api.call(
         "POST", "/api/streak/v2/groups/nudge", token=nudger.token,
         body={"groupId": group.group_id, "targetUserId": target.uid, "prayerName": "isha"})
-    res.eq("nudge", "different prayer counts as a new nudge", True,
-           (payload.get("data") or {}).get("nudged"))
+    res.eq("nudge", "different prayer counts as a new nudge",
+           (True, NUDGE_MAX_PER_TARGET - 3),
+           ((payload.get("data") or {}).get("nudged"),
+            (payload.get("data") or {}).get("remainingToday")))
+    for _ in range(NUDGE_MAX_PER_TARGET - 3):
+        status, payload = ctx.api.call(
+            "POST", "/api/streak/v2/groups/nudge", token=nudger.token,
+            body={"groupId": group.group_id, "targetUserId": target.uid,
+                  "prayerName": "maghrib"})
+    res.eq("nudge", "daily cap reached after ten nudges", 0,
+           (payload.get("data") or {}).get("remainingToday"))
     status, payload = ctx.api.call(
         "POST", "/api/streak/v2/groups/nudge", token=group.members[2].token,
         body={"groupId": group.group_id, "targetUserId": target.uid, "prayerName": "asr"})
-    res.eq("nudge", "third distinct nudge fills the daily target cap", True,
-           (payload.get("data") or {}).get("nudged"))
-    status, payload = ctx.api.call(
-        "POST", "/api/streak/v2/groups/nudge", token=group.members[3].token,
-        body={"groupId": group.group_id, "targetUserId": target.uid, "prayerName": "maghrib"})
-    res.eq("nudge", "target cap reached after three nudges", "NUDGE_LIMIT",
+    res.eq("nudge", "eleventh nudge is rejected", "NUDGE_LIMIT",
            payload.get("code"))
     status, payload = ctx.api.call(
         "POST", "/api/streak/v2/groups/nudge", token=nudger.token,
@@ -1096,9 +1102,28 @@ def phase_management(ctx):
         body={"groupId": group.group_id, "targetUserId": ctx.extras["stranger"].uid})
     res.eq("nudge", "nudging a non-member rejected", "NOT_MEMBER", payload.get("code"))
 
+    status, payload = ctx.api.call("GET", "/api/streak/v2/notifications", token=target.token)
+    info = payload.get("data") or {}
+    items = info.get("items", [])
+    nudges = [i for i in items if i.get("type") == "nudge"]
+    res.check("notifications", "nudges reach the target's bell", len(nudges) >= 1,
+              f"types={[i.get('type') for i in items]}")
+    res.eq("notifications", "nudge shows the sender's name", nudger.name,
+           (nudges[0] or {}).get("displayName") if nudges else None)
+    res.check("notifications", "nudge carries the group name",
+              all(i.get("groupName") for i in nudges) if nudges else False,
+              f"nudges={nudges[:2]}")
+    res.check("notifications", "nudge marks the feed unread",
+              (info.get("unread") or 0) >= 1, f"unread={info.get('unread')}")
+    res.check("notifications", "seenAt is exposed to the client",
+              bool(info.get("seenAt")), f"seenAt={info.get('seenAt')!r}")
+
     status, payload = ctx.api.call("GET", "/api/streak/v2/notifications", token=nudger.token)
     info = payload.get("data") or {}
     items = info.get("items", [])
+    res.check("notifications", "sender does not see their own nudges",
+              not any(i.get("type") == "nudge" for i in items),
+              f"types={[i.get('type') for i in items]}")
     res.check("notifications", "member_joined events reach teammates",
               any(i.get("type") == "member_joined" for i in items),
               f"types={[i.get('type') for i in items]}")
@@ -1110,6 +1135,10 @@ def phase_management(ctx):
     ctx.api.call("POST", "/api/streak/v2/notifications/seen", token=nudger.token)
     status, payload = ctx.api.call("GET", "/api/streak/v2/notifications", token=nudger.token)
     res.eq("notifications", "seen marker clears unread", 0,
+           (payload.get("data") or {}).get("unread"))
+    ctx.api.call("POST", "/api/streak/v2/notifications/seen", token=target.token)
+    status, payload = ctx.api.call("GET", "/api/streak/v2/notifications", token=target.token)
+    res.eq("notifications", "mark-all-read clears the target's nudge unread", 0,
            (payload.get("data") or {}).get("unread"))
 
     status, payload = ctx.api.call(

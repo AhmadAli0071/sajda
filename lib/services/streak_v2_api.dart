@@ -216,6 +216,7 @@ class StreakV2Api {
     final data = json['data'] as Map<String, dynamic>;
     return NotificationFeed(
       unread: data['unread'] is num ? (data['unread'] as num).toInt() : 0,
+      seenAt: DateTime.tryParse(data['seenAt']?.toString() ?? '')?.toLocal(),
       items: (data['items'] as List? ?? [])
           .map((e) => NotificationItem.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -233,20 +234,23 @@ class StreakV2Api {
 
   // ── Nudge (Group Prayer Circle) ──
 
-  /// Send a friendly reminder push to a group member. Backend enforces
-  /// rate limits (once per prayer per day; max 3/day per target) and
-  /// returns 429 with code NUDGE_DUPLICATE / NUDGE_LIMIT when exceeded.
-  Future<void> nudgeMember(
+  /// Send a friendly reminder push to a group member. Backend allows 10
+  /// nudges per member per day (per group) and returns how many are left.
+  Future<int> nudgeMember(
     String groupId,
     String targetUserId, {
     String? prayer,
-  }) {
+  }) async {
     final body = <String, dynamic>{
       'groupId': groupId,
       'targetUserId': targetUserId,
     };
     if (prayer != null) body['prayerName'] = prayer;
-    return ApiClient.instance.post('/group/v2/nudge', body);
+    final json = await ApiClient.instance.post('/group/v2/nudge', body);
+    final data = json['data'] as Map<String, dynamic>? ?? {};
+    return ((data['remainingToday'] as num?)?.toInt() ?? 0)
+        .clamp(0, 10)
+        .toInt();
   }
 }
 
@@ -316,6 +320,11 @@ class DiscoverPage {
 
 class NotificationFeed {
   final int unread;
+  final DateTime? seenAt;
   final List<NotificationItem> items;
-  const NotificationFeed({required this.unread, required this.items});
+  const NotificationFeed({
+    required this.unread,
+    required this.items,
+    this.seenAt,
+  });
 }

@@ -42,20 +42,20 @@ class QuizProgress {
   bool completedOn(String day) => lastDay == day;
 
   Map<String, dynamic> toJson() => {
-        'lastDay': lastDay,
-        'lastScore': lastScore,
-        'bestScore': bestScore,
-        'streak': streak,
-        'totalQuestions': totalQuestions,
-      };
+    'lastDay': lastDay,
+    'lastScore': lastScore,
+    'bestScore': bestScore,
+    'streak': streak,
+    'totalQuestions': totalQuestions,
+  };
 
   factory QuizProgress.fromJson(Map<String, dynamic> json) => QuizProgress(
-        lastDay: json['lastDay']?.toString() ?? '',
-        lastScore: (json['lastScore'] as num?)?.toInt() ?? 0,
-        bestScore: (json['bestScore'] as num?)?.toInt() ?? 0,
-        streak: (json['streak'] as num?)?.toInt() ?? 0,
-        totalQuestions: (json['totalQuestions'] as num?)?.toInt() ?? 10,
-      );
+    lastDay: json['lastDay']?.toString() ?? '',
+    lastScore: (json['lastScore'] as num?)?.toInt() ?? 0,
+    bestScore: (json['bestScore'] as num?)?.toInt() ?? 0,
+    streak: (json['streak'] as num?)?.toInt() ?? 0,
+    totalQuestions: (json['totalQuestions'] as num?)?.toInt() ?? 10,
+  );
 }
 
 /// Daily Islamic quiz built entirely from the bundled `quran` package.
@@ -97,9 +97,7 @@ class QuizService {
     final raw = prefs.getString(_kProgress);
     if (raw == null || raw.isEmpty) return const QuizProgress();
     try {
-      return QuizProgress.fromJson(
-        jsonDecode(raw) as Map<String, dynamic>,
-      );
+      return QuizProgress.fromJson(jsonDecode(raw) as Map<String, dynamic>);
     } catch (_) {
       return const QuizProgress();
     }
@@ -158,21 +156,22 @@ class QuizService {
     final names = <int, String>{
       for (var s = 1; s <= 114; s++) s: q.getSurahNameEnglish(s),
     };
+    final namesAr = <int, String>{
+      for (var s = 1; s <= 114; s++) s: q.getSurahNameArabic(s),
+    };
+    String displayName(int s) => '${names[s]} (${namesAr[s]})';
     final questions = <QuizQuestion>[];
 
     // 1. Surah lengths (114).
     for (var s = 1; s <= 114; s++) {
-      final name = names[s]!;
+      final name = displayName(s);
       final count = q.getVerseCount(s);
-      final options = _uniqueOptions(
-        [
-          '$count',
-          '${count + 1}',
-          '${count + 2}',
-          '${max(1, count - 1)}',
-        ],
-        seed: s * 31,
-      );
+      final options = _uniqueOptions([
+        '$count',
+        '${count + 1}',
+        '${count + 2}',
+        '${max(1, count - 1)}',
+      ], seed: s * 31);
       questions.add(
         QuizQuestion(
           id: 'ayahs_$s',
@@ -186,17 +185,14 @@ class QuizService {
 
     // 2. Surah order (113).
     for (var s = 1; s < 114; s++) {
-      final name = names[s]!;
-      final next = names[s + 1]!;
-      final options = _uniqueOptions(
-        [
-          next,
-          names[((s + 11) % 114) + 1]!,
-          names[((s + 41) % 114) + 1]!,
-          names[((s + 79) % 114) + 1]!,
-        ],
-        seed: s * 53,
-      );
+      final name = displayName(s);
+      final next = displayName(s + 1);
+      final options = _uniqueOptions([
+        next,
+        displayName(((s + 11) % 114) + 1),
+        displayName(((s + 41) % 114) + 1),
+        displayName(((s + 79) % 114) + 1),
+      ], seed: s * 53);
       questions.add(
         QuizQuestion(
           id: 'order_$s',
@@ -210,16 +206,13 @@ class QuizService {
 
     // 3. Surah numbers (114).
     for (var s = 1; s <= 114; s++) {
-      final name = names[s]!;
-      final options = _uniqueOptions(
-        [
-          name,
-          names[((s + 7) % 114) + 1]!,
-          names[((s + 44) % 114) + 1]!,
-          names[((s + 88) % 114) + 1]!,
-        ],
-        seed: s * 71,
-      );
+      final name = displayName(s);
+      final options = _uniqueOptions([
+        name,
+        displayName(((s + 7) % 114) + 1),
+        displayName(((s + 44) % 114) + 1),
+        displayName(((s + 88) % 114) + 1),
+      ], seed: s * 71);
       questions.add(
         QuizQuestion(
           id: 'number_$s',
