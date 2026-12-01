@@ -16,6 +16,8 @@ import '../services/auth_service.dart';
 import '../services/firebase_auth_service.dart';
 import '../services/hijri_date_service.dart';
 import '../services/prayer_notification_service.dart';
+import '../services/sajda_stats_service.dart';
+import '../services/streak_clock.dart';
 import '../services/timezone_lookup.dart';
 
 class AppState extends ChangeNotifier with WidgetsBindingObserver {
@@ -46,6 +48,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   static const _kRamadanReminders = 'sajda_ramadan_reminders';
   static const _kDailyReminder = 'sajda_daily_reminder';
   static const _kDailyReminderCategory = 'sajda_daily_reminder_category';
+  static const _kGender = 'sajda_gender';
 
   String _language = 'en'; // 'en' | 'ur' | 'ar' | 'bn' | 'id' | 'tr' | 'fa' | 'hi' | 'ms' | 'fr'
   /// Content translation language for Ayat of the Day & Adhkar
@@ -62,6 +65,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   bool _ramadanRemindersEnabled = true;
   bool _dailyReminderEnabled = false;
   String _dailyReminderCategory = 'all';
+  /// Optional, private gender preference ('female' | 'male' | 'undisclosed').
+  /// Used only to gate Grace Mode eligibility on the user's own screens; never
+  /// sent to group/leaderboard endpoints.
+  String _gender = 'undisclosed';
   bool _onboardingDone = false;
   bool _locationConfigured = false;
   int _quranSurah = 0;
@@ -132,6 +139,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   bool get ramadanRemindersEnabled => _ramadanRemindersEnabled;
   bool get dailyReminderEnabled => _dailyReminderEnabled;
   String get dailyReminderCategory => _dailyReminderCategory;
+  String get gender => _gender;
+  bool get isFemale => _gender == 'female';
   bool get onboardingDone => _onboardingDone;
   bool get locationConfigured => _locationConfigured;
   int get quranLastSurah => _quranSurah;
@@ -173,9 +182,16 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   String get locationTimezone {
-    if (_location != null && _location!.timezone.isNotEmpty) return _location!.timezone;
-    if (_city != null && _city!.timezone.isNotEmpty) return _city!.timezone;
-    return 'Asia/Karachi';
+    final zone = _location != null && _location!.timezone.isNotEmpty
+        ? _location!.timezone
+        : _city != null && _city!.timezone.isNotEmpty
+        ? _city!.timezone
+        : 'Asia/Karachi';
+    // Streaks, stats and the heatmap all key "today" by the LOCATION zone —
+    // keep that clock in lockstep with whatever this getter resolves to
+    // (idempotent, so it is safe on every read).
+    StreakClock.setTimezone(zone);
+    return zone;
   }
 
   /// Current Hijri date (Umm al-Qura + user adjustment). One Hijri date per
@@ -220,6 +236,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _ramadanRemindersEnabled = prefs.getBool(_kRamadanReminders) ?? true;
     _dailyReminderEnabled = prefs.getBool(_kDailyReminder) ?? false;
     _dailyReminderCategory = prefs.getString(_kDailyReminderCategory) ?? 'all';
+    _gender = prefs.getString(_kGender) ?? 'undisclosed';
     _onboardingDone = prefs.getBool(_kOnboarding) ?? false;
     _locationConfigured = prefs.getBool(_kLocationDone) ?? false;
 
@@ -306,6 +323,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     // resolved by an older build (swapped findLocation args) can be hours
     // off, and an auto prayer method may predate the current country table.
     await _healStoredLocation(prefs);
+
+    // First authoritative read of the location zone — prime the streak
+    // clock before any screen/worker derives "today" from it.
+    StreakClock.setTimezone(locationTimezone);
 
     _loaded = true;
     notifyListeners();
@@ -831,6 +852,23 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     await prefs.setString(_kDailyReminderCategory, category);
   }
 
+  /// Set the private gender preference and sync it to the backend profile.
+  /// Values: 'female' | 'male' | 'undisclosed'. Never shared with groups.
+  Future<void> setGender(String gender) async {
+    final safe = ['female', 'male', 'undisclosed'].contains(gender)
+        ? gender
+        : 'undisclosed';
+    _gender = safe;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kGender, safe);
+    if (isAuthenticated) {
+      try {
+        await AuthService.instance.updateProfile(gender: safe);
+      } catch (_) {}
+    }
+  }
+
   Future<void> setPrayerNotificationMode(String prayer, String mode) async {
     _prayerNotificationModes[prayer] = mode;
     notifyListeners();
@@ -985,6 +1023,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _userId = AuthService.instance.userId;
     _displayName = AuthService.instance.displayName;
     _deviceId = AuthService.instance.deviceId;
+    unawaited(SajdaStatsService.instance.ensureOwner(_userId));
     notifyListeners();
     // Keep the server's User.timezone in sync so streak recalculation
     // (getMyStreak) uses the same local day as prayer completions.
@@ -1011,6 +1050,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       _authToken = AuthService.instance.token;
       _userId = AuthService.instance.userId;
       _displayName = AuthService.instance.displayName;
+      // Scope local stats to the newly logged-in account.
+      unawaited(SajdaStatsService.instance.ensureOwner(_userId));
       notifyListeners();
       return true;
     } catch (_) {
@@ -1018,12 +1059,18 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  Future<String?> register(String displayName) async {
+  Future<String?> register(String displayName, {String? gender}) async {
     try {
-      await AuthService.instance.register(displayName);
+      await AuthService.instance.register(displayName, gender: gender ?? _gender);
       _authToken = AuthService.instance.token;
       _userId = AuthService.instance.userId;
       _displayName = AuthService.instance.displayName;
+      if (gender != null) _gender = gender;
+      // Brand-new server account has zero history — start local stats clean
+      // so a previous owner's leftover cache can never render under this
+      // sign-in (the "new signup shows 8 namaz" bug). Awaited before the
+      // notify below so the first frame already shows the clean state.
+      await SajdaStatsService.instance.startFresh(_userId);
       notifyListeners();
       // Ensure the backend User.timezone matches the selected location so
       // streak day-counting agrees with prayer completion records.
@@ -1041,6 +1088,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _authToken = AuthService.instance.token;
     _userId = AuthService.instance.userId;
     _displayName = AuthService.instance.displayName;
+    // Scope local stats to the newly signed-in account so a previous account's
+    // prayers never render under this sign-in.
+    unawaited(SajdaStatsService.instance.ensureOwner(_userId));
     notifyListeners();
   }
 
@@ -1062,6 +1112,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     try {
       await FirebaseAuthService.instance.signOut();
     } catch (_) {}
+    // Wipe device-local stats so one account's prayer history can never
+    // leak into the next sign-in (fixes the "8 namaz" stale-stats bug).
+    await SajdaStatsService.instance.clear();
     _authToken = null;
     _userId = null;
     _displayName = null;

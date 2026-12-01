@@ -18,7 +18,13 @@ import 'package:sajda_dataplus/widgets/home/premium_bottom_nav.dart';
 import 'package:sajda_dataplus/widgets/home/prayer_hero_card.dart';
 
 void main() {
+  // Manual design-reference generator: writes design_reference/*.png and keeps
+  // a real async image codec alive, so it never lets the test runner exit.
+  // Run explicitly with:  GENERATE_PREVIEWS=1 flutter test test/preview_home.dart
+  final generate = Platform.environment.containsKey('GENERATE_PREVIEWS');
+
   testWidgets('render premium home preview', (tester) async {
+    if (!generate) return;
     tester.view.physicalSize = const Size(780, 1688);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
@@ -56,20 +62,16 @@ void main() {
               ),
               body: Stack(
                 children: [
-                  const Positioned.fill(
-                    child: HomeBackdrop(isDark: false),
-                  ),
+                  const Positioned.fill(child: HomeBackdrop(isDark: false)),
                   SingleChildScrollView(
                     child: Column(
                       children: [
                         PremiumHomeHeader(
                           arabicName: 'الرَّحْمَٰن',
                           subtitle: 'The Most Compassionate • Ar-Rahman',
-                          cityLabel: 'Lahore, Pakistan',
                           unread: 2,
                           onNotifications: () {},
                           onPrayerTimes: () {},
-                          onLocationTap: () {},
                         ),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
@@ -106,15 +108,9 @@ void main() {
                         ),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                          child: GridView.count(
-                            crossAxisCount: 2,
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 12,
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            childAspectRatio: 178 / 167,
-                            children: [
-                              QuickAccessCard(
+                          child: QuickAccessRow(
+                            items: [
+                              QuickAccessItem(
                                 title: 'Al-Quran',
                                 subtitle: 'Read the Holy Quran',
                                 icon: Icons.menu_book_rounded,
@@ -123,7 +119,7 @@ void main() {
                                 backgroundStrong: AppColors.homeMintStrong,
                                 onTap: () {},
                               ),
-                              QuickAccessCard(
+                              QuickAccessItem(
                                 title: 'Prayer Times',
                                 subtitle: 'Timings & Qibla',
                                 icon: Icons.schedule_rounded,
@@ -132,7 +128,7 @@ void main() {
                                 backgroundStrong: AppColors.homeBlueStrong,
                                 onTap: () {},
                               ),
-                              QuickAccessCard(
+                              QuickAccessItem(
                                 title: 'Azkar',
                                 subtitle: 'Morning & Evening Azkar',
                                 icon: Icons.volunteer_activism_rounded,
@@ -141,7 +137,7 @@ void main() {
                                 backgroundStrong: AppColors.homeLavenderStrong,
                                 onTap: () {},
                               ),
-                              QuickAccessCard(
+                              QuickAccessItem(
                                 title: 'Qibla',
                                 subtitle: 'Direction of Kaaba',
                                 icon: Icons.explore_rounded,
@@ -162,9 +158,8 @@ void main() {
                                 'In the name of Allah, the Most Compassionate, the Most Merciful.',
                             contentLang: 'en',
                             onLanguageChanged: (_) {},
-                            reference: 'Al-Fatihah • 1:1',
-                            readMoreLabel: 'Read More',
-                            onReadMore: () {},
+                            surahName: 'الفاتحة',
+                            verseRef: '1:1',
                           ),
                         ),
                         const SizedBox(height: 30),

@@ -42,6 +42,26 @@ void main() {
       expect(s.today.completedCount, 0);
     });
 
+    test('an empty payload is NOT treated as an active streak (A5/B8)', () {
+      // A partial `{}` used to default started=true and wipe the visible
+      // streak with a fabricated 0/0 state.
+      final s = SoloStreakData.fromJson(const {});
+      expect(s.started, isFalse);
+      expect(s.currentStreak, 0);
+      expect(s.bestStreak, 0);
+      expect(s.today.completedCount, 0);
+    });
+
+    test('completePrayer result tolerates a missing solo block (B8)', () {
+      // Mirrors StreakV2Api.completePrayer's guard: no `solo` key (or an
+      // empty one) must surface as null, never as a fresh zeroed streak.
+      const raw = <String, dynamic>{'groups': <dynamic>[]};
+      final soloRaw = raw['solo'];
+      final hasSolo = soloRaw is Map<String, dynamic> && soloRaw.isNotEmpty;
+      expect(hasSolo, isFalse);
+      expect(CompletePrayerResult(solo: null, groups: const []).solo, isNull);
+    });
+
     test('optimistic withPrayer flips count in both directions', () {
       const base = DayProgress(
         fajr: true,
@@ -69,6 +89,37 @@ void main() {
       p = p.withPrayer('isha', true);
       expect(p.completedCount, 5);
       expect(p.isDayComplete, isTrue);
+    });
+  });
+
+  group('GraceState', () {
+    test('parses an active grace state', () {
+      final g = GraceState.fromJson({
+        'enabled': true,
+        'gender': 'female',
+        'activatedAt': '2026-09-10T00:00:00.000Z',
+        'deactivatedAt': null,
+        'protectedDateKey': '2026-09-10',
+      });
+      expect(g.enabled, isTrue);
+      expect(g.isFemale, isTrue);
+      expect(g.protectedDateKey, '2026-09-10');
+      expect(g.activatedAt, isNotNull);
+    });
+
+    test('defaults to disabled + undisclosed on an empty payload', () {
+      final g = GraceState.fromJson(const {});
+      expect(g.enabled, isFalse);
+      expect(g.gender, 'undisclosed');
+      expect(g.isFemale, isFalse);
+    });
+
+    test('copyWith overrides only the given fields', () {
+      const g = GraceState(enabled: false, gender: 'undisclosed');
+      final on = g.copyWith(enabled: true, protectedDateKey: '2026-09-10');
+      expect(on.enabled, isTrue);
+      expect(on.protectedDateKey, '2026-09-10');
+      expect(on.gender, 'undisclosed');
     });
   });
 
@@ -212,6 +263,24 @@ void main() {
       expect(h.calendar[1].state, 'missed');
       expect(h.calendar[2].state, 'today');
       expect(h.calendar[3].state, 'future');
+    });
+
+    test('a missing/zero `day` is derived from dateKey (B4)', () {
+      final h = HistoryData.fromJson({
+        'year': 2026,
+        'month': 9,
+        'calendar': [
+          {'dateKey': '2026-09-17', 'state': 'complete'},
+          {'dateKey': '20260918', 'state': 'missed'},
+          {'dateKey': '2026-09-19', 'day': 0, 'state': 'today'},
+          {'dateKey': 'nonsense', 'state': 'none'},
+        ],
+      });
+      expect(h.calendar[0].day, 17);
+      expect(h.calendar[1].day, 18);
+      expect(h.calendar[2].day, 19);
+      // Unparseable keys stay at 0 rather than inventing a day.
+      expect(h.calendar[3].day, 0);
     });
   });
 

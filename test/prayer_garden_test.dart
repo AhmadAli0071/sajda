@@ -29,8 +29,8 @@ Future<void> _seedStats({required int days, int sets = 0}) async {
           MonthDay(
             dateKey: SajdaStatsService.dayKeyOf(day),
             day: day.day,
-            state: 'none',
-            completedCount: 1,
+            state: 'complete',
+            completedCount: 5,
           ),
         ],
       ),
@@ -62,6 +62,13 @@ Future<void> _settleScreen(WidgetTester tester) async {
   }
 }
 
+Future<void> _storeGarden(GardenSave save) async {
+  SharedPreferences.setMockInitialValues({
+    GardenProgressionService.storageKey: jsonEncode(save.toJson()),
+  });
+  await GardenProgressionService.instance.resetForTesting();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -77,9 +84,10 @@ void main() {
     await garden.resetForTesting();
   });
 
-  testWidgets('renders the active world, stats and journey content', (
+  testWidgets('renders the active garden, element stats and journey', (
     tester,
   ) async {
+    await garden.startGarden(activeDays: 0, tasbeehSets: 0);
     await _seedStats(days: 16, sets: 10);
     final app = AppState();
     addTearDown(app.dispose);
@@ -88,44 +96,96 @@ void main() {
     await _settleScreen(tester);
 
     expect(find.text('Prayer Garden'), findsOneWidget);
-    expect(find.text('Mountain Valley'), findsWidgets);
-    expect(find.text('Active prayer days'), findsOneWidget);
-    expect(find.text('16'), findsOneWidget);
+    expect(find.text('Oasis Garden'), findsWidgets);
     expect(find.text("Today's prayers"), findsOneWidget);
-    expect(find.text('1/5'), findsOneWidget);
-    expect(find.text('10/100'), findsOneWidget);
-    expect(garden.save.unlockedWorldIds, contains('mountain_valley'));
-    expect(find.text('MashaAllah — this garden is complete.'), findsNothing);
-
-    await tester.drag(find.byType(ListView).first, const Offset(0, -620));
-    await tester.pump(const Duration(milliseconds: 300));
-
-    expect(find.text('Your journey'), findsOneWidget);
-    expect(find.textContaining('2 of 6 unlocked'), findsOneWidget);
-    expect(find.text('Prayer guidance'), findsOneWidget);
-    expect(find.textContaining('4 more active prayer days'), findsOneWidget);
-    expect(
-      find.textContaining('10 more flowers to unlock Emerald Forest'),
-      findsOneWidget,
+    expect(find.text('5/5'), findsOneWidget);
+    expect(find.text('Garden days'), findsOneWidget);
+    expect(find.text('16'), findsOneWidget);
+    expect(find.text('11 of 25 elements grown'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('1/15'),
+      200,
+      scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Bonus blessings'), findsOneWidget);
-    await tester.drag(find.byType(ListView).first, const Offset(0, -420));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Garden Collection'), findsOneWidget);
-    expect(garden.save.completions['desert_oasis'], isNotNull);
+    expect(find.text('10/10'), findsOneWidget);
+    expect(find.text('1/15'), findsOneWidget);
+    expect(garden.save.completions, isEmpty);
+    expect(garden.save.activeWorldId, 'oasis_garden');
     expect(garden.save.pendingCelebrations, isEmpty);
+
+    await tester.scrollUntilVisible(
+      find.text('Your journey'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('1 of 10 unlocked'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Garden growth'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Garden growth'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Fireflies bonus'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('1 tree per 5/5 prayer day'), findsOneWidget);
+    expect(find.text('1 flower per 10 tasbeeh sets'), findsOneWidget);
+    expect(find.text('No fireflies yet'), findsOneWidget);
+    expect(find.textContaining('0 of 7 days'), findsOneWidget);
+    expect(find.textContaining('Best streak: 0 days'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Garden Collection'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('0 of 10 gardens preserved'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
 
-  testWidgets('garden guidance fits a narrow phone without overflow', (
+  testWidgets('garden stays closed until the user starts it', (tester) async {
+    await _seedStats(days: 60, sets: 40);
+    final app = AppState();
+    addTearDown(app.dispose);
+
+    await tester.pumpWidget(_harness(const PrayerGardenScreen(), app: app));
+    await _settleScreen(tester);
+
+    expect(find.text('Your garden is waiting'), findsOneWidget);
+    expect(find.text('Start My Garden'), findsOneWidget);
+    expect(find.text('Oasis Garden'), findsNothing);
+    expect(garden.save.started, false);
+    expect(garden.save.activeDaysHighWater, 0);
+    expect(garden.save.completions, isEmpty);
+
+    await tester.tap(find.text('Start My Garden'));
+    await _settleScreen(tester);
+
+    expect(find.text('Your garden is waiting'), findsNothing);
+    expect(garden.save.started, true);
+    expect(garden.save.daysBaseline, 60);
+    expect(garden.save.activeDaysHighWater, 0);
+    expect(garden.save.progress['oasis_garden'], GardenProgress.empty);
+    expect(find.text('Oasis Garden'), findsWidgets);
+    expect(find.text('Garden days'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('prayer garden fits a narrow phone without overflow', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    await garden.startGarden(activeDays: 0, tasbeehSets: 0);
     await _seedStats(days: 16, sets: 10);
     final app = AppState();
     addTearDown(app.dispose);
@@ -134,14 +194,62 @@ void main() {
     await _settleScreen(tester);
     expect(tester.takeException(), isNull);
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, -620));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Prayer guidance'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Garden growth'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(tester.takeException(), isNull);
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, -620));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Garden Collection'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Garden Collection'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('immersive element stats fit a narrow phone', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final allocation = allocateGardenProgress(
+      worlds: gardenWorlds,
+      activeDays: 100,
+      tasbeehSets: 2145,
+      bestStreak: 0,
+      now: DateTime(2026, 10, 28),
+      suppressCelebrations: true,
+    );
+    await _storeGarden(
+      GardenSave.empty().copyWith(
+        started: true,
+        activeWorldId: allocation.activeWorldId,
+        unlockedWorldIds: allocation.unlockedWorldIds,
+        progress: allocation.progress,
+        completions: allocation.completions,
+        activeDaysHighWater: 100,
+        tasbeehSetsHighWater: 2145,
+        legacySeeded: true,
+      ),
+    );
+
+    final app = AppState();
+    addTearDown(app.dispose);
+
+    await tester.pumpWidget(_harness(const PrayerGardenScreen(), app: app));
+    await _settleScreen(tester);
+
+    expect(find.text('Valley Garden'), findsWidgets);
+    expect(find.text('10/10'), findsOneWidget);
+    expect(find.text('15/15'), findsOneWidget);
+    expect(find.text('5/5'), findsOneWidget);
+    expect(find.text('3/3'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
@@ -151,22 +259,20 @@ void main() {
   testWidgets('shows a one-time completion celebration and acknowledges it', (
     tester,
   ) async {
-    final stored = GardenSave(
-      version: 1,
-      activeWorldId: 'desert_oasis',
-      unlockedWorldIds: const {'desert_oasis'},
-      completions: const {},
-      activeDaysHighWater: 9,
-      tasbeehSetsHighWater: 4,
-      bestStreakHighWater: 2,
-      pendingCelebrations: const [],
-      legacySeeded: true,
+    await _storeGarden(
+      GardenSave.empty().copyWith(
+        started: true,
+        activeWorldId: 'oasis_garden',
+        unlockedWorldIds: const {'oasis_garden'},
+        progress: const {
+          'oasis_garden': GardenProgress(trees: 10, flowers: 14),
+        },
+        activeDaysHighWater: 10,
+        tasbeehSetsHighWater: 140,
+        legacySeeded: true,
+      ),
     );
-    SharedPreferences.setMockInitialValues({
-      GardenProgressionService.storageKey: jsonEncode(stored.toJson()),
-    });
-    await garden.resetForTesting();
-    await _seedStats(days: 10, sets: 4);
+    await _seedStats(days: 10, sets: 150);
 
     final app = AppState();
     addTearDown(app.dispose);
@@ -176,8 +282,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('Your Garden Is Complete'), findsOneWidget);
-    expect(find.text('Oasis'), findsWidgets);
-    expect(garden.save.pendingCelebrations, ['desert_oasis']);
+    expect(find.text('Oasis Garden'), findsWidgets);
 
     await tester.tap(find.text('Continue to the next world'));
     await tester.pump(const Duration(milliseconds: 400));
@@ -185,27 +290,26 @@ void main() {
 
     expect(find.text('Your Garden Is Complete'), findsNothing);
     expect(garden.save.pendingCelebrations, isEmpty);
+    expect(garden.save.activeWorldId, 'snow_garden');
+    expect(garden.save.isCompleted('oasis_garden'), true);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
 
-  testWidgets('collection shows locked and completed worlds with feedback', (
+  testWidgets('collection shows ten gardens and locked feedback', (
     tester,
   ) async {
     final seeded = reconcileGarden(
       save: GardenSave.empty(),
       worlds: gardenWorlds,
-      activeDays: 12,
-      tasbeehSets: 10,
+      activeDays: 10,
+      tasbeehSets: 150,
       bestStreak: 7,
       now: DateTime(2026, 10, 28),
       suppressCelebrations: true,
     );
-    SharedPreferences.setMockInitialValues({
-      GardenProgressionService.storageKey: jsonEncode(seeded.save.toJson()),
-    });
-    await garden.resetForTesting();
+    await _storeGarden(seeded.save);
 
     final app = AppState();
     addTearDown(app.dispose);
@@ -214,28 +318,27 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Garden Collection'), findsOneWidget);
+    expect(find.text('1 of 10 gardens complete'), findsOneWidget);
     for (final world in gardenWorlds) {
       expect(find.text(world.nameEn), findsWidgets);
     }
-    expect(find.byIcon(Icons.lock_outline_rounded), findsNWidgets(4));
-    expect(find.text('20 flowers'), findsOneWidget);
-    expect(find.text('10 / 20'), findsOneWidget);
+    expect(find.byIcon(Icons.lock_outline_rounded), findsNWidgets(8));
+    expect(find.text('CURRENT'), findsOneWidget);
+    expect(find.text('Complete Snow Garden'), findsWidgets);
 
-    await tester.ensureVisible(find.text('Emerald Forest'));
-    await tester.tap(find.text('Emerald Forest'));
+    await tester.tap(find.text('Orchard Garden'));
     await tester.pump();
 
     expect(
-      find.textContaining('Earn 20 flowers to unlock Emerald Forest'),
+      find.text('Complete Snow Garden to unlock Orchard Garden.'),
       findsOneWidget,
     );
-    expect(find.textContaining('You have 10 of 20'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
 
-  testWidgets('collection fits a narrow phone and shows lock progress', (
+  testWidgets('collection fits a narrow phone and opens a completed garden', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 640);
@@ -245,16 +348,13 @@ void main() {
     final seeded = reconcileGarden(
       save: GardenSave.empty(),
       worlds: gardenWorlds,
-      activeDays: 12,
-      tasbeehSets: 10,
+      activeDays: 10,
+      tasbeehSets: 150,
       bestStreak: 7,
       now: DateTime(2026, 10, 28),
       suppressCelebrations: true,
     );
-    SharedPreferences.setMockInitialValues({
-      GardenProgressionService.storageKey: jsonEncode(seeded.save.toJson()),
-    });
-    await garden.resetForTesting();
+    await _storeGarden(seeded.save);
 
     final app = AppState();
     addTearDown(app.dispose);
@@ -262,52 +362,25 @@ void main() {
     await tester.pumpWidget(_harness(const GardenCollectionScreen(), app: app));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('10 / 20'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Emerald Forest'));
-    await tester.tap(find.text('Emerald Forest'));
-    await tester.pump();
-    expect(
-      find.textContaining('Earn 20 flowers to unlock Emerald Forest'),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
-  });
-  testWidgets('opens a completed world from the collection', (tester) async {
-    final seeded = reconcileGarden(
-      save: GardenSave.empty(),
-      worlds: gardenWorlds,
-      activeDays: 12,
-      tasbeehSets: 10,
-      bestStreak: 7,
-      now: DateTime(2026, 10, 28),
-      suppressCelebrations: true,
-    );
-    SharedPreferences.setMockInitialValues({
-      GardenProgressionService.storageKey: jsonEncode(seeded.save.toJson()),
-    });
-    await garden.resetForTesting();
-
-    final app = AppState();
-    addTearDown(app.dispose);
-
-    await tester.pumpWidget(_harness(const GardenCollectionScreen(), app: app));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Oasis'));
+    await tester.tap(find.text('Oasis Garden'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('Garden complete'), findsOneWidget);
+    expect(tester.takeException(), isNull);
 
-    await tester.drag(find.byType(ListView).last, const Offset(0, -320));
-    await tester.pump(const Duration(milliseconds: 300));
-
+    await tester.drag(
+      find.descendant(
+        of: find.byType(GardenWorldViewScreen),
+        matching: find.byType(ListView),
+      ),
+      const Offset(0, -260),
+    );
+    await tester.pump(const Duration(milliseconds: 250));
     expect(find.text('Garden image'), findsOneWidget);
     expect(find.text('Achievement card'), findsOneWidget);
+    expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();

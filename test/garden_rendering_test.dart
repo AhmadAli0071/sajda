@@ -12,15 +12,26 @@ import 'package:sajda_dataplus/widgets/garden/garden_painters.dart';
 import 'package:sajda_dataplus/widgets/garden/garden_scene.dart';
 import 'package:sajda_dataplus/widgets/garden/garden_share.dart';
 
-GardenSceneData _dataFor(String worldId, {bool complete = false}) {
+GardenSceneData _dataFor(
+  String worldId, {
+  bool complete = false,
+  int trees = 6,
+  int flowers = 6,
+  int birds = 3,
+  int animals = 2,
+  int fireflies = 5,
+}) {
   return GardenSceneData(
     worldId: worldId,
-    stage: complete ? 3 : 2,
+    progress: GardenProgress(
+      trees: trees,
+      flowers: flowers,
+      birds: birds,
+      animals: animals,
+    ),
+    fireflies: fireflies,
     complete: complete,
-    flowers: 6,
-    fireflies: 5,
-    tasbeehTier: 3,
-    streakTier: 2,
+    stage: complete ? 3 : 2,
   );
 }
 
@@ -34,25 +45,46 @@ void main() {
   });
 
   group('Garden scene rendering', () {
-    test('every world maps to a distinct environment painter', () {
-      final expected = <String, Type>{
-        'desert_oasis': DesertOasisPainter,
-        'mountain_valley': MountainValleyPainter,
-        'emerald_forest': EmeraldForestPainter,
-        'garden_of_peace': GardenOfPeacePainter,
-        'snow_garden': SnowGardenPainter,
-        'coastal_garden': CoastalGardenPainter,
-      };
+    test('every garden maps to a distinct themed painter', () {
+      final signatures = <String>{};
       for (final world in gardenWorlds) {
         final painter = createGardenPainter(
           _dataFor(world.id),
           fixedPhase: 0.42,
         );
-        expect(painter.runtimeType, expected[world.id]);
+        expect(painter, isA<GardenWorldPainter>());
+        expect(painter.theme, same(gardenThemeFor(world.id)));
+        signatures.add(
+          '${painter.theme.backdrop}|${painter.theme.water}|'
+          '${painter.theme.tree}|${painter.theme.bird}|'
+          '${painter.theme.animal}',
+        );
       }
+      expect(signatures.length, gardenWorlds.length);
+      expect(
+        gardenThemeFor('missing_world'),
+        same(gardenThemeFor('oasis_garden')),
+      );
     });
 
-    testWidgets('animated and static scenes build without errors', (
+    test('painter repaints only when its scene changes', () {
+      final painter = createGardenPainter(
+        _dataFor('oasis_garden'),
+        fixedPhase: 0.42,
+      );
+      final same = createGardenPainter(
+        _dataFor('oasis_garden'),
+        fixedPhase: 0.42,
+      );
+      final changed = createGardenPainter(
+        _dataFor('oasis_garden', flowers: 7),
+        fixedPhase: 0.42,
+      );
+      expect(painter.shouldRepaint(same), false);
+      expect(painter.shouldRepaint(changed), true);
+    });
+
+    testWidgets('every garden builds static scenes without errors', (
       tester,
     ) async {
       for (final world in gardenWorlds) {
@@ -64,7 +96,15 @@ void main() {
                 height: 360,
                 child: GardenScene(
                   world: world,
-                  data: _dataFor(world.id, complete: true),
+                  data: _dataFor(
+                    world.id,
+                    complete: true,
+                    trees: world.requiredTrees,
+                    flowers: world.requiredFlowers,
+                    birds: world.requiredBirds,
+                    animals: world.requiredAnimals,
+                    fireflies: gardenMaxFireflies,
+                  ),
                   animate: false,
                 ),
               ),
@@ -72,9 +112,11 @@ void main() {
           ),
         );
         await tester.pump();
-        expect(tester.takeException(), isNull);
+        expect(tester.takeException(), isNull, reason: world.nameEn);
       }
+    });
 
+    testWidgets('animated scene runs and static scene stops', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -200,8 +242,8 @@ void main() {
       final completion = GardenCompletion(
         worldId: world.id,
         completedAt: DateTime(2026, 10, 28),
-        activeDays: 12,
-        tasbeehSets: 10,
+        activeDays: 10,
+        tasbeehSets: 150,
         bestStreak: 7,
       );
       final bytes = await capture(
@@ -211,8 +253,8 @@ void main() {
           world: world,
           scene: _dataFor(world.id, complete: true),
           completion: completion,
-          activeDays: 12,
-          tasbeehSets: 10,
+          activeDays: 10,
+          tasbeehSets: 150,
           bestStreak: 7,
         ),
       );
@@ -228,9 +270,9 @@ void main() {
       expect(image.height, 1080);
       image.dispose();
 
-      expect(find.text('Oasis'), findsOneWidget);
-      expect(find.text('12'), findsOneWidget);
+      expect(find.text('Oasis Garden'), findsOneWidget);
       expect(find.text('10'), findsOneWidget);
+      expect(find.text('150'), findsOneWidget);
       expect(find.text('7'), findsOneWidget);
     });
 
@@ -267,11 +309,11 @@ void main() {
                       worldId: world.id,
                       completedAt: DateTime(2026, 10, 28),
                       activeDays: 10,
-                      tasbeehSets: 10,
+                      tasbeehSets: 150,
                       bestStreak: 7,
                     ),
                     activeDays: 10,
-                    tasbeehSets: 10,
+                    tasbeehSets: 150,
                     bestStreak: 7,
                   ),
                   child: const Text('open-share'),

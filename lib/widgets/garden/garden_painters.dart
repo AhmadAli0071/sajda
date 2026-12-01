@@ -4,64 +4,378 @@ import 'package:flutter/material.dart';
 
 import '../../models/garden.dart';
 
-/// Builds the correct environment painter for a world id.
+enum GardenBackdrop { dunes, mountains, coast, forest, meadow, orchard, valley }
+
+enum GardenWater { none, pond, ice, stream, sea }
+
+enum GardenTreeStyle { palm, pine, broadleaf, fruit, desert }
+
+enum GardenBirdStyle { gull, dove, falcon, songbird, eagle }
+
+enum GardenAnimalStyle { camel, goat, deer, sheep, horse }
+
+class GardenTheme {
+  final GardenBackdrop backdrop;
+  final GardenWater water;
+  final GardenTreeStyle tree;
+  final GardenBirdStyle bird;
+  final GardenAnimalStyle? animal;
+  final List<Color> sky;
+  final List<Color> ground;
+  final List<Color> canopy;
+  final List<Color> flowers;
+  final Color sun;
+  final Color path;
+  final Color waterColor;
+  final Color trunk;
+  final bool stars;
+  final bool clouds;
+  final bool snow;
+  final bool aurora;
+  final double groundTop;
+  final Offset sunAt;
+
+  const GardenTheme({
+    required this.backdrop,
+    required this.water,
+    required this.tree,
+    required this.bird,
+    required this.animal,
+    required this.sky,
+    required this.ground,
+    required this.canopy,
+    required this.flowers,
+    required this.sun,
+    required this.path,
+    required this.waterColor,
+    required this.trunk,
+    this.stars = false,
+    this.clouds = false,
+    this.snow = false,
+    this.aurora = false,
+    this.groundTop = 0.66,
+    this.sunAt = const Offset(0.72, 0.26),
+  });
+}
+
+GardenTheme gardenThemeFor(String worldId) {
+  switch (worldId) {
+    case 'snow_garden':
+      return _snowTheme;
+    case 'orchard_garden':
+      return _orchardTheme;
+    case 'coastal_garden':
+      return _coastalTheme;
+    case 'peace_garden':
+      return _peaceTheme;
+    case 'desert_garden':
+      return _desertTheme;
+    case 'mountain_garden':
+      return _mountainTheme;
+    case 'emerald_forest':
+      return _forestTheme;
+    case 'meadow_garden':
+      return _meadowTheme;
+    case 'valley_garden':
+      return _valleyTheme;
+    case 'oasis_garden':
+    default:
+      return _oasisTheme;
+  }
+}
+
+const _oasisTheme = GardenTheme(
+  backdrop: GardenBackdrop.dunes,
+  water: GardenWater.pond,
+  tree: GardenTreeStyle.palm,
+  bird: GardenBirdStyle.falcon,
+  animal: null,
+  sky: [
+    Color(0xFF201A4A),
+    Color(0xFF7A5478),
+    Color(0xFFE8A06C),
+    Color(0xFFF6D5A2),
+  ],
+  ground: [Color(0xFFD9A468), Color(0xFFB77B45), Color(0xFF7C4F2C)],
+  canopy: [Color(0xFF2F8A4F), Color(0xFF3FA46A), Color(0xFF246B42)],
+  flowers: [
+    Color(0xFFFFB3BA),
+    Color(0xFFFFD166),
+    Color(0xFFE8BAFF),
+    Color(0xFFFF8FA3),
+  ],
+  sun: Color(0xFFFFE3AA),
+  path: Color(0xFFE7C08A),
+  waterColor: Color(0xFF3EB7B0),
+  trunk: Color(0xFF6B4A2A),
+  stars: true,
+  groundTop: 0.64,
+  sunAt: Offset(0.73, 0.29),
+);
+
+const _snowTheme = GardenTheme(
+  backdrop: GardenBackdrop.mountains,
+  water: GardenWater.ice,
+  tree: GardenTreeStyle.pine,
+  bird: GardenBirdStyle.dove,
+  animal: null,
+  sky: [
+    Color(0xFF17233D),
+    Color(0xFF4C7197),
+    Color(0xFFB9D4E8),
+    Color(0xFFEFF6FB),
+  ],
+  ground: [Color(0xFFF8FCFF), Color(0xFFDCEAF5), Color(0xFFB9CEE0)],
+  canopy: [Color(0xFF2D5A4A), Color(0xFF376552), Color(0xFF264C40)],
+  flowers: [Color(0xFFE6F2FF), Color(0xFFC7DDF5), Color(0xFFF3E6F5)],
+  sun: Color(0xFFFFF4E0),
+  path: Color(0xFFD6E4EF),
+  waterColor: Color(0xFFB7D8EA),
+  trunk: Color(0xFF51341F),
+  stars: true,
+  snow: true,
+  groundTop: 0.67,
+  sunAt: Offset(0.27, 0.25),
+);
+
+const _orchardTheme = GardenTheme(
+  backdrop: GardenBackdrop.orchard,
+  water: GardenWater.none,
+  tree: GardenTreeStyle.fruit,
+  bird: GardenBirdStyle.songbird,
+  animal: null,
+  sky: [Color(0xFF4D8FC4), Color(0xFF8FC2E0), Color(0xFFE5F2E8)],
+  ground: [Color(0xFF7FB56A), Color(0xFF4F8E52), Color(0xFF2E603A)],
+  canopy: [Color(0xFF3F8F55), Color(0xFF54A864), Color(0xFF2F7445)],
+  flowers: [Color(0xFFFFF0F5), Color(0xFFF7C6D9), Color(0xFFFFE1A8)],
+  sun: Color(0xFFFFF1C9),
+  path: Color(0xFFD9C39A),
+  waterColor: Color(0xFF7CC7C0),
+  trunk: Color(0xFF6A4528),
+  clouds: true,
+  groundTop: 0.68,
+  sunAt: Offset(0.22, 0.22),
+);
+
+const _coastalTheme = GardenTheme(
+  backdrop: GardenBackdrop.coast,
+  water: GardenWater.sea,
+  tree: GardenTreeStyle.palm,
+  bird: GardenBirdStyle.gull,
+  animal: null,
+  sky: [
+    Color(0xFF102F4C),
+    Color(0xFF2C7C9C),
+    Color(0xFF9AD2D8),
+    Color(0xFFEFF2DF),
+  ],
+  ground: [Color(0xFFF0D8A8), Color(0xFFD8B97C), Color(0xFFB08D58)],
+  canopy: [Color(0xFF2F8A4F), Color(0xFF47A65F), Color(0xFF246B42)],
+  flowers: [
+    Color(0xFFF2B6C6),
+    Color(0xFFFFD9A0),
+    Color(0xFFB7E3D0),
+    Color(0xFFE8BAFF),
+  ],
+  sun: Color(0xFFFFF3CE),
+  path: Color(0xFFEBD3A1),
+  waterColor: Color(0xFF2FB4B2),
+  trunk: Color(0xFF6B4A2A),
+  clouds: true,
+  groundTop: 0.7,
+  sunAt: Offset(0.76, 0.24),
+);
+
+const _peaceTheme = GardenTheme(
+  backdrop: GardenBackdrop.meadow,
+  water: GardenWater.pond,
+  tree: GardenTreeStyle.broadleaf,
+  bird: GardenBirdStyle.dove,
+  animal: null,
+  sky: [
+    Color(0xFF262650),
+    Color(0xFF63609A),
+    Color(0xFFC8A9B8),
+    Color(0xFFF2DFCF),
+  ],
+  ground: [Color(0xFF4E8A5C), Color(0xFF2F6240), Color(0xFF1B3D2A)],
+  canopy: [Color(0xFF2F7A4B), Color(0xFF3F9660), Color(0xFF25653F)],
+  flowers: [
+    Color(0xFFF3B6C8),
+    Color(0xFFFFD9A0),
+    Color(0xFFE8BAFF),
+    Color(0xFFFFF0B3),
+  ],
+  sun: Color(0xFFFFE9C4),
+  path: Color(0xFFC8BFA8),
+  waterColor: Color(0xFF6DB7C4),
+  trunk: Color(0xFF5B3A22),
+  stars: true,
+  groundTop: 0.65,
+  sunAt: Offset(0.7, 0.24),
+);
+
+const _desertTheme = GardenTheme(
+  backdrop: GardenBackdrop.dunes,
+  water: GardenWater.none,
+  tree: GardenTreeStyle.desert,
+  bird: GardenBirdStyle.falcon,
+  animal: GardenAnimalStyle.camel,
+  sky: [
+    Color(0xFF3C2340),
+    Color(0xFFA85B5A),
+    Color(0xFFE89B67),
+    Color(0xFFF8DDAA),
+  ],
+  ground: [Color(0xFFE0A561), Color(0xFFC08145), Color(0xFF8A5A31)],
+  canopy: [Color(0xFF5C8A4A), Color(0xFF789B55), Color(0xFF456E3A)],
+  flowers: [
+    Color(0xFFFFB347),
+    Color(0xFFE8BAFF),
+    Color(0xFFFF7F6A),
+    Color(0xFFFFE08A),
+  ],
+  sun: Color(0xFFFFD38A),
+  path: Color(0xFFEBC58C),
+  waterColor: Color(0xFF5AC8C0),
+  trunk: Color(0xFF7A5230),
+  stars: true,
+  groundTop: 0.64,
+  sunAt: Offset(0.78, 0.27),
+);
+
+const _mountainTheme = GardenTheme(
+  backdrop: GardenBackdrop.mountains,
+  water: GardenWater.stream,
+  tree: GardenTreeStyle.pine,
+  bird: GardenBirdStyle.eagle,
+  animal: GardenAnimalStyle.goat,
+  sky: [
+    Color(0xFF15294B),
+    Color(0xFF4E7FA3),
+    Color(0xFFA9CCE0),
+    Color(0xFFE9F2EE),
+  ],
+  ground: [Color(0xFF5E9A64), Color(0xFF357A4C), Color(0xFF1D4A30)],
+  canopy: [Color(0xFF246046), Color(0xFF2D7050), Color(0xFF1E5139)],
+  flowers: [
+    Color(0xFFF7E7A1),
+    Color(0xFFB7D9F2),
+    Color(0xFFF2B6C6),
+    Color(0xFFD6C4F2),
+  ],
+  sun: Color(0xFFFFF2CF),
+  path: Color(0xFFC9B58C),
+  waterColor: Color(0xFF6FC5C1),
+  trunk: Color(0xFF51341F),
+  clouds: true,
+  groundTop: 0.68,
+  sunAt: Offset(0.24, 0.24),
+);
+
+const _forestTheme = GardenTheme(
+  backdrop: GardenBackdrop.forest,
+  water: GardenWater.stream,
+  tree: GardenTreeStyle.broadleaf,
+  bird: GardenBirdStyle.songbird,
+  animal: GardenAnimalStyle.deer,
+  sky: [
+    Color(0xFF0B2418),
+    Color(0xFF173F2A),
+    Color(0xFF265C3B),
+    Color(0xFF3B7A4D),
+  ],
+  ground: [Color(0xFF3C6E45), Color(0xFF25522F), Color(0xFF13331F)],
+  canopy: [Color(0xFF1C5130), Color(0xFF24633A), Color(0xFF2B7042)],
+  flowers: [
+    Color(0xFFE8BAFF),
+    Color(0xFFF2E7A1),
+    Color(0xFF9FD8B5),
+    Color(0xFFF2B6C6),
+  ],
+  sun: Color(0xFFEFFBE7),
+  path: Color(0xFF9C8A63),
+  waterColor: Color(0xFF3F8C78),
+  trunk: Color(0xFF4A3220),
+  groundTop: 0.66,
+  sunAt: Offset(0.78, 0.2),
+);
+
+const _meadowTheme = GardenTheme(
+  backdrop: GardenBackdrop.meadow,
+  water: GardenWater.none,
+  tree: GardenTreeStyle.broadleaf,
+  bird: GardenBirdStyle.songbird,
+  animal: GardenAnimalStyle.sheep,
+  sky: [Color(0xFF5C9BD1), Color(0xFF9CCAE8), Color(0xFFE8F4E4)],
+  ground: [Color(0xFF8FC46B), Color(0xFF5E9C4C), Color(0xFF356F38)],
+  canopy: [Color(0xFF3F8F55), Color(0xFF58AC68), Color(0xFF2F7445)],
+  flowers: [
+    Color(0xFFFFD166),
+    Color(0xFFF2B6C6),
+    Color(0xFFE8BAFF),
+    Color(0xFFFFF0B3),
+  ],
+  sun: Color(0xFFFFF6D6),
+  path: Color(0xFFD7C08A),
+  waterColor: Color(0xFF7CC7C0),
+  trunk: Color(0xFF5F3D25),
+  clouds: true,
+  groundTop: 0.67,
+  sunAt: Offset(0.8, 0.22),
+);
+
+const _valleyTheme = GardenTheme(
+  backdrop: GardenBackdrop.valley,
+  water: GardenWater.stream,
+  tree: GardenTreeStyle.broadleaf,
+  bird: GardenBirdStyle.eagle,
+  animal: GardenAnimalStyle.horse,
+  sky: [
+    Color(0xFF2A4B6E),
+    Color(0xFF6C9CBF),
+    Color(0xFFC7DDE8),
+    Color(0xFFF4E8CE),
+  ],
+  ground: [Color(0xFF6CA35E), Color(0xFF3F7E47), Color(0xFF24532F)],
+  canopy: [Color(0xFF367A4A), Color(0xFF4C9258), Color(0xFF28623B)],
+  flowers: [
+    Color(0xFFFFD9A0),
+    Color(0xFFF2B6C6),
+    Color(0xFFB7D9F2),
+    Color(0xFFE8BAFF),
+  ],
+  sun: Color(0xFFFFE9B8),
+  path: Color(0xFFCDB888),
+  waterColor: Color(0xFF5FAEB8),
+  trunk: Color(0xFF5A3A22),
+  clouds: true,
+  groundTop: 0.67,
+  sunAt: Offset(0.24, 0.23),
+);
+
 GardenWorldPainter createGardenPainter(
   GardenSceneData data, {
   Animation<double>? animation,
   double fixedPhase = 0.38,
 }) {
-  switch (data.worldId) {
-    case 'mountain_valley':
-      return MountainValleyPainter(
-        data,
-        animation: animation,
-        fixedPhase: fixedPhase,
-      );
-    case 'emerald_forest':
-      return EmeraldForestPainter(
-        data,
-        animation: animation,
-        fixedPhase: fixedPhase,
-      );
-    case 'garden_of_peace':
-      return GardenOfPeacePainter(
-        data,
-        animation: animation,
-        fixedPhase: fixedPhase,
-      );
-    case 'snow_garden':
-      return SnowGardenPainter(
-        data,
-        animation: animation,
-        fixedPhase: fixedPhase,
-      );
-    case 'coastal_garden':
-      return CoastalGardenPainter(
-        data,
-        animation: animation,
-        fixedPhase: fixedPhase,
-      );
-    case 'desert_oasis':
-    default:
-      return DesertOasisPainter(
-        data,
-        animation: animation,
-        fixedPhase: fixedPhase,
-      );
-  }
+  return GardenWorldPainter(
+    data,
+    theme: gardenThemeFor(data.worldId),
+    animation: animation,
+    fixedPhase: fixedPhase,
+  );
 }
 
-/// Shared procedural scenery primitives.
-///
-/// Every painter is deterministic for a given [GardenSceneData] and phase so
-/// the live Garden, collection thumbnails and exported PNGs stay identical.
-abstract class GardenWorldPainter extends CustomPainter {
+class GardenWorldPainter extends CustomPainter {
   final GardenSceneData data;
+  final GardenTheme theme;
   final Animation<double>? _animation;
   final double fixedPhase;
 
   GardenWorldPainter(
     this.data, {
+    required this.theme,
     Animation<double>? animation,
     this.fixedPhase = 0.38,
   }) : _animation = animation,
@@ -69,39 +383,37 @@ abstract class GardenWorldPainter extends CustomPainter {
 
   double get phase => _animation?.value ?? fixedPhase;
 
-  int get stage => data.stage;
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    _paintSky(canvas, size);
+    _paintBackdrop(canvas, size);
+    _paintGround(canvas, size);
+    _paintWater(canvas, size);
+    _paintPath(canvas, size);
+    _paintGrass(canvas, size);
+    _paintTrees(canvas, size);
+    _paintAnimals(canvas, size);
+    _paintFlowers(canvas, size);
+    _paintBirds(canvas, size);
+    if (data.fireflies > 0) _paintFireflies(canvas, size);
+    if (data.complete) _paintCompletionSparkles(canvas, size);
+    canvas.restore();
+  }
 
-  bool get complete => data.complete;
+  @override
+  bool shouldRepaint(covariant GardenWorldPainter oldDelegate) =>
+      oldDelegate.data != data ||
+      oldDelegate.theme != theme ||
+      oldDelegate.fixedPhase != fixedPhase ||
+      oldDelegate._animation != _animation;
 
   double rnd(int seed) {
     final x = math.sin(seed * 12.9898) * 43758.5453;
     return x - x.floorToDouble();
   }
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    paintScene(canvas, size);
-    if (data.fireflies > 0) {
-      _paintFireflies(canvas, size);
-    }
-    if (complete) {
-      _paintCompletionSparkles(canvas, size);
-    }
-    canvas.restore();
-  }
-
-  void paintScene(Canvas canvas, Size size);
-
-  @override
-  bool shouldRepaint(covariant GardenWorldPainter oldDelegate) =>
-      oldDelegate.data != data ||
-      oldDelegate.fixedPhase != fixedPhase ||
-      oldDelegate._animation != _animation;
-
-  // ── Sky / atmosphere ──────────────────────────────────────────────────
-
-  void paintSky(Canvas canvas, Size size, List<Color> colors) {
+  void _paintSky(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     canvas.drawRect(
       rect,
@@ -109,95 +421,328 @@ abstract class GardenWorldPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: colors,
-          stops: const [0.0, 0.38, 0.68, 1.0],
+          colors: theme.sky,
+          stops: theme.sky.length == 4
+              ? const [0.0, 0.38, 0.68, 1.0]
+              : null,
         ).createShader(rect),
     );
-  }
-
-  void paintSun(
-    Canvas canvas,
-    Offset center,
-    double radius,
-    Color color, {
-    double glow = 0.42,
-  }) {
+    if (theme.stars) {
+      final paint = Paint()..color = Colors.white.withValues(alpha: 0.7);
+      for (var i = 0; i < 22; i++) {
+        final x = rnd(i * 7 + 3) * size.width;
+        final y = rnd(i * 13 + 9) * size.height * 0.3;
+        canvas.drawCircle(Offset(x, y), rnd(i * 5 + 1) + 0.3, paint);
+      }
+    }
+    final sunCenter = Offset(
+      size.width * theme.sunAt.dx,
+      size.height * theme.sunAt.dy,
+    );
+    final sunRadius = size.width * 0.045;
     canvas.drawCircle(
-      center,
-      radius * 4.2,
+      sunCenter,
+      sunRadius * 4.2,
       Paint()
-        ..color = color.withValues(alpha: glow * 0.3)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, radius * 1.4),
+        ..color = theme.sun.withValues(alpha: 0.14)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, sunRadius * 1.4),
     );
     canvas.drawCircle(
-      center,
-      radius,
-      Paint()..color = color.withValues(alpha: 0.92),
+      sunCenter,
+      sunRadius,
+      Paint()..color = theme.sun.withValues(alpha: 0.92),
     );
-  }
-
-  void paintStars(
-    Canvas canvas,
-    Size size,
-    int count, {
-    required double maxY,
-    Color color = Colors.white,
-  }) {
-    final paint = Paint()..color = color.withValues(alpha: 0.72);
-    for (var i = 0; i < count; i++) {
-      final x = rnd(i * 7 + 3) * size.width;
-      final y = rnd(i * 13 + 9) * maxY;
-      final radius = rnd(i * 5 + 1) * 1.1 + 0.3;
-      canvas.drawCircle(Offset(x, y), radius, paint);
+    if (theme.clouds) {
+      for (var i = 0; i < 3; i++) {
+        final drift = math.sin(phase * math.pi * 2 + i * 1.7) * 7;
+        final x = size.width * (0.12 + rnd(i * 17 + 4) * 0.74) + drift;
+        final y = size.height * (0.12 + rnd(i * 23 + 8) * 0.1);
+        final s = 0.8 + rnd(i * 31 + 2) * 0.5;
+        final paint = Paint()..color = Colors.white.withValues(alpha: 0.45);
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(x, y),
+            width: 86 * s,
+            height: 24 * s,
+          ),
+          paint,
+        );
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(x - 24 * s, y - 8 * s),
+            width: 42 * s,
+            height: 22 * s,
+          ),
+          paint,
+        );
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(x + 27 * s, y - 6 * s),
+            width: 48 * s,
+            height: 20 * s,
+          ),
+          paint,
+        );
+      }
     }
   }
 
-  void paintClouds(
-    Canvas canvas,
-    Size size, {
-    int count = 3,
-    required double baseY,
-    Color color = Colors.white,
-    double alpha = 0.5,
-    double scale = 1,
-  }) {
-    for (var i = 0; i < count; i++) {
-      final drift = math.sin(phase * math.pi * 2 + i * 1.7) * 7;
-      final x = size.width * (0.12 + rnd(i * 17 + 4) * 0.74) + drift;
-      final y = baseY + rnd(i * 23 + 8) * size.height * 0.07;
-      final s = scale * (0.7 + rnd(i * 31 + 2) * 0.55);
-      final paint = Paint()..color = color.withValues(alpha: alpha);
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset(x, y), width: 86 * s, height: 24 * s),
-        paint,
-      );
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(x - 24 * s, y - 8 * s),
-          width: 42 * s,
-          height: 22 * s,
-        ),
-        paint,
-      );
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(x + 27 * s, y - 6 * s),
-          width: 48 * s,
-          height: 20 * s,
-        ),
-        paint,
-      );
+  void _paintBackdrop(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final groundTop = h * theme.groundTop;
+    switch (theme.backdrop) {
+      case GardenBackdrop.dunes:
+        final farDune = Path()
+          ..moveTo(0, h * 0.57)
+          ..quadraticBezierTo(w * 0.28, h * 0.5, w * 0.56, h * 0.58)
+          ..quadraticBezierTo(w * 0.82, h * 0.64, w, h * 0.55)
+          ..lineTo(w, groundTop + 12)
+          ..lineTo(0, groundTop + 12)
+          ..close();
+        canvas.drawPath(
+          farDune,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                theme.ground[0].withValues(alpha: 0.8),
+                theme.ground[1],
+              ],
+            ).createShader(Rect.fromLTWH(0, h * 0.5, w, h * 0.2)),
+        );
+        final nearDune = Path()
+          ..moveTo(0, h * 0.63)
+          ..quadraticBezierTo(w * 0.3, h * 0.57, w * 0.62, h * 0.65)
+          ..quadraticBezierTo(w * 0.85, h * 0.69, w, h * 0.62)
+          ..lineTo(w, groundTop + 16)
+          ..lineTo(0, groundTop + 16)
+          ..close();
+        canvas.drawPath(
+          nearDune,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [theme.ground[1], theme.ground[2]],
+            ).createShader(Rect.fromLTWH(0, h * 0.57, w, h * 0.14)),
+        );
+      case GardenBackdrop.mountains:
+        final farRange = Path()
+          ..moveTo(0, h * 0.62)
+          ..lineTo(w * 0.12, h * 0.43)
+          ..lineTo(w * 0.28, h * 0.58)
+          ..lineTo(w * 0.46, h * 0.34)
+          ..lineTo(w * 0.66, h * 0.56)
+          ..lineTo(w * 0.82, h * 0.4)
+          ..lineTo(w, h * 0.58)
+          ..lineTo(w, groundTop)
+          ..lineTo(0, groundTop)
+          ..close();
+        canvas.drawPath(
+          farRange,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [theme.ground[0].withValues(alpha: 0.55), theme.ground[2]],
+            ).createShader(Rect.fromLTWH(0, h * 0.34, w, h * 0.34)),
+        );
+        final cap = Paint()..color = const Color(0xFFF4FAFF).withValues(alpha: 0.85);
+        canvas.drawPath(
+          Path()
+            ..moveTo(w * 0.12, h * 0.43)
+            ..lineTo(w * 0.17, h * 0.49)
+            ..lineTo(w * 0.2, h * 0.465)
+            ..lineTo(w * 0.24, h * 0.5)
+            ..lineTo(w * 0.28, h * 0.58)
+            ..lineTo(w * 0.22, h * 0.52)
+            ..lineTo(w * 0.17, h * 0.535)
+            ..close(),
+          cap,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(w * 0.46, h * 0.34)
+            ..lineTo(w * 0.53, h * 0.43)
+            ..lineTo(w * 0.58, h * 0.4)
+            ..lineTo(w * 0.66, h * 0.56)
+            ..lineTo(w * 0.58, h * 0.47)
+            ..lineTo(w * 0.51, h * 0.48)
+            ..close(),
+          cap,
+        );
+        final midRange = Path()
+          ..moveTo(0, h * 0.66)
+          ..quadraticBezierTo(w * 0.18, h * 0.5, w * 0.34, h * 0.64)
+          ..quadraticBezierTo(w * 0.5, h * 0.48, w * 0.7, h * 0.66)
+          ..quadraticBezierTo(w * 0.86, h * 0.55, w, h * 0.66)
+          ..lineTo(w, groundTop + 8)
+          ..lineTo(0, groundTop + 8)
+          ..close();
+        canvas.drawPath(
+          midRange,
+          Paint()..color = theme.ground[2].withValues(alpha: 0.85),
+        );
+      case GardenBackdrop.coast:
+        final horizon = h * 0.42;
+        final seaRect = Rect.fromLTWH(0, horizon, w, groundTop - horizon);
+        canvas.drawRect(
+          seaRect,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                theme.waterColor.withValues(alpha: 0.75),
+                theme.waterColor,
+                theme.waterColor.withValues(alpha: 0.7),
+              ],
+            ).createShader(seaRect),
+        );
+        canvas.drawLine(
+          Offset(0, horizon),
+          Offset(w, horizon),
+          Paint()
+            ..strokeWidth = 1
+            ..color = Colors.white.withValues(alpha: 0.35),
+        );
+        for (var i = 0; i < 7; i++) {
+          final y = horizon + (groundTop - horizon) * (0.18 + i * 0.11);
+          final offset = math.sin(phase * math.pi * 2 + i) * 6;
+          final wave = Path()..moveTo(-10 + offset, y);
+          for (var x = 0.0; x < w + 20; x += 26) {
+            wave.quadraticBezierTo(x + 6.5, y - 2.4, x + 13, y);
+            wave.quadraticBezierTo(x + 19.5, y + 2.4, x + 26, y);
+          }
+          canvas.drawPath(
+            wave,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.2
+              ..color = Colors.white.withValues(alpha: 0.28),
+          );
+        }
+      case GardenBackdrop.forest:
+        final canopyPaint = Paint()..color = theme.canopy[2];
+        for (var i = 0; i < 9; i++) {
+          canvas.drawCircle(
+            Offset(w * (i / 8), groundTop - h * (0.06 + rnd(i * 7) * 0.14)),
+            w * (0.1 + rnd(i * 11) * 0.06),
+            canopyPaint,
+          );
+        }
+        final light = Paint()
+          ..color = const Color(0xFFEFFBE7).withValues(alpha: 0.07);
+        for (var i = 0; i < 4; i++) {
+          final x = w * (0.18 + i * 0.2);
+          final sway = math.sin(phase * math.pi * 2 + i * 0.8) * 4;
+          canvas.drawPath(
+            Path()
+              ..moveTo(x + sway, 0)
+              ..lineTo(x + 26 + sway, 0)
+              ..lineTo(x - 24 + sway, groundTop)
+              ..lineTo(x - 66 + sway, groundTop)
+              ..close(),
+            light,
+          );
+        }
+      case GardenBackdrop.meadow:
+        final farHill = Path()
+          ..moveTo(0, h * 0.6)
+          ..quadraticBezierTo(w * 0.22, h * 0.52, w * 0.48, h * 0.6)
+          ..quadraticBezierTo(w * 0.74, h * 0.68, w, h * 0.57)
+          ..lineTo(w, groundTop)
+          ..lineTo(0, groundTop)
+          ..close();
+        canvas.drawPath(
+          farHill,
+          Paint()..color = theme.canopy[2].withValues(alpha: 0.5),
+        );
+        final nearHill = Path()
+          ..moveTo(0, h * 0.66)
+          ..quadraticBezierTo(w * 0.3, h * 0.6, w * 0.58, h * 0.67)
+          ..quadraticBezierTo(w * 0.82, h * 0.72, w, h * 0.64)
+          ..lineTo(w, groundTop)
+          ..lineTo(0, groundTop)
+          ..close();
+        canvas.drawPath(
+          nearHill,
+          Paint()..color = theme.canopy[1].withValues(alpha: 0.4),
+        );
+      case GardenBackdrop.orchard:
+        final hedge = Paint()..color = theme.canopy[2].withValues(alpha: 0.7);
+        for (var i = 0; i < 11; i++) {
+          canvas.drawCircle(
+            Offset(w * (i / 10), groundTop - 4),
+            w * 0.055,
+            hedge,
+          );
+        }
+        final fence = Paint()
+          ..strokeWidth = 1.1
+          ..color = theme.trunk.withValues(alpha: 0.7);
+        for (var i = 0; i < 9; i++) {
+          final x = w * (0.06 + i * 0.11);
+          canvas.drawLine(
+            Offset(x, groundTop - 18),
+            Offset(x, groundTop - 2),
+            fence,
+          );
+        }
+        canvas.drawLine(
+          Offset(w * 0.06, groundTop - 12),
+          Offset(w * 0.94, groundTop - 12),
+          fence,
+        );
+      case GardenBackdrop.valley:
+        final ridge = Path()
+          ..moveTo(0, h * 0.55)
+          ..lineTo(w * 0.18, h * 0.4)
+          ..lineTo(w * 0.38, h * 0.58)
+          ..lineTo(w * 0.58, h * 0.36)
+          ..lineTo(w * 0.8, h * 0.56)
+          ..lineTo(w, h * 0.46)
+          ..lineTo(w, groundTop)
+          ..lineTo(0, groundTop)
+          ..close();
+        canvas.drawPath(
+          ridge,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [theme.ground[0].withValues(alpha: 0.5), theme.ground[2]],
+            ).createShader(Rect.fromLTWH(0, h * 0.36, w, h * 0.34)),
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(w * 0.18, h * 0.4)
+            ..lineTo(w * 0.23, h * 0.46)
+            ..lineTo(w * 0.28, h * 0.43)
+            ..lineTo(w * 0.38, h * 0.58)
+            ..lineTo(w * 0.3, h * 0.5)
+            ..lineTo(w * 0.24, h * 0.51)
+            ..close(),
+          Paint()..color = const Color(0xFFF4FAFF).withValues(alpha: 0.8),
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(w * 0.58, h * 0.36)
+            ..lineTo(w * 0.64, h * 0.43)
+            ..lineTo(w * 0.69, h * 0.4)
+            ..lineTo(w * 0.8, h * 0.56)
+            ..lineTo(w * 0.71, h * 0.47)
+            ..lineTo(w * 0.65, h * 0.48)
+            ..close(),
+          Paint()..color = const Color(0xFFF4FAFF).withValues(alpha: 0.8),
+        );
     }
   }
 
-  // ── Terrain / water ──────────────────────────────────────────────────
-
-  void paintGround(
-    Canvas canvas,
-    Size size, {
-    required double top,
-    required List<Color> colors,
-  }) {
+  void _paintGround(Canvas canvas, Size size) {
+    final top = size.height * theme.groundTop;
     final rect = Rect.fromLTWH(0, top, size.width, size.height - top);
     canvas.drawRect(
       rect,
@@ -205,200 +750,303 @@ abstract class GardenWorldPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: colors,
+          colors: theme.ground,
         ).createShader(rect),
     );
   }
 
-  void paintPond(
-    Canvas canvas, {
-    required Offset center,
-    required double rx,
-    required double ry,
-    required List<Color> colors,
-    bool ripple = false,
-  }) {
-    final rect = Rect.fromCenter(center: center, width: rx * 2, height: ry * 2);
-    canvas.drawOval(
-      rect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: colors,
-        ).createShader(rect),
-    );
-    canvas.drawOval(
-      rect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4
-        ..color = Colors.white.withValues(alpha: 0.24),
-    );
-    final shine = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..color = Colors.white.withValues(alpha: 0.38);
-    for (var i = 0; i < 3; i++) {
-      final offset = math.sin(phase * math.pi * 2 + i) * 2.2;
-      final w = rx * (0.42 - i * 0.08);
-      final y = center.dy - ry * 0.18 + i * ry * 0.34;
-      canvas.drawLine(
-        Offset(center.dx - w + offset, y),
-        Offset(center.dx + w + offset, y),
-        shine,
-      );
-    }
-    if (ripple) {
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: center + Offset(0, ry * 0.1),
-          width: rx * 1.35,
-          height: ry * 1.55,
-        ),
-        Paint()
+  void _paintWater(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final groundTop = h * theme.groundTop;
+    switch (theme.water) {
+      case GardenWater.none:
+        return;
+      case GardenWater.sea:
+        return;
+      case GardenWater.pond:
+      case GardenWater.ice:
+        final center = Offset(w * 0.64, h * 0.86);
+        final rx = w * 0.23;
+        final ry = h * 0.045;
+        final rect = Rect.fromCenter(
+          center: center,
+          width: rx * 2,
+          height: ry * 2,
+        );
+        canvas.drawOval(
+          rect,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                theme.waterColor.withValues(alpha: 0.9),
+                theme.waterColor,
+                theme.waterColor.withValues(alpha: 0.65),
+              ],
+            ).createShader(rect),
+        );
+        canvas.drawOval(
+          rect,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.4
+            ..color = Colors.white.withValues(alpha: 0.24),
+        );
+        final shine = Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1
-          ..color = Colors.white.withValues(alpha: 0.18),
-      );
+          ..strokeWidth = 1.2
+          ..color = Colors.white.withValues(alpha: 0.38);
+        for (var i = 0; i < 3; i++) {
+          final offset = math.sin(phase * math.pi * 2 + i) * 2.2;
+          final width = rx * (0.42 - i * 0.08);
+          final y = center.dy - ry * 0.18 + i * ry * 0.34;
+          canvas.drawLine(
+            Offset(center.dx - width + offset, y),
+            Offset(center.dx + width + offset, y),
+            shine,
+          );
+        }
+        if (theme.water == GardenWater.ice) {
+          canvas.drawPath(
+            Path()
+              ..moveTo(center.dx - rx * 0.7, center.dy)
+              ..lineTo(center.dx - rx * 0.2, center.dy - ry * 0.2)
+              ..lineTo(center.dx + rx * 0.25, center.dy + ry * 0.1)
+              ..lineTo(center.dx + rx * 0.7, center.dy - ry * 0.1),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 0.9
+              ..color = theme.waterColor.withValues(alpha: 0.55),
+          );
+        }
+      case GardenWater.stream:
+        final path = Path()
+          ..moveTo(w * 0.32, groundTop - 2)
+          ..cubicTo(w * 0.24, h * 0.78, w * 0.38, h * 0.86, w * 0.28, h);
+        canvas.drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = w * 0.03
+            ..strokeCap = StrokeCap.round
+            ..color = theme.waterColor.withValues(alpha: 0.8),
+        );
+        canvas.drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = w * 0.006
+            ..strokeCap = StrokeCap.round
+            ..color = Colors.white.withValues(alpha: 0.28),
+        );
     }
   }
 
-  void paintStream(
-    Canvas canvas, {
-    required Size size,
-    required Path path,
-    required Color color,
-    double width = 13,
-    bool shine = true,
-  }) {
+  void _paintPath(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final top = h * (theme.groundTop + 0.02);
+    final bottomHalf = w * 0.075;
+    final topHalf = w * 0.012;
+    final path = Path()
+      ..moveTo(w * 0.5 - bottomHalf, h)
+      ..quadraticBezierTo(
+        w * 0.5 - bottomHalf * 0.45,
+        h * 0.82,
+        w * 0.5 - topHalf,
+        top,
+      )
+      ..lineTo(w * 0.5 + topHalf, top)
+      ..quadraticBezierTo(
+        w * 0.5 + bottomHalf * 0.45,
+        h * 0.82,
+        w * 0.5 + bottomHalf,
+        h,
+      )
+      ..close();
+    canvas.drawPath(
+      path,
+      Paint()..color = theme.path.withValues(alpha: 0.9),
+    );
     canvas.drawPath(
       path,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = width
-        ..strokeCap = StrokeCap.round
-        ..color = color,
+        ..strokeWidth = 1
+        ..color = Colors.white.withValues(alpha: 0.18),
     );
-    if (!shine) return;
-    final shinePaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width * 0.22
-      ..strokeCap = StrokeCap.round
-      ..color = Colors.white.withValues(alpha: 0.28);
-    canvas.drawPath(path, shinePaint);
-    final glint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1
-      ..color = Colors.white.withValues(alpha: 0.34);
-    final metrics = path.computeMetrics().toList();
-    if (metrics.isEmpty) return;
-    final metric = metrics.first;
-    for (var i = 0; i < 5; i++) {
-      final distance = metric.length * (0.12 + i * 0.17);
-      final tangent = metric.getTangentForOffset(
-        (distance + math.sin(phase * math.pi * 2 + i) * 8).clamp(
-          0,
-          metric.length,
-        ),
-      );
-      if (tangent == null) continue;
+    final stone = Paint()..color = Colors.white.withValues(alpha: 0.16);
+    for (var i = 0; i < 7; i++) {
+      final t = i / 7;
+      final y = top + (h - top) * t;
+      final spread = w * (0.012 + t * 0.063);
       canvas.drawLine(
-        tangent.position - const Offset(4, 0),
-        tangent.position + const Offset(4, 0),
-        glint,
+        Offset(w * 0.5 - spread, y),
+        Offset(w * 0.5 + spread, y),
+        stone,
       );
     }
   }
 
-  void paintRocks(
-    Canvas canvas,
-    Size size, {
-    int count = 4,
-    required double baseY,
-    Color color = const Color(0xFF6F6A63),
-    double maxScale = 1,
-    int seed = 0,
-  }) {
-    for (var i = 0; i < count; i++) {
-      final x = size.width * (0.06 + rnd(seed + i * 11 + 2) * 0.88);
-      final y = baseY + rnd(seed + i * 17 + 5) * size.height * 0.13;
-      final s = (0.45 + rnd(seed + i * 7 + 9) * 0.7) * maxScale;
-      paintRock(canvas, Offset(x, y), s, color);
+  void _paintGrass(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..strokeWidth = 1.1
+      ..strokeCap = StrokeCap.round
+      ..color = theme.ground[0].withValues(alpha: 0.65);
+    for (var i = 0; i < 26; i++) {
+      final x = size.width * (0.03 + rnd(i * 11 + 3) * 0.94);
+      final y =
+          size.height * theme.groundTop +
+          rnd(i * 17 + 7) * size.height * (1 - theme.groundTop);
+      final sway = math.sin(phase * math.pi * 2 + i) * 1.4;
+      canvas.drawLine(Offset(x, y), Offset(x - 2 + sway, y - 5), paint);
+      canvas.drawLine(Offset(x, y), Offset(x + sway, y - 7), paint);
+      canvas.drawLine(Offset(x, y), Offset(x + 2 + sway, y - 4), paint);
     }
   }
 
-  void paintRock(Canvas canvas, Offset base, double scale, Color color) {
-    final path = Path()
-      ..moveTo(base.dx - 10 * scale, base.dy)
-      ..lineTo(base.dx - 7 * scale, base.dy - 9 * scale)
-      ..lineTo(base.dx - 1 * scale, base.dy - 13 * scale)
-      ..lineTo(base.dx + 7 * scale, base.dy - 8 * scale)
-      ..lineTo(base.dx + 10 * scale, base.dy)
-      ..close();
-    canvas.drawPath(path, Paint()..color = color);
-    final highlight = Path()
-      ..moveTo(base.dx - 7 * scale, base.dy - 9 * scale)
-      ..lineTo(base.dx - 1 * scale, base.dy - 13 * scale)
-      ..lineTo(base.dx + 2 * scale, base.dy - 7 * scale)
-      ..lineTo(base.dx - 4 * scale, base.dy - 5 * scale)
-      ..close();
-    canvas.drawPath(
-      highlight,
-      Paint()..color = Colors.white.withValues(alpha: 0.13),
-    );
-  }
-
-  // ── Vegetation ───────────────────────────────────────────────────────
-
-  void paintPine(
-    Canvas canvas,
-    Offset base,
-    double scale, {
-    Color trunk = const Color(0xFF51341F),
-    Color foliage = const Color(0xFF276749),
-    bool snow = false,
-    double sway = 0,
-  }) {
-    canvas.drawRect(
-      Rect.fromLTWH(
-        base.dx - 1.6 * scale,
-        base.dy - 25 * scale,
-        3.2 * scale,
-        25 * scale,
-      ),
-      Paint()..color = trunk,
-    );
-    for (var layer = 0; layer < 3; layer++) {
-      final y = base.dy - (13 + layer * 9) * scale;
-      final half = (15 - layer * 3.2) * scale;
-      final tip = Offset(base.dx + sway * (layer + 1), y - 20 * scale);
-      final path = Path()
-        ..moveTo(tip.dx, tip.dy)
-        ..lineTo(base.dx - half, y)
-        ..lineTo(base.dx + half, y)
-        ..close();
-      canvas.drawPath(path, Paint()..color = foliage);
-      if (snow) {
-        final snowPath = Path()
-          ..moveTo(tip.dx, tip.dy)
-          ..lineTo(base.dx - half * 0.55, y - 5 * scale)
-          ..lineTo(base.dx + half * 0.55, y - 5 * scale)
-          ..close();
-        canvas.drawPath(
-          snowPath,
-          Paint()..color = const Color(0xFFF6FBFF).withValues(alpha: 0.92),
-        );
+  void _paintTrees(Canvas canvas, Size size) {
+    const slots = [
+      Offset(0.10, 0.69),
+      Offset(0.90, 0.69),
+      Offset(0.24, 0.67),
+      Offset(0.76, 0.67),
+      Offset(0.34, 0.71),
+      Offset(0.66, 0.71),
+      Offset(0.06, 0.76),
+      Offset(0.94, 0.76),
+      Offset(0.18, 0.74),
+      Offset(0.82, 0.74),
+    ];
+    final count = data.trees.clamp(0, slots.length);
+    final w = size.width;
+    final h = size.height;
+    final unitScale = w / 360;
+    for (var i = 0; i < count; i++) {
+      final slot = slots[i];
+      final x = (slot.dx * w + (rnd(i * 13 + 3) - 0.5) * 10).clamp(
+        18.0,
+        w - 18,
+      );
+      final y = slot.dy * h;
+      final scale = unitScale * (0.75 + (slot.dy - 0.66) * 1.4);
+      final sway = math.sin(phase * math.pi * 2 + i) * 1.4;
+      switch (theme.tree) {
+        case GardenTreeStyle.palm:
+          _paintPalm(canvas, Offset(x, y), scale, sway: sway);
+        case GardenTreeStyle.pine:
+          _paintPine(
+            canvas,
+            Offset(x, y),
+            scale,
+            snow: theme.snow,
+            sway: sway * 0.6,
+          );
+        case GardenTreeStyle.broadleaf:
+          _paintTree(canvas, Offset(x, y), scale, seed: i * 5);
+        case GardenTreeStyle.fruit:
+          _paintTree(canvas, Offset(x, y), scale, blossoms: true, seed: i * 7);
+        case GardenTreeStyle.desert:
+          _paintTree(
+            canvas,
+            Offset(x, y),
+            scale * 0.9,
+            blossoms: false,
+            seed: i * 9,
+          );
+          _paintCactus(
+            canvas,
+            Offset(x + 16 * unitScale, y + 4),
+            scale * 0.55,
+          );
       }
     }
   }
 
-  void paintPalm(
+  void _paintFlowers(Canvas canvas, Size size) {
+    const slots = [
+      Offset(0.08, 0.88),
+      Offset(0.18, 0.86),
+      Offset(0.28, 0.89),
+      Offset(0.38, 0.87),
+      Offset(0.62, 0.88),
+      Offset(0.72, 0.86),
+      Offset(0.82, 0.89),
+      Offset(0.92, 0.87),
+      Offset(0.05, 0.95),
+      Offset(0.15, 0.93),
+      Offset(0.25, 0.96),
+      Offset(0.35, 0.94),
+      Offset(0.65, 0.94),
+      Offset(0.75, 0.96),
+      Offset(0.85, 0.93),
+    ];
+    final count = data.flowers.clamp(0, slots.length);
+    final w = size.width;
+    final h = size.height;
+    final unitScale = w / 360;
+    for (var i = 0; i < count; i++) {
+      final slot = slots[i];
+      final x = slot.dx * w + (rnd(i * 19 + 4) - 0.5) * 8;
+      final y = slot.dy * h;
+      final sway = math.sin(phase * math.pi * 2 + i * 1.3) * 1.2;
+      _paintFlower(
+        canvas,
+        Offset(x + sway, y),
+        unitScale * (0.7 + rnd(i * 7 + 6) * 0.5),
+        petal: theme.flowers[i % theme.flowers.length],
+      );
+    }
+  }
+
+  void _paintBirds(Canvas canvas, Size size) {
+    final count = data.birds.clamp(0, 5);
+    final w = size.width;
+    final h = size.height;
+    final unitScale = w / 360;
+    for (var i = 0; i < count; i++) {
+      final baseX = w * (0.14 + i * 0.18);
+      final drift = math.sin(phase * math.pi * 2 + i * 0.9) * w * 0.035;
+      final baseY = h * (0.16 + (i % 3) * 0.06) + math.cos(phase * math.pi * 2 + i) * 3;
+      final scale = unitScale * (0.7 + (i % 2) * 0.2);
+      final flap = math.sin(phase * math.pi * 2 * 2 + i);
+      _paintBird(canvas, Offset(baseX + drift, baseY), scale, flap);
+    }
+  }
+
+  void _paintAnimals(Canvas canvas, Size size) {
+    const slots = [
+      Offset(0.16, 0.82),
+      Offset(0.84, 0.83),
+      Offset(0.30, 0.79),
+    ];
+    final count = data.animals.clamp(0, slots.length);
+    final w = size.width;
+    final h = size.height;
+    final unitScale = w / 360;
+    for (var i = 0; i < count; i++) {
+      final slot = slots[i];
+      final x = slot.dx * w;
+      final y = slot.dy * h;
+      final scale = unitScale * (0.85 + rnd(i * 9) * 0.2);
+      final step = math.sin(phase * math.pi * 2 + i) * 1.5;
+      _paintAnimal(
+        canvas,
+        theme.animal ?? GardenAnimalStyle.sheep,
+        Offset(x + step, y),
+        scale,
+        i,
+      );
+    }
+  }
+
+  void _paintPalm(
     Canvas canvas,
     Offset base,
     double scale, {
     double sway = 0,
-    bool lush = true,
   }) {
     final top = Offset(base.dx + 9 * scale + sway, base.dy - 58 * scale);
     final trunk = Path()
@@ -415,7 +1063,7 @@ abstract class GardenWorldPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3.4 * scale
         ..strokeCap = StrokeCap.round
-        ..color = const Color(0xFF6B4A2A),
+        ..color = theme.trunk,
     );
     canvas.drawPath(
       trunk,
@@ -423,13 +1071,13 @@ abstract class GardenWorldPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.1 * scale
         ..strokeCap = StrokeCap.round
-        ..color = const Color(0xFF8C6239),
+        ..color = theme.trunk.withValues(alpha: 0.65),
     );
     final frond = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.1 * scale
       ..strokeCap = StrokeCap.round
-      ..color = lush ? const Color(0xFF2F8A4F) : const Color(0xFF4E7A45);
+      ..color = theme.canopy[0];
     for (var i = 0; i < 7; i++) {
       final angle = -math.pi * 0.92 + i * (math.pi * 1.84 / 6);
       final end =
@@ -451,30 +1099,51 @@ abstract class GardenWorldPainter extends CustomPainter {
         frond,
       );
     }
-    if (lush) {
-      canvas.drawCircle(
-        top + Offset(-3 * scale, 3 * scale),
-        2.2 * scale,
-        Paint()..color = const Color(0xFF7A5230),
-      );
-      canvas.drawCircle(
-        top + Offset(2 * scale, 4 * scale),
-        2 * scale,
-        Paint()..color = const Color(0xFF8A6236),
-      );
-    }
   }
 
-  void paintTree(
+  void _paintPine(
     Canvas canvas,
     Offset base,
     double scale, {
-    Color trunk = const Color(0xFF5B3A22),
-    List<Color> canopy = const [
-      Color(0xFF2E8B57),
-      Color(0xFF3FA46A),
-      Color(0xFF237A4B),
-    ],
+    bool snow = false,
+    double sway = 0,
+  }) {
+    canvas.drawRect(
+      Rect.fromLTWH(
+        base.dx - 1.6 * scale,
+        base.dy - 25 * scale,
+        3.2 * scale,
+        25 * scale,
+      ),
+      Paint()..color = theme.trunk,
+    );
+    for (var layer = 0; layer < 3; layer++) {
+      final y = base.dy - (13 + layer * 9) * scale;
+      final half = (15 - layer * 3.2) * scale;
+      final tip = Offset(base.dx + sway * (layer + 1), y - 20 * scale);
+      final path = Path()
+        ..moveTo(tip.dx, tip.dy)
+        ..lineTo(base.dx - half, y)
+        ..lineTo(base.dx + half, y)
+        ..close();
+      canvas.drawPath(path, Paint()..color = theme.canopy[layer % 2]);
+      if (snow) {
+        canvas.drawPath(
+          Path()
+            ..moveTo(tip.dx, tip.dy)
+            ..lineTo(base.dx - half * 0.55, y - 5 * scale)
+            ..lineTo(base.dx + half * 0.55, y - 5 * scale)
+            ..close(),
+          Paint()..color = const Color(0xFFF6FBFF).withValues(alpha: 0.92),
+        );
+      }
+    }
+  }
+
+  void _paintTree(
+    Canvas canvas,
+    Offset base,
+    double scale, {
     bool blossoms = false,
     int seed = 0,
   }) {
@@ -487,19 +1156,19 @@ abstract class GardenWorldPainter extends CustomPainter {
         ),
         const Radius.circular(3),
       ),
-      Paint()..color = trunk,
+      Paint()..color = theme.trunk,
     );
     final center = Offset(base.dx, base.dy - 42 * scale);
-    canvas.drawCircle(center, 18 * scale, Paint()..color = canopy[0]);
+    canvas.drawCircle(center, 18 * scale, Paint()..color = theme.canopy[0]);
     canvas.drawCircle(
       Offset(center.dx - 12 * scale, center.dy + 7 * scale),
       12.5 * scale,
-      Paint()..color = canopy[1],
+      Paint()..color = theme.canopy[1],
     );
     canvas.drawCircle(
       Offset(center.dx + 12 * scale, center.dy + 6 * scale),
       11.5 * scale,
-      Paint()..color = canopy[2],
+      Paint()..color = theme.canopy[2],
     );
     if (blossoms) {
       final paint = Paint()..color = const Color(0xFFF3B6C8);
@@ -516,12 +1185,44 @@ abstract class GardenWorldPainter extends CustomPainter {
     }
   }
 
-  void paintFlower(
+  void _paintCactus(Canvas canvas, Offset base, double scale) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4 * scale
+      ..strokeCap = StrokeCap.round
+      ..color = theme.canopy[2];
+    canvas.drawLine(
+      Offset(base.dx, base.dy),
+      Offset(base.dx, base.dy - 22 * scale),
+      paint,
+    );
+    canvas.drawLine(
+      Offset(base.dx, base.dy - 14 * scale),
+      Offset(base.dx - 7 * scale, base.dy - 14 * scale),
+      paint,
+    );
+    canvas.drawLine(
+      Offset(base.dx - 7 * scale, base.dy - 14 * scale),
+      Offset(base.dx - 7 * scale, base.dy - 20 * scale),
+      paint,
+    );
+    canvas.drawLine(
+      Offset(base.dx, base.dy - 9 * scale),
+      Offset(base.dx + 6 * scale, base.dy - 9 * scale),
+      paint,
+    );
+    canvas.drawLine(
+      Offset(base.dx + 6 * scale, base.dy - 9 * scale),
+      Offset(base.dx + 6 * scale, base.dy - 16 * scale),
+      paint,
+    );
+  }
+
+  void _paintFlower(
     Canvas canvas,
     Offset base,
     double scale, {
     required Color petal,
-    Color center = const Color(0xFFFFE082),
   }) {
     canvas.drawLine(
       base,
@@ -545,142 +1246,345 @@ abstract class GardenWorldPainter extends CustomPainter {
         paint,
       );
     }
-    canvas.drawCircle(head, 1.4 * scale, Paint()..color = center);
+    canvas.drawCircle(head, 1.4 * scale, Paint()..color = const Color(0xFFFFE082));
   }
 
-  void paintFlowers(
-    Canvas canvas,
-    Size size, {
-    required int count,
-    required double baseY,
-    required List<Color> colors,
-    int seed = 0,
-    double maxScale = 1,
-  }) {
-    for (var i = 0; i < count; i++) {
-      final x = size.width * (0.04 + rnd(seed + i * 13 + 1) * 0.92);
-      final y = baseY + rnd(seed + i * 19 + 4) * size.height * 0.16;
-      final sway = math.sin(phase * math.pi * 2 + i * 1.3) * 1.2;
-      paintFlower(
-        canvas,
-        Offset(x + sway, y),
-        (0.7 + rnd(seed + i * 7 + 6) * 0.7) * maxScale,
-        petal: colors[i % colors.length],
-      );
-    }
-  }
-
-  void paintGrass(
-    Canvas canvas,
-    Size size, {
-    required int count,
-    required double baseY,
-    Color color = const Color(0xFF4F9D69),
-    int seed = 0,
-  }) {
-    final paint = Paint()
-      ..strokeWidth = 1.1
-      ..strokeCap = StrokeCap.round
-      ..color = color;
-    for (var i = 0; i < count; i++) {
-      final x = size.width * (0.03 + rnd(seed + i * 11 + 3) * 0.94);
-      final y = baseY + rnd(seed + i * 17 + 7) * size.height * 0.17;
-      final sway = math.sin(phase * math.pi * 2 + i) * 1.4;
-      canvas.drawLine(Offset(x, y), Offset(x - 3 + sway, y - 7), paint);
-      canvas.drawLine(Offset(x, y), Offset(x + sway, y - 9), paint);
-      canvas.drawLine(Offset(x, y), Offset(x + 3 + sway, y - 6), paint);
-    }
-  }
-
-  void paintShrub(
-    Canvas canvas,
-    Offset base,
-    double scale, {
-    Color color = const Color(0xFF3F7A4C),
-    bool berries = false,
-  }) {
-    final paint = Paint()..color = color;
-    canvas.drawCircle(base + Offset(0, -6 * scale), 7 * scale, paint);
-    canvas.drawCircle(
-      base + Offset(-6 * scale, -3 * scale),
-      5.5 * scale,
-      paint,
-    );
-    canvas.drawCircle(base + Offset(6 * scale, -3 * scale), 5.5 * scale, paint);
-    if (berries) {
-      final berry = Paint()..color = const Color(0xFFE45757);
-      canvas.drawCircle(
-        base + Offset(-3 * scale, -6 * scale),
-        1.2 * scale,
-        berry,
-      );
-      canvas.drawCircle(
-        base + Offset(4 * scale, -8 * scale),
-        1.1 * scale,
-        berry,
-      );
-    }
-  }
-
-  void paintFern(
-    Canvas canvas,
-    Offset base,
-    double scale, {
-    Color color = const Color(0xFF3D8B5F),
-  }) {
+  void _paintBird(Canvas canvas, Offset center, double scale, double flap) {
     final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1 * scale
+      ..strokeWidth = 1.2 * scale
       ..strokeCap = StrokeCap.round
-      ..color = color;
-    for (var i = 0; i < 5; i++) {
-      final angle = -math.pi * 0.85 + i * (math.pi * 0.7 / 4);
-      final end =
-          base +
-          Offset(
-            math.cos(angle) * 13 * scale,
-            math.sin(angle) * 10 * scale - 2 * scale,
-          );
-      canvas.drawPath(
-        Path()
-          ..moveTo(base.dx, base.dy)
-          ..quadraticBezierTo(
-            base.dx + (end.dx - base.dx) * 0.4,
-            base.dy - 8 * scale,
-            end.dx,
-            end.dy,
+      ..color = const Color(0xFF26343C).withValues(alpha: 0.72);
+    final wingLift = 5 * scale * flap;
+    switch (theme.bird) {
+      case GardenBirdStyle.gull:
+        canvas.drawPath(
+          Path()
+            ..moveTo(center.dx - 7 * scale, center.dy)
+            ..quadraticBezierTo(
+              center.dx - 3 * scale,
+              center.dy - wingLift,
+              center.dx,
+              center.dy,
+            )
+            ..quadraticBezierTo(
+              center.dx + 3 * scale,
+              center.dy - wingLift,
+              center.dx + 7 * scale,
+              center.dy,
+            ),
+          paint,
+        );
+      case GardenBirdStyle.dove:
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: center,
+            width: 8 * scale,
+            height: 4 * scale,
           ),
-        paint,
-      );
+          Paint()..color = Colors.white.withValues(alpha: 0.9),
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(center.dx - 2 * scale, center.dy)
+            ..quadraticBezierTo(
+              center.dx - 8 * scale,
+              center.dy - wingLift,
+              center.dx - 12 * scale,
+              center.dy - 2 * scale,
+            )
+            ..quadraticBezierTo(
+              center.dx - 6 * scale,
+              center.dy + 2 * scale,
+              center.dx - 2 * scale,
+              center.dy,
+            ),
+          Paint()..color = Colors.white.withValues(alpha: 0.88),
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(center.dx + 2 * scale, center.dy)
+            ..quadraticBezierTo(
+              center.dx + 8 * scale,
+              center.dy - wingLift,
+              center.dx + 12 * scale,
+              center.dy - 2 * scale,
+            )
+            ..quadraticBezierTo(
+              center.dx + 6 * scale,
+              center.dy + 2 * scale,
+              center.dx + 2 * scale,
+              center.dy,
+            ),
+          Paint()..color = Colors.white.withValues(alpha: 0.88),
+        );
+      case GardenBirdStyle.falcon:
+      case GardenBirdStyle.eagle:
+        final span = theme.bird == GardenBirdStyle.eagle ? 10.0 : 8.0;
+        canvas.drawPath(
+          Path()
+            ..moveTo(center.dx - span * scale, center.dy + 1 * scale)
+            ..quadraticBezierTo(
+              center.dx - 4 * scale,
+              center.dy - wingLift,
+              center.dx,
+              center.dy,
+            )
+            ..quadraticBezierTo(
+              center.dx + 4 * scale,
+              center.dy - wingLift,
+              center.dx + span * scale,
+              center.dy + 1 * scale,
+            ),
+          paint,
+        );
+        canvas.drawCircle(
+          center,
+          1.5 * scale,
+          Paint()..color = const Color(0xFF26343C).withValues(alpha: 0.72),
+        );
+      case GardenBirdStyle.songbird:
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: center,
+            width: 6 * scale,
+            height: 4 * scale,
+          ),
+          Paint()..color = const Color(0xFF5D4037).withValues(alpha: 0.85),
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(center.dx - 1 * scale, center.dy)
+            ..quadraticBezierTo(
+              center.dx - 6 * scale,
+              center.dy - wingLift,
+              center.dx - 9 * scale,
+              center.dy,
+            )
+            ..quadraticBezierTo(
+              center.dx - 5 * scale,
+              center.dy + 2 * scale,
+              center.dx - 1 * scale,
+              center.dy,
+            ),
+          paint,
+        );
     }
   }
 
-  void paintReeds(
+  void _paintAnimal(
     Canvas canvas,
+    GardenAnimalStyle style,
     Offset base,
-    double scale, {
-    Color color = const Color(0xFF6E8B3D),
-  }) {
-    final paint = Paint()
-      ..strokeWidth = 1 * scale
+    double scale,
+    int index,
+  ) {
+    final body = Paint()..color = _animalColor(style);
+    final dark = Paint()..color = _animalColor(style).withValues(alpha: 0.7);
+    final legPaint = Paint()
+      ..strokeWidth = 1.6 * scale
       ..strokeCap = StrokeCap.round
-      ..color = color;
-    for (var i = 0; i < 4; i++) {
-      final x = base.dx + (i - 1.5) * 3 * scale;
-      final top = base.dy - (10 + i * 2) * scale;
-      canvas.drawLine(Offset(x, base.dy), Offset(x + 1, top), paint);
-      canvas.drawCircle(
-        Offset(x + 1, top),
-        1.4 * scale,
-        Paint()..color = const Color(0xFF8B6B3F),
-      );
+      ..color = _animalColor(style).withValues(alpha: 0.8);
+    switch (style) {
+      case GardenAnimalStyle.camel:
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: base - Offset(0, 10 * scale),
+            width: 26 * scale,
+            height: 10 * scale,
+          ),
+          body,
+        );
+        canvas.drawCircle(base - Offset(0, 14 * scale), 5 * scale, dark);
+        canvas.drawCircle(base + Offset(8 * scale, -14 * scale), 5 * scale, dark);
+        canvas.drawLine(
+          base + Offset(10 * scale, -14 * scale),
+          base + Offset(15 * scale, -22 * scale),
+          legPaint,
+        );
+        canvas.drawCircle(
+          base + Offset(16 * scale, -23 * scale),
+          3 * scale,
+          body,
+        );
+        for (var i = 0; i < 4; i++) {
+          final dx = (-9 + i * 6) * scale;
+          canvas.drawLine(
+            base + Offset(dx, -6 * scale),
+            base + Offset(dx, 4 * scale),
+            legPaint,
+          );
+        }
+      case GardenAnimalStyle.goat:
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: base - Offset(0, 8 * scale),
+            width: 20 * scale,
+            height: 9 * scale,
+          ),
+          body,
+        );
+        canvas.drawCircle(base + Offset(10 * scale, -14 * scale), 4 * scale, dark);
+        canvas.drawPath(
+          Path()
+            ..moveTo(base.dx + 9 * scale, base.dy - 17 * scale)
+            ..quadraticBezierTo(
+              base.dx + 6 * scale,
+              base.dy - 23 * scale,
+              base.dx + 11 * scale,
+              base.dy - 22 * scale,
+            ),
+          legPaint,
+        );
+        for (var i = 0; i < 4; i++) {
+          final dx = (-7 + i * 5) * scale;
+          canvas.drawLine(
+            base + Offset(dx, -5 * scale),
+            base + Offset(dx, 4 * scale),
+            legPaint,
+          );
+        }
+      case GardenAnimalStyle.deer:
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: base - Offset(0, 9 * scale),
+            width: 22 * scale,
+            height: 9 * scale,
+          ),
+          body,
+        );
+        canvas.drawLine(
+          base + Offset(8 * scale, -12 * scale),
+          base + Offset(13 * scale, -21 * scale),
+          legPaint,
+        );
+        canvas.drawCircle(base + Offset(14 * scale, -22 * scale), 3.5 * scale, body);
+        final antler = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2 * scale
+          ..color = const Color(0xFF8D6E63);
+        canvas.drawLine(
+          base + Offset(14 * scale, -25 * scale),
+          base + Offset(11 * scale, -31 * scale),
+          antler,
+        );
+        canvas.drawLine(
+          base + Offset(12 * scale, -28 * scale),
+          base + Offset(8 * scale, -27 * scale),
+          antler,
+        );
+        canvas.drawLine(
+          base + Offset(14 * scale, -25 * scale),
+          base + Offset(17 * scale, -30 * scale),
+          antler,
+        );
+        for (var i = 0; i < 4; i++) {
+          final dx = (-8 + i * 5) * scale;
+          canvas.drawLine(
+            base + Offset(dx, -5 * scale),
+            base + Offset(dx, 4 * scale),
+            legPaint,
+          );
+        }
+      case GardenAnimalStyle.sheep:
+        for (var i = 0; i < 5; i++) {
+          canvas.drawCircle(
+            base +
+                Offset(
+                  (-7 + i * 4) * scale,
+                  -10 * scale - (i.isEven ? 2 : 0) * scale,
+                ),
+            5 * scale,
+            Paint()
+              ..color = const Color(0xFFF5F0E6).withValues(alpha: 0.95),
+          );
+        }
+        canvas.drawCircle(
+          base + Offset(13 * scale, -12 * scale),
+          4 * scale,
+          Paint()..color = const Color(0xFF4E4039),
+        );
+        for (var i = 0; i < 4; i++) {
+          final dx = (-6 + i * 4) * scale;
+          canvas.drawLine(
+            base + Offset(dx, -5 * scale),
+            base + Offset(dx, 3 * scale),
+            legPaint,
+          );
+        }
+      case GardenAnimalStyle.horse:
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: base - Offset(0, 10 * scale),
+            width: 25 * scale,
+            height: 10 * scale,
+          ),
+          body,
+        );
+        canvas.drawLine(
+          base + Offset(9 * scale, -13 * scale),
+          base + Offset(14 * scale, -22 * scale),
+          legPaint,
+        );
+        canvas.drawCircle(base + Offset(15 * scale, -23 * scale), 3.5 * scale, body);
+        canvas.drawPath(
+          Path()
+            ..moveTo(base.dx + 12 * scale, base.dy - 26 * scale)
+            ..quadraticBezierTo(
+              base.dx + 8 * scale,
+              base.dy - 28 * scale,
+              base.dx + 11 * scale,
+              base.dy - 18 * scale,
+            ),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2 * scale
+            ..color = const Color(0xFF3E2723),
+        );
+        final tail = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2 * scale
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0xFF3E2723);
+        canvas.drawPath(
+          Path()
+            ..moveTo(base.dx - 12 * scale, base.dy - 12 * scale)
+            ..quadraticBezierTo(
+              base.dx - 19 * scale,
+              base.dy - 16 * scale,
+              base.dx - 18 * scale,
+              base.dy - 6 * scale,
+            ),
+          tail,
+        );
+        for (var i = 0; i < 4; i++) {
+          final dx = (-8 + i * 5) * scale;
+          canvas.drawLine(
+            base + Offset(dx, -6 * scale),
+            base + Offset(dx, 4 * scale),
+            legPaint,
+          );
+        }
     }
   }
 
-  // ── Shared animated details ──────────────────────────────────────────
+  Color _animalColor(GardenAnimalStyle style) {
+    switch (style) {
+      case GardenAnimalStyle.camel:
+        return const Color(0xFFC08A4E);
+      case GardenAnimalStyle.goat:
+        return const Color(0xFF8D7B68);
+      case GardenAnimalStyle.deer:
+        return const Color(0xFF9C6B43);
+      case GardenAnimalStyle.sheep:
+        return const Color(0xFFF5F0E6);
+      case GardenAnimalStyle.horse:
+        return const Color(0xFF6D4C41);
+    }
+  }
 
   void _paintFireflies(Canvas canvas, Size size) {
-    final count = data.fireflies.clamp(0, 9);
+    final count = data.fireflies.clamp(0, gardenMaxFireflies);
     for (var i = 0; i < count; i++) {
       final baseX = size.width * (0.12 + rnd(i * 61 + 5) * 0.76);
       final baseY = size.height * (0.38 + rnd(i * 29 + 11) * 0.26);
@@ -712,1205 +1616,6 @@ abstract class GardenWorldPainter extends CustomPainter {
         1.4,
         Paint()..color = Colors.white.withValues(alpha: twinkle),
       );
-    }
-  }
-}
-
-// ───────────────────────────────────────────────────────────────────────
-// World 1 — Desert Oasis
-// ───────────────────────────────────────────────────────────────────────
-
-class DesertOasisPainter extends GardenWorldPainter {
-  DesertOasisPainter(super.data, {super.animation, super.fixedPhase});
-
-  @override
-  void paintScene(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final unit = w / 360;
-    final groundTop = h * 0.64;
-
-    paintSky(canvas, size, const [
-      Color(0xFF201A4A),
-      Color(0xFF7A5478),
-      Color(0xFFE8A06C),
-      Color(0xFFF6D5A2),
-    ]);
-    paintStars(canvas, size, 22, maxY: h * 0.3);
-    paintSun(
-      canvas,
-      Offset(w * 0.73, h * 0.29),
-      20 * unit,
-      const Color(0xFFFFE3AA),
-    );
-
-    final farDune = Path()
-      ..moveTo(0, h * 0.57)
-      ..quadraticBezierTo(w * 0.28, h * 0.5, w * 0.56, h * 0.58)
-      ..quadraticBezierTo(w * 0.82, h * 0.64, w, h * 0.55)
-      ..lineTo(w, groundTop + 12)
-      ..lineTo(0, groundTop + 12)
-      ..close();
-    canvas.drawPath(
-      farDune,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFD89A5D), Color(0xFFB97A43)],
-        ).createShader(Rect.fromLTWH(0, h * 0.5, w, h * 0.2)),
-    );
-
-    final nearDune = Path()
-      ..moveTo(0, h * 0.63)
-      ..quadraticBezierTo(w * 0.3, h * 0.57, w * 0.62, h * 0.65)
-      ..quadraticBezierTo(w * 0.85, h * 0.69, w, h * 0.62)
-      ..lineTo(w, groundTop + 16)
-      ..lineTo(0, groundTop + 16)
-      ..close();
-    canvas.drawPath(
-      nearDune,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFC68A50), Color(0xFFA96C3B)],
-        ).createShader(Rect.fromLTWH(0, h * 0.57, w, h * 0.14)),
-    );
-
-    paintGround(
-      canvas,
-      size,
-      top: groundTop,
-      colors: const [Color(0xFFD9A468), Color(0xFFB77B45), Color(0xFF7C4F2C)],
-    );
-
-    if (stage == 0) {
-      final crack = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = const Color(0xFF7D5330).withValues(alpha: 0.5);
-      for (var i = 0; i < 5; i++) {
-        final x = w * (0.12 + i * 0.17);
-        final y = h * (0.76 + (i % 3) * 0.06);
-        canvas.drawPath(
-          Path()
-            ..moveTo(x - 18, y)
-            ..lineTo(x - 4, y + 4)
-            ..lineTo(x + 6, y)
-            ..lineTo(x + 20, y + 5),
-          crack,
-        );
-      }
-    }
-
-    final oasis = Offset(w * 0.63, h * 0.84);
-    if (stage >= 2) {
-      paintPond(
-        canvas,
-        center: oasis,
-        rx: w * 0.24,
-        ry: h * 0.055,
-        colors: const [Color(0xFF3EB7B0), Color(0xFF1D7F86), Color(0xFF0E5B67)],
-        ripple: complete,
-      );
-      paintReeds(canvas, Offset(oasis.dx - w * 0.17, oasis.dy + 2), unit * 1.2);
-      paintReeds(canvas, Offset(oasis.dx + w * 0.19, oasis.dy + 3), unit * 1.1);
-    }
-
-    paintRocks(
-      canvas,
-      size,
-      count: stage == 0 ? 6 : 4,
-      baseY: h * 0.68,
-      color: const Color(0xFF8A6242),
-      maxScale: unit * 1.1,
-      seed: 12,
-    );
-
-    final palmCount = [0, 1, 3, 5][stage];
-    for (var i = 0; i < palmCount; i++) {
-      final t = palmCount == 1 ? 0.5 : i / (palmCount - 1);
-      final x = w * (0.25 + t * 0.62) + (rnd(i * 13) - 0.5) * 24;
-      final y = h * (0.79 + rnd(i * 7 + 2) * 0.09);
-      final sway = math.sin(phase * math.pi * 2 + i) * 1.6;
-      paintPalm(
-        canvas,
-        Offset(x.clamp(20, w - 20), y),
-        unit * (0.8 + rnd(i * 5 + 3) * 0.5),
-        sway: sway,
-        lush: stage >= 3,
-      );
-    }
-
-    final grassCount = [4, 9, 15, 22][stage];
-    paintGrass(
-      canvas,
-      size,
-      count: grassCount,
-      baseY: h * 0.72,
-      color: const Color(0xFF7A9B4E),
-      seed: 4,
-    );
-
-    final flowerCount = [0, 2, 7, 12][stage] + data.flowerDensity;
-    paintFlowers(
-      canvas,
-      size,
-      count: flowerCount.clamp(0, 34),
-      baseY: h * 0.73,
-      colors: const [
-        Color(0xFFFFB3BA),
-        Color(0xFFFFD166),
-        Color(0xFFE8BAFF),
-        Color(0xFFFF8FA3),
-      ],
-      seed: 21,
-    );
-
-    for (var i = 0; i < 4; i++) {
-      paintShrub(
-        canvas,
-        Offset(w * (0.12 + i * 0.24), h * (0.72 + rnd(i * 9) * 0.08)),
-        unit * 0.9,
-        color: const Color(0xFF567A3E),
-      );
-    }
-
-    if (complete) {
-      final birds = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
-        ..color = const Color(0xFF3C2A2A).withValues(alpha: 0.55);
-      for (var i = 0; i < 3; i++) {
-        final cx = w * (0.2 + i * 0.09);
-        final cy = h * (0.2 + i * 0.03);
-        canvas.drawArc(
-          Rect.fromCenter(center: Offset(cx - 4, cy), width: 10, height: 6),
-          math.pi,
-          math.pi * 0.9,
-          false,
-          birds,
-        );
-        canvas.drawArc(
-          Rect.fromCenter(center: Offset(cx + 5, cy), width: 10, height: 6),
-          math.pi,
-          math.pi * 0.9,
-          false,
-          birds,
-        );
-      }
-    }
-  }
-}
-
-// ───────────────────────────────────────────────────────────────────────
-// World 2 — Mountain Valley
-// ───────────────────────────────────────────────────────────────────────
-
-class MountainValleyPainter extends GardenWorldPainter {
-  MountainValleyPainter(super.data, {super.animation, super.fixedPhase});
-
-  @override
-  void paintScene(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final unit = w / 360;
-    final groundTop = h * 0.68;
-
-    paintSky(canvas, size, const [
-      Color(0xFF15294B),
-      Color(0xFF4E7FA3),
-      Color(0xFFA9CCE0),
-      Color(0xFFE9F2EE),
-    ]);
-    paintSun(
-      canvas,
-      Offset(w * 0.24, h * 0.24),
-      17 * unit,
-      const Color(0xFFFFF2CF),
-      glow: 0.3,
-    );
-    paintClouds(canvas, size, count: 3, baseY: h * 0.18, alpha: 0.52);
-
-    final farRange = Path()
-      ..moveTo(0, h * 0.62)
-      ..lineTo(w * 0.12, h * 0.43)
-      ..lineTo(w * 0.28, h * 0.58)
-      ..lineTo(w * 0.46, h * 0.34)
-      ..lineTo(w * 0.66, h * 0.56)
-      ..lineTo(w * 0.82, h * 0.4)
-      ..lineTo(w, h * 0.58)
-      ..lineTo(w, groundTop)
-      ..lineTo(0, groundTop)
-      ..close();
-    canvas.drawPath(
-      farRange,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF5D7196), Color(0xFF3A4F74)],
-        ).createShader(Rect.fromLTWH(0, h * 0.34, w, h * 0.34)),
-    );
-    final farSnow = Path()
-      ..moveTo(w * 0.12, h * 0.43)
-      ..lineTo(w * 0.17, h * 0.49)
-      ..lineTo(w * 0.2, h * 0.465)
-      ..lineTo(w * 0.24, h * 0.5)
-      ..lineTo(w * 0.28, h * 0.58)
-      ..lineTo(w * 0.22, h * 0.52)
-      ..lineTo(w * 0.17, h * 0.535)
-      ..close();
-    canvas.drawPath(
-      farSnow,
-      Paint()..color = const Color(0xFFF2F8FF).withValues(alpha: 0.9),
-    );
-
-    final midRange = Path()
-      ..moveTo(0, h * 0.66)
-      ..quadraticBezierTo(w * 0.18, h * 0.5, w * 0.34, h * 0.64)
-      ..quadraticBezierTo(w * 0.5, h * 0.48, w * 0.7, h * 0.66)
-      ..quadraticBezierTo(w * 0.86, h * 0.55, w, h * 0.66)
-      ..lineTo(w, groundTop + 8)
-      ..lineTo(0, groundTop + 8)
-      ..close();
-    canvas.drawPath(
-      midRange,
-      Paint()..color = const Color(0xFF2E4A46).withValues(alpha: 0.95),
-    );
-
-    paintGround(
-      canvas,
-      size,
-      top: groundTop,
-      colors: const [Color(0xFF5E9A64), Color(0xFF357A4C), Color(0xFF1D4A30)],
-    );
-
-    final stream = Path()
-      ..moveTo(w * 0.52, groundTop - 2)
-      ..cubicTo(w * 0.47, h * 0.76, w * 0.58, h * 0.84, w * 0.44, h);
-    paintStream(
-      canvas,
-      size: size,
-      path: stream,
-      color: const Color(0xFF6FC5C1).withValues(alpha: 0.75),
-      width: 10 * unit,
-    );
-
-    if (stage >= 2) {
-      final fallX = w * 0.28;
-      final fallTop = h * 0.52;
-      final fallBottom = h * 0.68;
-      final waterfall = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 7 * unit
-        ..strokeCap = StrokeCap.round
-        ..color = const Color(0xFFDDF4F4).withValues(alpha: 0.7);
-      canvas.drawLine(
-        Offset(fallX, fallTop),
-        Offset(fallX + math.sin(phase * math.pi * 2) * 1.4, fallBottom),
-        waterfall,
-      );
-      final mist = Paint()
-        ..color = Colors.white.withValues(alpha: 0.2)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 8 * unit);
-      canvas.drawCircle(
-        Offset(fallX, fallBottom),
-        (9 + (complete ? 5 : 0)) * unit,
-        mist,
-      );
-    }
-
-    final pineCount = [2, 5, 9, 14][stage];
-    for (var i = 0; i < pineCount; i++) {
-      final side = i.isEven ? 0.08 : 0.62;
-      final x = w * (side + rnd(i * 17 + 4) * 0.3);
-      final y = h * (0.68 + rnd(i * 11 + 7) * 0.22);
-      final scale = unit * (0.7 + rnd(i * 5 + 3) * 0.65);
-      paintPine(
-        canvas,
-        Offset(x, y),
-        scale,
-        foliage: i.isEven ? const Color(0xFF246046) : const Color(0xFF2D7050),
-        sway: math.sin(phase * math.pi * 2 + i) * 0.8,
-      );
-    }
-
-    paintRocks(
-      canvas,
-      size,
-      count: 5,
-      baseY: h * 0.71,
-      color: const Color(0xFF5C6664),
-      maxScale: unit,
-      seed: 33,
-    );
-
-    final flowerCount = [2, 6, 13, 20][stage] + data.flowerDensity;
-    paintFlowers(
-      canvas,
-      size,
-      count: flowerCount.clamp(0, 40),
-      baseY: h * 0.72,
-      colors: const [
-        Color(0xFFF7E7A1),
-        Color(0xFFB7D9F2),
-        Color(0xFFF2B6C6),
-        Color(0xFFD6C4F2),
-      ],
-      seed: 8,
-    );
-    paintGrass(
-      canvas,
-      size,
-      count: [5, 10, 16, 22][stage],
-      baseY: h * 0.72,
-      color: const Color(0xFF5C9A62),
-      seed: 17,
-    );
-
-    if (complete) {
-      final birds = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.1
-        ..color = const Color(0xFF2E3B46).withValues(alpha: 0.6);
-      for (var i = 0; i < 3; i++) {
-        final cx = w * (0.58 + i * 0.07);
-        final cy = h * (0.22 + i * 0.035);
-        canvas.drawArc(
-          Rect.fromCenter(center: Offset(cx - 4, cy), width: 9, height: 5),
-          math.pi,
-          math.pi * 0.9,
-          false,
-          birds,
-        );
-        canvas.drawArc(
-          Rect.fromCenter(center: Offset(cx + 5, cy), width: 9, height: 5),
-          math.pi,
-          math.pi * 0.9,
-          false,
-          birds,
-        );
-      }
-    }
-  }
-}
-
-// ───────────────────────────────────────────────────────────────────────
-// World 3 — Emerald Forest
-// ───────────────────────────────────────────────────────────────────────
-
-class EmeraldForestPainter extends GardenWorldPainter {
-  EmeraldForestPainter(super.data, {super.animation, super.fixedPhase});
-
-  @override
-  void paintScene(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final unit = w / 360;
-    final groundTop = h * 0.66;
-
-    paintSky(canvas, size, const [
-      Color(0xFF0B2418),
-      Color(0xFF173F2A),
-      Color(0xFF265C3B),
-      Color(0xFF3B7A4D),
-    ]);
-
-    final light = Paint()
-      ..color = const Color(0xFFEFFBE7).withValues(alpha: 0.08);
-    for (var i = 0; i < 4; i++) {
-      final x = w * (0.18 + i * 0.2);
-      final sway = math.sin(phase * math.pi * 2 + i * 0.8) * 4;
-      canvas.drawPath(
-        Path()
-          ..moveTo(x + sway, 0)
-          ..lineTo(x + 26 + sway, 0)
-          ..lineTo(x - 24 + sway, groundTop)
-          ..lineTo(x - 66 + sway, groundTop)
-          ..close(),
-        light,
-      );
-    }
-
-    // Distant canopy wall.
-    final canopyPaint = Paint()..color = const Color(0xFF10341F);
-    for (var i = 0; i < 9; i++) {
-      canvas.drawCircle(
-        Offset(w * (i / 8), groundTop - h * (0.06 + rnd(i * 7) * 0.14)),
-        w * (0.12 + rnd(i * 11) * 0.07),
-        canopyPaint,
-      );
-    }
-
-    paintGround(
-      canvas,
-      size,
-      top: groundTop,
-      colors: const [Color(0xFF3C6E45), Color(0xFF25522F), Color(0xFF13331F)],
-    );
-
-    final stream = Path()
-      ..moveTo(w * 0.46, groundTop - 4)
-      ..cubicTo(w * 0.36, h * 0.75, w * 0.62, h * 0.82, w * 0.46, h);
-    paintStream(
-      canvas,
-      size: size,
-      path: stream,
-      color: const Color(0xFF3F8C78).withValues(alpha: 0.8),
-      width: 12 * unit,
-    );
-
-    final trunkCount = [3, 5, 7, 9][stage];
-    for (var i = 0; i < trunkCount; i++) {
-      final x = w * (0.06 + i / math.max(1, trunkCount - 1) * 0.88);
-      final y = h * (0.69 + rnd(i * 13) * 0.2);
-      final trunkW = (5 + rnd(i * 5 + 2) * 6) * unit;
-      final trunkTop = h * (0.1 + rnd(i * 7 + 4) * 0.2);
-      canvas.drawRect(
-        Rect.fromLTRB(x - trunkW / 2, trunkTop, x + trunkW / 2, y),
-        Paint()
-          ..shader =
-              const LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  Color(0xFF3E2A1C),
-                  Color(0xFF6E4D31),
-                  Color(0xFF342216),
-                ],
-              ).createShader(
-                Rect.fromLTRB(x - trunkW / 2, trunkTop, x + trunkW / 2, y),
-              ),
-      );
-      final canopy = Paint()
-        ..color = i.isEven ? const Color(0xFF1C5130) : const Color(0xFF24633A);
-      canvas.drawCircle(
-        Offset(x - 8 * unit, trunkTop + 4 * unit),
-        20 * unit,
-        canopy,
-      );
-      canvas.drawCircle(
-        Offset(x + 10 * unit, trunkTop),
-        17 * unit,
-        canopy..color = const Color(0xFF2B7042),
-      );
-    }
-
-    final fernCount = [5, 9, 14, 18][stage];
-    for (var i = 0; i < fernCount; i++) {
-      final x = w * (0.04 + rnd(i * 19 + 2) * 0.92);
-      final y = h * (0.7 + rnd(i * 23 + 5) * 0.24);
-      paintFern(
-        canvas,
-        Offset(x, y),
-        unit * (0.8 + rnd(i * 7) * 0.7),
-        color: i.isEven ? const Color(0xFF4B9A67) : const Color(0xFF357A4E),
-      );
-    }
-
-    for (var i = 0; i < 5; i++) {
-      paintShrub(
-        canvas,
-        Offset(w * (0.1 + i * 0.2), h * (0.71 + rnd(i * 11) * 0.18)),
-        unit,
-        color: const Color(0xFF2F6B3F),
-        berries: i.isEven,
-      );
-    }
-
-    final flowerCount = [1, 5, 10, 16][stage] + data.flowerDensity;
-    paintFlowers(
-      canvas,
-      size,
-      count: flowerCount.clamp(0, 34),
-      baseY: h * 0.72,
-      colors: const [
-        Color(0xFFE8BAFF),
-        Color(0xFFF2E7A1),
-        Color(0xFF9FD8B5),
-        Color(0xFFF2B6C6),
-      ],
-      seed: 44,
-    );
-
-    // Mossy rocks.
-    paintRocks(
-      canvas,
-      size,
-      count: 4,
-      baseY: h * 0.73,
-      color: const Color(0xFF3E5542),
-      maxScale: unit,
-      seed: 51,
-    );
-
-    if (complete) {
-      for (var i = 0; i < 8; i++) {
-        final x = w * (0.14 + rnd(i * 31 + 4) * 0.72);
-        final y = h * (0.4 + rnd(i * 43 + 8) * 0.3);
-        final glow = 0.16 + (math.sin(phase * math.pi * 2 + i) + 1) * 0.1;
-        canvas.drawCircle(
-          Offset(x, y),
-          3.2,
-          Paint()
-            ..color = const Color(0xFFD9FFE7).withValues(alpha: glow)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
-        );
-      }
-    }
-  }
-}
-
-// ───────────────────────────────────────────────────────────────────────
-// World 4 — Garden of Peace
-// ───────────────────────────────────────────────────────────────────────
-
-class GardenOfPeacePainter extends GardenWorldPainter {
-  GardenOfPeacePainter(super.data, {super.animation, super.fixedPhase});
-
-  @override
-  void paintScene(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final unit = w / 360;
-    final groundTop = h * 0.64;
-
-    paintSky(canvas, size, const [
-      Color(0xFF262650),
-      Color(0xFF63609A),
-      Color(0xFFC8A9B8),
-      Color(0xFFF2DFCF),
-    ]);
-    paintStars(canvas, size, 18, maxY: h * 0.26);
-    paintSun(
-      canvas,
-      Offset(w * 0.7, h * 0.24),
-      16 * unit,
-      const Color(0xFFFFE9C4),
-      glow: 0.28,
-    );
-
-    // Distant hedge line.
-    final hedge = Paint()..color = const Color(0xFF244B35);
-    for (var i = 0; i < 10; i++) {
-      canvas.drawCircle(Offset(w * (i / 9), groundTop - 8), w * 0.075, hedge);
-    }
-
-    paintGround(
-      canvas,
-      size,
-      top: groundTop,
-      colors: const [Color(0xFF4E8A5C), Color(0xFF2F6240), Color(0xFF1B3D2A)],
-    );
-
-    // Stone path to the fountain.
-    final path = Path()
-      ..moveTo(w * 0.32, h)
-      ..lineTo(w * 0.44, groundTop + h * 0.05)
-      ..lineTo(w * 0.56, groundTop + h * 0.05)
-      ..lineTo(w * 0.68, h)
-      ..close();
-    canvas.drawPath(
-      path,
-      Paint()..color = const Color(0xFFC8BFA8).withValues(alpha: 0.9),
-    );
-    final slab = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = const Color(0xFF8E8674).withValues(alpha: 0.65);
-    for (var i = 1; i < 6; i++) {
-      final y = groundTop + (h - groundTop) * (i / 6);
-      final spread = (0.12 + i * 0.03) * w;
-      canvas.drawLine(
-        Offset(w * 0.5 - spread, y),
-        Offset(w * 0.5 + spread, y),
-        slab,
-      );
-    }
-
-    // Formal hedges.
-    for (var i = 0; i < 4; i++) {
-      final hedgeY = h * (0.7 + i * 0.075);
-      final width = w * (0.16 - i * 0.018);
-      paintShrub(
-        canvas,
-        Offset(w * (0.16 - i * 0.005), hedgeY),
-        unit * (1.15 - i * 0.1),
-        color: const Color(0xFF2F6B3F),
-      );
-      paintShrub(
-        canvas,
-        Offset(w * (0.84 + i * 0.005), hedgeY),
-        unit * (1.15 - i * 0.1),
-        color: const Color(0xFF2F6B3F),
-      );
-      if (i < 2) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(w * 0.07, hedgeY - 5 * unit, width, 10 * unit),
-            const Radius.circular(4),
-          ),
-          Paint()..color = const Color(0xFF385F3F),
-        );
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(
-              w - w * 0.07 - width,
-              hedgeY - 5 * unit,
-              width,
-              10 * unit,
-            ),
-            const Radius.circular(4),
-          ),
-          Paint()..color = const Color(0xFF385F3F),
-        );
-      }
-    }
-
-    // Flowering trees.
-    final treeCount = [1, 2, 4, 5][stage];
-    for (var i = 0; i < treeCount; i++) {
-      final left = i.isEven;
-      final index = i ~/ 2;
-      final x = left ? w * (0.13 + index * 0.12) : w * (0.87 - index * 0.12);
-      final y = h * (0.72 + index * 0.045);
-      paintTree(
-        canvas,
-        Offset(x, y),
-        unit * (0.9 + rnd(i * 7) * 0.45),
-        canopy: const [Color(0xFF2F7A4B), Color(0xFF3F9660), Color(0xFF25653F)],
-        blossoms: true,
-        seed: i * 5,
-      );
-    }
-
-    if (stage >= 2) {
-      paintPond(
-        canvas,
-        center: Offset(w * 0.5, h * 0.81),
-        rx: w * 0.23,
-        ry: h * 0.045,
-        colors: const [Color(0xFF6DB7C4), Color(0xFF3B7F9A), Color(0xFF245A74)],
-        ripple: true,
-      );
-    }
-
-    // Fountain pedestal (stage 2+) and sprays (stage 3/complete).
-    if (stage >= 2) {
-      final base = Offset(w * 0.5, h * 0.79);
-      final stone = Paint()..color = const Color(0xFFCFC6B0);
-      final shade = Paint()..color = const Color(0xFF9E9480);
-      canvas.drawOval(
-        Rect.fromCenter(center: base, width: 44 * unit, height: 12 * unit),
-        shade,
-      );
-      canvas.drawRect(
-        Rect.fromCenter(
-          center: base - Offset(0, 10 * unit),
-          width: 22 * unit,
-          height: 20 * unit,
-        ),
-        stone,
-      );
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: base - Offset(0, 20 * unit),
-          width: 34 * unit,
-          height: 10 * unit,
-        ),
-        stone,
-      );
-      canvas.drawRect(
-        Rect.fromCenter(
-          center: base - Offset(0, 32 * unit),
-          width: 10 * unit,
-          height: 24 * unit,
-        ),
-        stone,
-      );
-      if (stage >= 2) {
-        final water = Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6 * unit
-          ..strokeCap = StrokeCap.round
-          ..color = const Color(0xFFCFF4F4).withValues(alpha: 0.75);
-        for (var i = 0; i < 6; i++) {
-          final angle = -math.pi * 0.82 + i * (math.pi * 0.64 / 5);
-          final reach = (14 + math.sin(phase * math.pi * 2 + i) * 2) * unit;
-          final start = base - Offset(0, 44 * unit);
-          final end =
-              start +
-              Offset(
-                math.cos(angle) * reach,
-                math.sin(angle) * reach * 0.7 + 16 * unit,
-              );
-          canvas.drawPath(
-            Path()
-              ..moveTo(start.dx, start.dy)
-              ..quadraticBezierTo(
-                start.dx + (end.dx - start.dx) * 0.5,
-                start.dy - 6 * unit,
-                end.dx,
-                end.dy,
-              ),
-            water,
-          );
-        }
-      }
-    }
-
-    final flowerCount = [3, 8, 14, 20][stage] + data.flowerDensity;
-    paintFlowers(
-      canvas,
-      size,
-      count: flowerCount.clamp(0, 40),
-      baseY: h * 0.7,
-      colors: const [
-        Color(0xFFF3B6C8),
-        Color(0xFFFFD9A0),
-        Color(0xFFE8BAFF),
-        Color(0xFFFFF0B3),
-      ],
-      seed: 63,
-    );
-
-    if (stage >= 3) {
-      for (var i = 0; i < 4; i++) {
-        final x = w * (0.18 + i * 0.21);
-        final y = h * (0.74 + (i % 2) * 0.03);
-        canvas.drawLine(
-          Offset(x, y),
-          Offset(x, y - 18 * unit),
-          Paint()
-            ..strokeWidth = 1.4
-            ..color = const Color(0xFF4A4034),
-        );
-        final glow = Paint()
-          ..color = const Color(0xFFFFD98A).withValues(alpha: 0.25)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 6 * unit);
-        canvas.drawCircle(Offset(x, y - 20 * unit), 6 * unit, glow);
-        canvas.drawCircle(
-          Offset(x, y - 20 * unit),
-          2.2 * unit,
-          Paint()..color = const Color(0xFFFFE7A8),
-        );
-      }
-    }
-  }
-}
-
-// ───────────────────────────────────────────────────────────────────────
-// World 5 — Snow Garden
-// ───────────────────────────────────────────────────────────────────────
-
-class SnowGardenPainter extends GardenWorldPainter {
-  SnowGardenPainter(super.data, {super.animation, super.fixedPhase});
-
-  @override
-  void paintScene(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final unit = w / 360;
-    final groundTop = h * 0.67;
-
-    paintSky(canvas, size, const [
-      Color(0xFF17233D),
-      Color(0xFF4C7197),
-      Color(0xFFB9D4E8),
-      Color(0xFFEFF6FB),
-    ]);
-    paintStars(canvas, size, 14, maxY: h * 0.22);
-    paintSun(
-      canvas,
-      Offset(w * 0.27, h * 0.25),
-      15 * unit,
-      const Color(0xFFFFF4E0),
-      glow: 0.24,
-    );
-
-    final farRidge = Path()
-      ..moveTo(0, h * 0.6)
-      ..lineTo(w * 0.16, h * 0.4)
-      ..lineTo(w * 0.32, h * 0.57)
-      ..lineTo(w * 0.52, h * 0.36)
-      ..lineTo(w * 0.72, h * 0.56)
-      ..lineTo(w * 0.88, h * 0.43)
-      ..lineTo(w, h * 0.58)
-      ..lineTo(w, groundTop)
-      ..lineTo(0, groundTop)
-      ..close();
-    canvas.drawPath(
-      farRidge,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFB9CDE0), Color(0xFF819CB8)],
-        ).createShader(Rect.fromLTWH(0, h * 0.36, w, h * 0.32)),
-    );
-    final ridgeSnow = Path()
-      ..moveTo(w * 0.16, h * 0.4)
-      ..lineTo(w * 0.22, h * 0.48)
-      ..lineTo(w * 0.28, h * 0.45)
-      ..lineTo(w * 0.32, h * 0.57)
-      ..lineTo(w * 0.24, h * 0.5)
-      ..lineTo(w * 0.19, h * 0.52)
-      ..close();
-    canvas.drawPath(ridgeSnow, Paint()..color = const Color(0xFFF8FCFF));
-
-    final nearRidge = Path()
-      ..moveTo(0, h * 0.65)
-      ..quadraticBezierTo(w * 0.24, h * 0.52, w * 0.48, h * 0.64)
-      ..quadraticBezierTo(w * 0.72, h * 0.55, w, h * 0.64)
-      ..lineTo(w, groundTop + 8)
-      ..lineTo(0, groundTop + 8)
-      ..close();
-    canvas.drawPath(
-      nearRidge,
-      Paint()..color = const Color(0xFF6B87A3).withValues(alpha: 0.9),
-    );
-
-    paintGround(
-      canvas,
-      size,
-      top: groundTop,
-      colors: const [Color(0xFFF8FCFF), Color(0xFFDCEAF5), Color(0xFFB9CEE0)],
-    );
-
-    if (stage >= 2) {
-      paintPond(
-        canvas,
-        center: Offset(w * 0.58, h * 0.83),
-        rx: w * 0.24,
-        ry: h * 0.05,
-        colors: const [Color(0xFFCDE7F5), Color(0xFF9EC6DF), Color(0xFF7FA6C4)],
-      );
-      final crack = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.9
-        ..color = const Color(0xFF6C90AD).withValues(alpha: 0.7);
-      canvas.drawPath(
-        Path()
-          ..moveTo(w * 0.42, h * 0.83)
-          ..lineTo(w * 0.52, h * 0.825)
-          ..lineTo(w * 0.58, h * 0.84)
-          ..lineTo(w * 0.68, h * 0.828),
-        crack,
-      );
-      canvas.drawLine(
-        Offset(w * 0.55, h * 0.82),
-        Offset(w * 0.6, h * 0.845),
-        crack,
-      );
-    }
-
-    final pineCount = [3, 6, 10, 14][stage];
-    for (var i = 0; i < pineCount; i++) {
-      final x = w * (0.05 + rnd(i * 17 + 3) * 0.9);
-      final y = h * (0.68 + rnd(i * 11 + 8) * 0.22);
-      final scale = unit * (0.65 + rnd(i * 5 + 1) * 0.65);
-      paintPine(
-        canvas,
-        Offset(x, y),
-        scale,
-        foliage: i.isEven ? const Color(0xFF2D5A4A) : const Color(0xFF376552),
-        snow: true,
-        sway: math.sin(phase * math.pi * 2 + i) * 0.6,
-      );
-    }
-
-    paintRocks(
-      canvas,
-      size,
-      count: 5,
-      baseY: h * 0.71,
-      color: const Color(0xFF8EA3B6),
-      maxScale: unit,
-      seed: 71,
-    );
-    for (var i = 0; i < 5; i++) {
-      final x = w * (0.08 + rnd(i * 23 + 4) * 0.84);
-      final y = h * (0.74 + rnd(i * 31 + 7) * 0.14);
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(x, y),
-          width: 16 * unit,
-          height: 5 * unit,
-        ),
-        Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: 0.8),
-      );
-    }
-
-    final flowerCount = [0, 3, 7, 12][stage] + data.flowerDensity;
-    paintFlowers(
-      canvas,
-      size,
-      count: flowerCount.clamp(0, 30),
-      baseY: h * 0.72,
-      colors: const [Color(0xFFE6F2FF), Color(0xFFC7DDF5), Color(0xFFF3E6F5)],
-      seed: 77,
-      maxScale: 0.9,
-    );
-
-    // Drifting snow.
-    for (var i = 0; i < 28; i++) {
-      final x =
-          (rnd(i * 13 + 2) * w + math.sin(phase * math.pi * 2 + i) * 8 + w) % w;
-      final y = (rnd(i * 29 + 5) * h + phase * 18 + rnd(i * 7) * 20) % h;
-      canvas.drawCircle(
-        Offset(x, y),
-        0.8 + rnd(i * 5) * 1.2,
-        Paint()..color = Colors.white.withValues(alpha: 0.7),
-      );
-    }
-
-    if (complete) {
-      // Soft aurora ribbons.
-      for (var i = 0; i < 2; i++) {
-        final ribbon = Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = (10 - i * 3) * unit
-          ..strokeCap = StrokeCap.round
-          ..color = (i == 0 ? const Color(0xFF8FF2D0) : const Color(0xFFB7A6F2))
-              .withValues(alpha: 0.16);
-        final y = h * (0.2 + i * 0.06);
-        final wave = math.sin(phase * math.pi * 2 + i) * 5;
-        canvas.drawPath(
-          Path()
-            ..moveTo(w * 0.08, y + wave)
-            ..cubicTo(
-              w * 0.3,
-              y - 18 * unit,
-              w * 0.55,
-              y + 18 * unit,
-              w * 0.92,
-              y - 4 * unit,
-            ),
-          ribbon,
-        );
-      }
-    }
-  }
-}
-
-// ───────────────────────────────────────────────────────────────────────
-// World 6 — Coastal Garden
-// ───────────────────────────────────────────────────────────────────────
-
-class CoastalGardenPainter extends GardenWorldPainter {
-  CoastalGardenPainter(super.data, {super.animation, super.fixedPhase});
-
-  @override
-  void paintScene(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final unit = w / 360;
-    final horizon = h * 0.42;
-    final shoreTop = h * 0.7;
-
-    paintSky(canvas, size, const [
-      Color(0xFF102F4C),
-      Color(0xFF2C7C9C),
-      Color(0xFF9AD2D8),
-      Color(0xFFEFF2DF),
-    ]);
-    paintSun(
-      canvas,
-      Offset(w * 0.76, h * 0.24),
-      17 * unit,
-      const Color(0xFFFFF3CE),
-    );
-    paintClouds(canvas, size, count: 2, baseY: h * 0.14, alpha: 0.45);
-
-    // Sea.
-    final seaRect = Rect.fromLTWH(0, horizon, w, shoreTop - horizon);
-    canvas.drawRect(
-      seaRect,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF2E95A8), Color(0xFF2FB4B2), Color(0xFF6FD3C8)],
-        ).createShader(seaRect),
-    );
-    canvas.drawLine(
-      Offset(0, horizon),
-      Offset(w, horizon),
-      Paint()
-        ..strokeWidth = 1
-        ..color = Colors.white.withValues(alpha: 0.35),
-    );
-
-    final wave = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..color = Colors.white.withValues(alpha: 0.35);
-    for (var i = 0; i < 7; i++) {
-      final y = horizon + (shoreTop - horizon) * (0.18 + i * 0.11);
-      final offset = math.sin(phase * math.pi * 2 + i) * 6;
-      final path = Path()..moveTo(-10 + offset, y);
-      for (var x = 0.0; x < w + 20; x += 26) {
-        path.quadraticBezierTo(x + 6.5, y - 2.4, x + 13, y);
-        path.quadraticBezierTo(x + 19.5, y + 2.4, x + 26, y);
-      }
-      canvas.drawPath(path, wave);
-    }
-
-    // Shore.
-    paintGround(
-      canvas,
-      size,
-      top: shoreTop,
-      colors: const [Color(0xFFF0D8A8), Color(0xFFD8B97C), Color(0xFFB08D58)],
-    );
-    final wetSand = Path()
-      ..moveTo(0, shoreTop)
-      ..quadraticBezierTo(w * 0.5, shoreTop - 12, w, shoreTop + 4)
-      ..lineTo(w, shoreTop + 16)
-      ..lineTo(0, shoreTop + 16)
-      ..close();
-    canvas.drawPath(
-      wetSand,
-      Paint()..color = const Color(0xFFC9A46B).withValues(alpha: 0.65),
-    );
-
-    // Cliffs.
-    final cliff = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFF6E5C48), Color(0xFF4A3C31)],
-      ).createShader(Rect.fromLTWH(0, h * 0.34, w * 0.22, h * 0.4));
-    final leftCliff = Path()
-      ..moveTo(0, h * 0.34)
-      ..lineTo(w * 0.1, h * 0.38)
-      ..lineTo(w * 0.16, h * 0.5)
-      ..lineTo(w * 0.2, h * 0.7)
-      ..lineTo(0, h * 0.7)
-      ..close();
-    canvas.drawPath(leftCliff, cliff);
-    final rightCliff = Path()
-      ..moveTo(w, h * 0.36)
-      ..lineTo(w * 0.9, h * 0.4)
-      ..lineTo(w * 0.84, h * 0.53)
-      ..lineTo(w * 0.8, h * 0.7)
-      ..lineTo(w, h * 0.7)
-      ..close();
-    canvas.drawPath(rightCliff, cliff);
-    final grassCap = Paint()..color = const Color(0xFF4F7A4A);
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(w * 0.08, h * 0.365),
-        width: w * 0.17,
-        height: 10 * unit,
-      ),
-      grassCap,
-    );
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(w * 0.92, h * 0.385),
-        width: w * 0.17,
-        height: 10 * unit,
-      ),
-      grassCap,
-    );
-
-    final palmCount = [1, 3, 5, 7][stage];
-    for (var i = 0; i < palmCount; i++) {
-      final t = palmCount == 1 ? 0.5 : i / (palmCount - 1);
-      final x = w * (0.2 + t * 0.6) + (rnd(i * 17) - 0.5) * 20;
-      final y = h * (0.76 + rnd(i * 9 + 4) * 0.12);
-      paintPalm(
-        canvas,
-        Offset(x, y),
-        unit * (0.9 + rnd(i * 5) * 0.5),
-        sway: math.sin(phase * math.pi * 2 + i) * 1.8,
-        lush: stage >= 2,
-      );
-    }
-
-    final rockCount = stage == 0 ? 6 : 4;
-    paintRocks(
-      canvas,
-      size,
-      count: rockCount,
-      baseY: h * 0.73,
-      color: const Color(0xFF7C766B),
-      maxScale: unit,
-      seed: 83,
-    );
-
-    if (stage >= 2) {
-      paintPond(
-        canvas,
-        center: Offset(w * 0.68, h * 0.85),
-        rx: w * 0.14,
-        ry: h * 0.03,
-        colors: const [Color(0xFF8FE3D6), Color(0xFF49B3AE), Color(0xFF2A8A8C)],
-      );
-    }
-
-    final grassCount = [3, 8, 13, 18][stage];
-    paintGrass(
-      canvas,
-      size,
-      count: grassCount,
-      baseY: h * 0.74,
-      color: const Color(0xFF6C9A57),
-      seed: 91,
-    );
-
-    final flowerCount = [0, 3, 9, 16][stage] + data.flowerDensity;
-    paintFlowers(
-      canvas,
-      size,
-      count: flowerCount.clamp(0, 38),
-      baseY: h * 0.74,
-      colors: const [
-        Color(0xFFF2B6C6),
-        Color(0xFFFFD9A0),
-        Color(0xFFB7E3D0),
-        Color(0xFFE8BAFF),
-      ],
-      seed: 97,
-    );
-
-    if (complete) {
-      final sparkle = Paint()..color = Colors.white.withValues(alpha: 0.6);
-      for (var i = 0; i < 12; i++) {
-        final x = w * (0.04 + rnd(i * 41 + 3) * 0.92);
-        final y = horizon + rnd(i * 57 + 9) * (shoreTop - horizon);
-        final twinkle = 0.2 + (math.sin(phase * math.pi * 2 + i) + 1) * 0.2;
-        canvas.drawCircle(
-          Offset(x, y),
-          1.2,
-          sparkle..color = Colors.white.withValues(alpha: twinkle),
-        );
-      }
-      final bird = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.1
-        ..color = const Color(0xFF213A44).withValues(alpha: 0.6);
-      for (var i = 0; i < 3; i++) {
-        final cx = w * (0.3 + i * 0.1);
-        final cy = h * (0.16 + i * 0.03);
-        canvas.drawArc(
-          Rect.fromCenter(center: Offset(cx - 4, cy), width: 9, height: 5),
-          math.pi,
-          math.pi * 0.9,
-          false,
-          bird,
-        );
-        canvas.drawArc(
-          Rect.fromCenter(center: Offset(cx + 5, cy), width: 9, height: 5),
-          math.pi,
-          math.pi * 0.9,
-          false,
-          bird,
-        );
-      }
     }
   }
 }

@@ -59,6 +59,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
     }
   }
 
+  /// Rebuild the grid in place (no loading spinner) — used by the inline
+  /// moon-sighting adjustment so tapping -2..+2 doesn't blank the calendar.
+  void _regenerateDays() {
+    try {
+      final days = _generateHijriMonth(_currentHijriYear, _currentHijriMonth);
+      if (!mounted) return;
+      setState(() => _days = days);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.toString());
+    }
+  }
+
   void _shift(int delta) {
     var m = _currentHijriMonth + delta;
     var y = _currentHijriYear;
@@ -92,7 +105,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
               children: [
                 Text(
                   state.t('Hijri date adjustment', 'ہجری تاریخ ایڈجسٹمنٹ'),
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -108,7 +124,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  state.isUrdu ? state.todayHijriDate.fullAr : state.todayHijriDate.full,
+                  state.isUrdu
+                      ? state.todayHijriDate.fullAr
+                      : state.todayHijriDate.full,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
@@ -147,8 +165,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                 color: isSelected
                                     ? accent
                                     : (isDark
-                                        ? AppColors.darkSurfaceAlt
-                                        : AppColors.lightBorder),
+                                          ? AppColors.darkSurfaceAlt
+                                          : AppColors.lightBorder),
                                 width: isSelected ? 1.4 : 1,
                               ),
                             ),
@@ -156,11 +174,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               label,
                               style: TextStyle(
                                 fontSize: 13,
-                                fontWeight:
-                                    isSelected ? FontWeight.w800 : FontWeight.w600,
+                                fontWeight: isSelected
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
                                 color: isSelected
                                     ? accent
-                                    : Theme.of(ctx).colorScheme.onSurfaceVariant,
+                                    : Theme.of(
+                                        ctx,
+                                      ).colorScheme.onSurfaceVariant,
                               ),
                             ),
                           ),
@@ -186,29 +207,41 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
     for (int day = 1; day <= daysInMonth; day++) {
       final gregorian = calendar.hijriToGregorian(hijriYear, hijriMonth, day);
-      final shifted =
-          gregorian.subtract(Duration(days: HijriDateService.adjustDays));
+      final shifted = gregorian.subtract(
+        Duration(days: HijriDateService.adjustDays),
+      );
       final gregorianStr =
           '${shifted.year}-${shifted.month.toString().padLeft(2, '0')}-${shifted.day.toString().padLeft(2, '0')}';
 
       HijriCalendar.language = 'en';
 
-      days.add(HijriDay(
-        gregorian: _formatGregDate(gregorianStr),
-        day: day.toString(),
-        month: englishMonths[hijriMonth - 1],
-        monthNumber: hijriMonth.toString(),
-        year: hijriYear.toString(),
-      ));
+      days.add(
+        HijriDay(
+          gregorian: _formatGregDate(gregorianStr),
+          day: day.toString(),
+          month: englishMonths[hijriMonth - 1],
+          monthNumber: hijriMonth.toString(),
+          year: hijriYear.toString(),
+        ),
+      );
     }
 
     return days;
   }
 
   static const englishMonths = [
-    'Muharram', 'Safar', 'Rabi al-Awwal', 'Rabi al-Thani',
-    'Jumada al-Awwal', 'Jumada al-Thani', 'Rajab', 'Sha\'ban',
-    'Ramadan', 'Shawwal', 'Dhu al-Qi\'dah', 'Dhu al-Hijjah',
+    'Muharram',
+    'Safar',
+    'Rabi al-Awwal',
+    'Rabi al-Thani',
+    'Jumada al-Awwal',
+    'Jumada al-Thani',
+    'Rajab',
+    'Sha\'ban',
+    'Ramadan',
+    'Shawwal',
+    'Dhu al-Qi\'dah',
+    'Dhu al-Hijjah',
   ];
 
   String _formatGregDate(String yyyyMMdd) {
@@ -258,33 +291,38 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   children: const [Center(child: CircularProgressIndicator())],
                 )
               : _error != null
-                  ? ListView(
-                      children: [
-                        Center(
-                          child: Text(
-                            _error!,
-                            style: TextStyle(color: AppColors.danger),
-                          ),
-                        ),
-                      ],
-                    )
-                  : _days.isEmpty
-                      ? ListView(
-                          children: [
-                            Center(
-                              child: Text(
-                                state.t('No calendar data', 'کیلنڈر ڈیٹا نہیں'),
-                                style: TextStyle(color: AppColors.textSub(isDark)),
-                              ),
-                            ),
-                          ],
-                        )
-                      : _CalendarGrid(
-                          days: _days,
-                          hijriMonth: _currentHijriMonth,
-                          hijriYear: _currentHijriYear,
-                          onShift: _shift,
-                        ),
+              ? ListView(
+                  children: [
+                    Center(
+                      child: Text(
+                        _error!,
+                        style: TextStyle(color: AppColors.danger),
+                      ),
+                    ),
+                  ],
+                )
+              : _days.isEmpty
+              ? ListView(
+                  children: [
+                    Center(
+                      child: Text(
+                        state.t('No calendar data', 'کیلنڈر ڈیٹا نہیں'),
+                        style: TextStyle(color: AppColors.textSub(isDark)),
+                      ),
+                    ),
+                  ],
+                )
+              : _CalendarGrid(
+                  days: _days,
+                  hijriMonth: _currentHijriMonth,
+                  hijriYear: _currentHijriYear,
+                  onShift: _shift,
+                  adjust: state.hijriAdjust,
+                  onAdjust: (v) async {
+                    await state.setHijriAdjust(v);
+                    _regenerateDays();
+                  },
+                ),
         ),
       ),
     );
@@ -296,12 +334,16 @@ class _CalendarGrid extends StatelessWidget {
   final int hijriMonth;
   final int hijriYear;
   final ValueChanged<int> onShift;
+  final int adjust;
+  final ValueChanged<int> onAdjust;
 
   const _CalendarGrid({
     required this.days,
     required this.hijriMonth,
     required this.hijriYear,
     required this.onShift,
+    required this.adjust,
+    required this.onAdjust,
   });
 
   @override
@@ -311,14 +353,17 @@ class _CalendarGrid extends StatelessWidget {
     final accent = AppColors.accent(isDark);
     final textMain = AppColors.textMain(isDark);
     final textSub = AppColors.textSub(isDark);
+    // Taller day cells as the font grows so the Hijri + Gregorian number pair
+    // never overflows the square cells at large text scale.
+    final textScale = MediaQuery.of(context).textScaler.scale(1.0);
 
     final first = days.first;
     final monthName = first.month;
     final year = first.year;
 
     final todayHijri = HijriDateService.getHijriDate(DateTime.now());
-    final showToday = todayHijri.month == hijriMonth &&
-        todayHijri.year == hijriYear;
+    final showToday =
+        todayHijri.month == hijriMonth && todayHijri.year == hijriYear;
     final todayDay = todayHijri.day;
 
     final firstGreg = DateTime.tryParse(_isoDate(first.gregorian));
@@ -377,31 +422,33 @@ class _CalendarGrid extends StatelessWidget {
             children: [
               Row(
                 children: weekdays
-                    .map((w) => Expanded(
-                          child: Center(
-                            child: Text(
-                              w,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: accent,
-                              ),
+                    .map(
+                      (w) => Expanded(
+                        child: Center(
+                          child: Text(
+                            w,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: accent,
                             ),
                           ),
-                        ))
+                        ),
+                      ),
+                    )
                     .toList(),
               ),
               const SizedBox(height: 8),
               GridView.count(
                 crossAxisCount: 7,
+                childAspectRatio: 0.85 / textScale,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 children: [
                   for (int i = 0; i < startWeekday; i++)
                     const SizedBox(height: 44),
                   ...days.map((d) {
-                    final isToday =
-                        showToday && d.day == todayDay.toString();
+                    final isToday = showToday && d.day == todayDay.toString();
                     final greg = DateTime.tryParse(_isoDate(d.gregorian));
                     return InkWell(
                       onTap: () => _showDay(context, d, greg),
@@ -424,32 +471,111 @@ class _CalendarGrid extends StatelessWidget {
                                 ]
                               : null,
                         ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              d.day,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: isToday ? Colors.white : textMain,
-                                fontSize: 14,
-                              ),
-                            ),
-                            if (greg != null)
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
                               Text(
-                                '${greg.day}',
+                                d.day,
                                 style: TextStyle(
-                                  fontSize: 9,
-                                  color: isToday
-                                      ? Colors.white70
-                                      : textSub,
+                                  fontWeight: FontWeight.w700,
+                                  color: isToday ? Colors.white : textMain,
+                                  fontSize: 14,
                                 ),
                               ),
-                          ],
+                              if (greg != null)
+                                Text(
+                                  '${greg.day}',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    color: isToday ? Colors.white70 : textSub,
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     );
                   }),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        GlassPanel(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.edit_calendar_rounded, color: accent, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      state.t('Hijri date adjustment', 'ہجری تاریخ ایڈجسٹمنٹ'),
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                        color: textMain,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                state.t(
+                  'Match your local moon sighting (mosque calendar).',
+                  'اپنے مقامی چاند (مسجد کے کیلنڈر) کے مطابق کریں۔',
+                ),
+                style: TextStyle(fontSize: 12.5, height: 1.45, color: textSub),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  for (final v in [-2, -1, 0, 1, 2])
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: InkWell(
+                          onTap: () => onAdjust(v),
+                          borderRadius: BorderRadius.circular(12),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: adjust == v
+                                  ? accent.withValues(alpha: 0.1)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: adjust == v
+                                    ? accent
+                                    : (isDark
+                                          ? AppColors.darkSurfaceAlt
+                                          : AppColors.lightBorder),
+                                width: adjust == v ? 1.4 : 1,
+                              ),
+                            ),
+                            child: Text(
+                              v > 0 ? '+$v' : '$v',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: adjust == v
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: adjust == v ? accent : textSub,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ],
@@ -486,7 +612,11 @@ class _CalendarGrid extends StatelessWidget {
     return '${parts[2]}-${parts[1]}-${parts[0]}';
   }
 
-  Future<void> _showDay(BuildContext context, HijriDay d, DateTime? greg) async {
+  Future<void> _showDay(
+    BuildContext context,
+    HijriDay d,
+    DateTime? greg,
+  ) async {
     final state = context.read<AppState>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = AppColors.accent(isDark);
@@ -498,8 +628,12 @@ class _CalendarGrid extends StatelessWidget {
         future: greg == null
             ? null
             : ApiClient.instance.getPrayerTimesForDate(
-                state.prayerCityParam, state.prayerCountryParam, greg,
-                method: state.prayerMethod, school: state.asrSchool),
+                state.prayerCityParam,
+                state.prayerCountryParam,
+                greg,
+                method: state.prayerMethod,
+                school: state.asrSchool,
+              ),
         builder: (ctx, snap) {
           final times = snap.data;
           final names = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
@@ -527,24 +661,27 @@ class _CalendarGrid extends StatelessWidget {
                     ),
                   const SizedBox(height: 14),
                   if (snap.connectionState == ConnectionState.waiting)
-                    Center(
-                      child: CircularProgressIndicator(color: accent),
-                    )
+                    Center(child: CircularProgressIndicator(color: accent))
                   else if (times == null)
                     Text(
-                      state.t('Prayer times unavailable for this date.',
-                          'اس تاریخ کے لیے نماز کا وقت دستیاب نہیں۔'),
+                      state.t(
+                        'Prayer times unavailable for this date.',
+                        'اس تاریخ کے لیے نماز کا وقت دستیاب نہیں۔',
+                      ),
                       style: TextStyle(color: AppColors.textSub(isDark)),
                     )
                   else
                     ...names.map((n) {
-                      final p =
-                          times.prayers.where((x) => x.name == n).firstOrNull;
-                      final isFridayDhuhr = n == 'Dhuhr' &&
+                      final p = times.prayers
+                          .where((x) => x.name == n)
+                          .firstOrNull;
+                      final isFridayDhuhr =
+                          n == 'Dhuhr' &&
                           greg != null &&
                           greg.weekday == DateTime.friday;
-                      final displayName =
-                          isFridayDhuhr ? state.t('Friday', 'جمعہ') : state.t(n, n);
+                      final displayName = isFridayDhuhr
+                          ? state.t('Friday', 'جمعہ')
+                          : state.t(n, n);
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 6),
                         child: Row(
@@ -553,7 +690,8 @@ class _CalendarGrid extends StatelessWidget {
                               child: Text(
                                 displayName,
                                 style: TextStyle(
-                                    color: AppColors.textMain(isDark)),
+                                  color: AppColors.textMain(isDark),
+                                ),
                               ),
                             ),
                             Text(

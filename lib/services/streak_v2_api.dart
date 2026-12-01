@@ -36,10 +36,12 @@ class StreakV2Api {
       'fajrMinutes': ?fajrMinutes,
     });
     final data = json['data'] as Map<String, dynamic>;
+    final soloRaw = data['solo'];
+    // A groups-only / partial payload must not be parsed as a fresh solo
+    // streak — that used to zero the visible streak with started=true.
+    final hasSolo = soloRaw is Map<String, dynamic> && soloRaw.isNotEmpty;
     return CompletePrayerResult(
-      solo: SoloStreakData.fromJson(
-        data['solo'] as Map<String, dynamic>? ?? {},
-      ),
+      solo: hasSolo ? SoloStreakData.fromJson(soloRaw) : null,
       groups: (data['groups'] as List? ?? [])
           .map((e) => GroupTouch.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -50,6 +52,27 @@ class StreakV2Api {
     final q = (year != null && month != null) ? '?year=$year&month=$month' : '';
     final json = await ApiClient.instance.get('$_base/solo/history$q');
     return HistoryData.fromJson(json['data'] as Map<String, dynamic>);
+  }
+
+  // ── Grace Mode (private) ──
+
+  Future<GraceState> getGrace() async {
+    final json = await ApiClient.instance.get('$_base/grace');
+    return GraceState.fromJson(json['data'] as Map<String, dynamic>);
+  }
+
+  /// Activate Grace Mode. Idempotent on the backend (re-activation is a
+  /// no-op). Returns the authoritative state.
+  Future<GraceState> setGraceOn() async {
+    final json = await ApiClient.instance.post('$_base/grace/on', {});
+    return GraceState.fromJson(json['data'] as Map<String, dynamic>);
+  }
+
+  /// Deactivate Grace Mode. Protected days are retained privately; normal
+  /// streak tracking resumes from the next applicable prayer/day.
+  Future<GraceState> setGraceOff() async {
+    final json = await ApiClient.instance.post('$_base/grace/off', {});
+    return GraceState.fromJson(json['data'] as Map<String, dynamic>);
   }
 
   // ── Groups ──
@@ -236,6 +259,14 @@ class StreakV2Api {
 
   /// Send a friendly reminder push to a group member. Backend allows 10
   /// nudges per member per day (per group) and returns how many are left.
+  ///
+  /// Contract verified against `streakV2Controller.nudgeMember`:
+  ///   • route: `POST /group/v2/nudge` is a spec-exact alias of
+  ///     `POST /streak/v2/groups/nudge` (both mounted in server.js) — either
+  ///     is valid, this keeps the documented Group Prayer Circle path;
+  ///   • field: the controller reads `req.body.prayerName` (NOT `prayer`,
+  ///     which every other endpoint uses) — renaming it silently drops the
+  ///     prayer context from the nudge push.
   Future<int> nudgeMember(
     String groupId,
     String targetUserId, {
@@ -278,7 +309,9 @@ class GroupTouch {
 }
 
 class CompletePrayerResult {
-  final SoloStreakData solo;
+  /// Null when the response carried no `solo` block (partial payload) —
+  /// callers must then keep their current solo state and re-sync.
+  final SoloStreakData? solo;
   final List<GroupTouch> groups;
   const CompletePrayerResult({required this.solo, required this.groups});
 }

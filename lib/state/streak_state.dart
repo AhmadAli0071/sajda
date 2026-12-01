@@ -7,6 +7,7 @@ import '../services/api_client.dart';
 import '../services/auth_service.dart';
 import '../services/push_service.dart';
 import '../services/sajda_stats_service.dart';
+import '../services/streak_clock.dart';
 import '../services/streak_v2_api.dart';
 import '../services/widget_service.dart';
 
@@ -26,6 +27,12 @@ class StreakState extends ChangeNotifier {
   SoloStreakData? get solo => _solo;
   StreakLoadPhase get soloPhase => _soloPhase;
   String? get soloError => _soloError;
+
+  // ── Grace Mode (private; never shared with groups) ──
+  GraceState? _grace;
+  GraceState? get grace => _grace;
+  bool get graceEnabled => _grace?.enabled ?? false;
+  String get gender => _grace?.gender ?? 'undisclosed';
 
   // ── My groups ──
   List<GroupSummary> _groups = [];
@@ -74,13 +81,13 @@ class StreakState extends ChangeNotifier {
   Timer? _dayWatch;
   bool _rolling = false;
 
-  /// Local (device) calendar day key, YYYY-MM-DD.
-  static String get _todayLocalKey {
-    final n = DateTime.now();
-    final m = n.month.toString().padLeft(2, '0');
-    final d = n.day.toString().padLeft(2, '0');
-    return '${n.year.toString().padLeft(4, '0')}-$m-$d';
-  }
+  /// Streak-system calendar day key, YYYY-MM-DD.
+  ///
+  /// Computed in the SELECTED LOCATION timezone (same rule as the backend's
+  /// `getTodayDateString`), NOT the device zone — otherwise the rollover
+  /// fires at the wrong instant for anyone whose device tz differs from
+  /// their prayer location.
+  static String get _todayLocalKey => StreakClock.todayKey;
 
   /// True when the app is still showing data loaded on a previous day.
   bool get isStaleDay =>
@@ -113,8 +120,16 @@ class StreakState extends ChangeNotifier {
     }
     await Future.wait([refreshSolo(silent: true), refreshGroups(silent: true)]);
     _lastLoadedLocalDay = _todayLocalKey;
-    _startDayWatch();
+    // Never poll a session the backend already rejected — the 30s day-watch
+    // would otherwise keep hammering a dead token until sign-out.
+    if (_authFailed) {
+      _dayWatch?.cancel();
+      _dayWatch = null;
+    } else {
+      _startDayWatch();
+    }
     unawaited(refreshNotifications());
+    unawaited(refreshGrace());
     // Real-time group pushes: register the FCM token against this session.
     unawaited(PushService.instance.onSession());
   }
@@ -242,6 +257,48 @@ class StreakState extends ChangeNotifier {
     } catch (_) {}
   }
 
+  // ── Grace Mode (private) ──
+
+  /// Load the current user's private Grace Mode state. Best-effort: a
+  /// failure leaves the last known state intact (supplementary data).
+  Future<void> refreshGrace() async {
+    if (!AuthService.instance.isAuthenticated) return;
+    try {
+      _grace = await _withAuthRecovery(_api.getGrace);
+    } catch (_) {
+      // Keep last known state.
+    }
+    notifyListeners();
+  }
+
+  /// Activate Grace Mode (protects the solo streak). Returns null on success
+  /// or a user-facing error message. Idempotent on the backend.
+  Future<String?> enableGrace() async {
+    try {
+      _grace = await _withAuthRecovery(_api.setGraceOn);
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      return e.isNetworkError ? 'network' : e.toString();
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  /// Deactivate Grace Mode. Normal streak tracking resumes from the next
+  /// applicable prayer/day. Returns null on success or an error message.
+  Future<String?> disableGrace() async {
+    try {
+      _grace = await _withAuthRecovery(_api.setGraceOff);
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      return e.isNetworkError ? 'network' : e.toString();
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
   /// Approve/decline a pending join request straight from the bell feed.
   /// Returns null on success, or a user-facing error message.
   Future<String?> decideJoinRequest(String requestId, bool approve) async {
@@ -276,7 +333,11 @@ class StreakState extends ChangeNotifier {
     if (_prayersInFlight.contains(prayer)) return null;
     _prayersInFlight.add(prayer);
 
-    // Optimistic solo state for instant feedback.
+    // Optimistic solo state for instant feedback. Keep the last
+    // authoritative snapshot so a failed request can restore it exactly —
+    // refreshSolo() alone can't (on network errors it only flips the phase
+    // and leaves the optimistic tick in place).
+    final SoloStreakData? before = _solo;
     if (_solo != null) {
       _solo = _solo!.copyWith(
         today: _solo!.today.withPrayer(prayer, completed),
@@ -296,10 +357,19 @@ class StreakState extends ChangeNotifier {
           fajrMinutes: fajrMin,
         ),
       );
-      _solo = result.solo;
+      final server = result.solo;
+      if (server == null) {
+        // Partial response (no solo block): keep the optimistic tick but
+        // re-sync from the authoritative endpoint so it can't drift.
+        unawaited(refreshSolo(silent: true));
+        unawaited(refreshGroups(silent: true));
+        unawaited(refreshNotifications());
+        return null;
+      }
+      _solo = server;
       notifyListeners();
       unawaited(WidgetService.saveStreak(_solo));
-      unawaited(SajdaStatsService.instance.syncToday(result.solo.today));
+      unawaited(SajdaStatsService.instance.syncToday(server.today));
       // Groups were touched by the same tick — refresh their summaries
       // quietly so every group card/dashboard reflects the fan-out.
       unawaited(refreshGroups(silent: true));
@@ -307,9 +377,18 @@ class StreakState extends ChangeNotifier {
       return null;
     } on ApiException catch (e) {
       // Roll back optimistic state to the last authoritative snapshot.
-      await refreshSolo(silent: true);
+      // refreshSolo() is only a bonus re-sync — it no-ops on network
+      // errors, so the explicit restore is what guarantees the unsaved
+      // tick never stays visible.
+      _solo = before;
+      notifyListeners();
+      unawaited(WidgetService.saveStreak(_solo));
+      if (!e.isNetworkError) await refreshSolo(silent: true);
       return e.isNetworkError ? 'network' : e.toString();
     } catch (e) {
+      _solo = before;
+      notifyListeners();
+      unawaited(WidgetService.saveStreak(_solo));
       await refreshSolo(silent: true);
       return e.toString();
     } finally {
@@ -428,6 +507,7 @@ class StreakState extends ChangeNotifier {
     _notifications = [];
     _unreadCount = 0;
     _notificationsSeenAt = null;
+    _grace = null;
     _soloPhase = StreakLoadPhase.idle;
     _groupsPhase = StreakLoadPhase.idle;
     _soloError = null;

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/streak_v2.dart';
+import '../services/streak_clock.dart';
 import '../services/streak_v2_api.dart';
 import '../state/app_state.dart';
 import '../services/api_client.dart';
@@ -32,23 +35,84 @@ class MonthHistoryView extends StatefulWidget {
   State<MonthHistoryView> createState() => _MonthHistoryViewState();
 }
 
-class _MonthHistoryViewState extends State<MonthHistoryView> {
+class _MonthHistoryViewState extends State<MonthHistoryView>
+    with WidgetsBindingObserver {
+  /// How far back the grid may page — arbitrary but bounded, so the chevron
+  /// can't walk the user into an infinite run of empty months.
+  static final DateTime _earliestMonth =
+      DateTime(DateTime.now().year - 10, 1);
+
   late int _year;
   late int _month;
   HistoryData? _data;
   bool _loading = true;
   String? _error;
 
+  /// Whether the loaded month is the live calendar month (its data can go
+  /// stale when the month/day rolls over while the screen sits open).
+  bool _onCurrentMonth = true;
+
+  /// Streak day the current payload was fetched for.
+  String _loadedDay = '';
+
+  Timer? _rolloverWatch;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final now = DateTime.now();
     _year = now.year;
     _month = now.month;
+    _loadedDay = StreakClock.todayKey;
     _load();
+    // The screens live in an IndexedStack, so initState runs once per
+    // session — without an explicit watch this grid keeps showing yesterday
+    // (or last month's "today") until the app restarts.
+    _rolloverWatch = Timer.periodic(const Duration(seconds: 60), (_) {
+      _checkRollover();
+    });
   }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _rolloverWatch?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _checkRollover();
+  }
+
+  /// Reloads when the payload can no longer be trusted: the calendar month
+  /// we were showing has ticked over, or "today" moved within it.
+  void _checkRollover() {
+    if (!mounted || _loading || !_onCurrentMonth) return;
+    final now = DateTime.now();
+    if (now.year != _year || now.month != _month) {
+      setState(() {
+        _year = now.year;
+        _month = now.month;
+      });
+      _load();
+      return;
+    }
+    if (StreakClock.todayKey != _loadedDay) _load();
+  }
+
+  bool get _isCurrentMonth {
+    final now = DateTime.now();
+    return _year == now.year && _month == now.month;
+  }
+
+  bool get _atEarliestMonth =>
+      DateTime(_year, _month).isBefore(_earliestMonth) ||
+      DateTime(_year, _month).isAtSameMomentAs(_earliestMonth);
+
   Future<void> _load() async {
+    _onCurrentMonth = _isCurrentMonth;
     setState(() {
       _loading = true;
       _error = null;
@@ -59,6 +123,8 @@ class _MonthHistoryViewState extends State<MonthHistoryView> {
       setState(() {
         _data = data;
         _loading = false;
+        _loadedDay = StreakClock.todayKey;
+        _onCurrentMonth = _isCurrentMonth;
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -75,19 +141,27 @@ class _MonthHistoryViewState extends State<MonthHistoryView> {
     }
   }
 
-  void _shift(int delta) {
-    var m = _month + delta;
-    var y = _year;
-    if (m < 1) {
-      m = 12;
-      y--;
-    } else if (m > 12) {
-      m = 1;
-      y++;
-    }
+  void _jumpToToday() {
+    final now = DateTime.now();
+    if (_year == now.year && _month == now.month) return;
     setState(() {
-      _month = m;
-      _year = y;
+      _year = now.year;
+      _month = now.month;
+    });
+    _load();
+  }
+
+  void _shift(int delta) {
+    final target = DateTime(_year, _month + delta);
+    // Clamp: no future months (they are all empty) and no paging past the
+    // 10-year floor.
+    if (target.isAfter(DateTime(DateTime.now().year, DateTime.now().month))) {
+      return;
+    }
+    if (target.isBefore(_earliestMonth)) return;
+    setState(() {
+      _year = target.year;
+      _month = target.month;
     });
     _load();
   }
@@ -111,22 +185,45 @@ class _MonthHistoryViewState extends State<MonthHistoryView> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               IconButton(
-                onPressed: _loading ? null : () => _shift(-1),
+                onPressed:
+                    _loading || _atEarliestMonth ? null : () => _shift(-1),
                 icon: const Icon(Icons.chevron_left_rounded),
                 color: accent,
+                tooltip: app.t('Previous month', 'پچھلا مہینہ'),
               ),
-              Text(
-                '$monthName $_year',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: textMain,
+              TextButton(
+                onPressed: _loading || _isCurrentMonth ? null : _jumpToToday,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  foregroundColor: textMain,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '$monthName $_year',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: textMain,
+                      ),
+                    ),
+                    if (!_isCurrentMonth) ...[
+                      const SizedBox(width: 6),
+                      Icon(Icons.calendar_today_rounded,
+                          size: 13, color: accent),
+                    ],
+                  ],
                 ),
               ),
               IconButton(
-                onPressed: _loading ? null : () => _shift(1),
+                // Never page into the future — future months are empty.
+                onPressed: _loading || _isCurrentMonth ? null : () => _shift(1),
                 icon: const Icon(Icons.chevron_right_rounded),
                 color: accent,
+                tooltip: app.t('Next month', 'اگلا مہینہ'),
               ),
             ],
           ),
@@ -180,7 +277,19 @@ class _MonthHistoryViewState extends State<MonthHistoryView> {
     final data = _data!;
     final firstWeekday = DateTime(_year, _month, 1).weekday;
     final daysInMonth = DateTime(_year, _month + 1, 0).day;
-    final dayMap = {for (final d in data.calendar) d.day: d};
+    // Keyed by dateKey FIRST (the field the server always sends) with the
+    // day-of-month as a fallback — a missing/zero `day` must not blank out a
+    // cell the server recorded as complete.
+    final keyMap = <String, MonthDay>{};
+    final dayMap = <int, MonthDay>{};
+    for (final d in data.calendar) {
+      if (d.dateKey.isNotEmpty) keyMap[d.dateKey] = d;
+      if (d.day >= 1) dayMap[d.day] = d;
+    }
+
+    String keyOf(int day) =>
+        '$_year-${_month.toString().padLeft(2, '0')}-'
+        '${day.toString().padLeft(2, '0')}';
 
     final labels = [
       app.t('M', 'س'), app.t('T', 'و'), app.t('W', 'ب'),
@@ -215,7 +324,7 @@ class _MonthHistoryViewState extends State<MonthHistoryView> {
                 if (dayNum < 1 || dayNum > daysInMonth) {
                   return const Expanded(child: SizedBox(height: 38));
                 }
-                final MonthDay? md = dayMap[dayNum];
+                final MonthDay? md = keyMap[keyOf(dayNum)] ?? dayMap[dayNum];
                 return Expanded(
                   child: Center(
                     child: _DayCell(
@@ -223,6 +332,7 @@ class _MonthHistoryViewState extends State<MonthHistoryView> {
                       day: dayNum,
                       state: md?.state ?? 'none',
                       completedCount: md?.completedCount ?? 0,
+                      isToday: md?.isToday ?? false,
                     ),
                   ),
                 );
@@ -281,12 +391,14 @@ class _DayCell extends StatelessWidget {
   final int day;
   final String state;
   final int completedCount;
+  final bool isToday;
 
   const _DayCell({
     required this.dark,
     required this.day,
     required this.state,
     required this.completedCount,
+    this.isToday = false,
   });
 
   @override
@@ -300,8 +412,13 @@ class _DayCell extends StatelessWidget {
         fg = Colors.white;
         break;
       case 'today':
-        bg = accent.withValues(alpha: 0.25);
-        fg = dark ? AppColors.darkText : AppColors.emerald;
+        if (completedCount >= 5) {
+          bg = accent;
+          fg = Colors.white;
+        } else {
+          bg = accent.withValues(alpha: 0.25);
+          fg = dark ? AppColors.darkText : AppColors.emerald;
+        }
         break;
       case 'missed':
         bg = dark ? AppColors.darkSurfaceAlt : AppColors.lightDivider;
@@ -325,7 +442,12 @@ class _DayCell extends StatelessWidget {
         decoration: BoxDecoration(
           color: bg,
           shape: BoxShape.circle,
-          border: state == 'today' ? Border.all(color: accent, width: 1.6) : null,
+          border: (isToday || state == 'today')
+              ? Border.all(
+                  color: state == 'complete' ? Colors.white : accent,
+                  width: 1.6,
+                )
+              : null,
         ),
         child: Text(
           '$day',

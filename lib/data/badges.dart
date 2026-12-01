@@ -4,6 +4,11 @@ import '../services/sajda_stats_service.dart';
 
 /// A collectible achievement. Unlock rules read only on-device stats, so
 /// badge status works offline and needs no backend changes.
+///
+/// Every badge is a simple threshold on one stat: [value] reads that stat,
+/// [target] is the amount needed. Keeping both lets [progress] (and therefore
+/// the "Next: …" hero) rank locked badges by how close they actually are
+/// instead of by list order.
 class SajdaBadge {
   final String id;
   final String titleEn;
@@ -12,7 +17,12 @@ class SajdaBadge {
   final String descriptionUr;
   final IconData icon;
   final Color color;
-  final bool Function(SajdaStatsSnapshot stats) isUnlocked;
+
+  /// The stat this badge counts (e.g. total prayers logged).
+  final double Function(SajdaStatsSnapshot stats) value;
+
+  /// Amount of [value] required to unlock.
+  final double target;
 
   const SajdaBadge({
     required this.id,
@@ -22,8 +32,20 @@ class SajdaBadge {
     required this.descriptionUr,
     required this.icon,
     required this.color,
-    required this.isUnlocked,
+    required this.value,
+    required this.target,
   });
+
+  bool isUnlocked(SajdaStatsSnapshot stats) => value(stats) >= target;
+
+  /// 0..1 — how far along the user is toward unlocking this badge.
+  double progress(SajdaStatsSnapshot stats) {
+    if (target <= 0) return isUnlocked(stats) ? 1 : 0;
+    final p = value(stats) / target;
+    if (p <= 0) return 0;
+    if (p >= 1) return 1;
+    return p;
+  }
 }
 
 const _gold = Color(0xFFD4A937);
@@ -44,7 +66,8 @@ const List<SajdaBadge> sajdaBadges = [
     descriptionUr: 'اپنی پہلی نماز مکمل کریں۔',
     icon: Icons.directions_walk_rounded,
     color: _green,
-    isUnlocked: _firstPrayer,
+    value: _totalPrayers,
+    target: 1,
   ),
   SajdaBadge(
     id: 'first_complete_day',
@@ -54,7 +77,8 @@ const List<SajdaBadge> sajdaBadges = [
     descriptionUr: 'ایک دن میں پانچوں نمازیں مکمل کریں۔',
     icon: Icons.check_circle_rounded,
     color: _green,
-    isUnlocked: _firstCompleteDay,
+    value: _completeDays,
+    target: 1,
   ),
   SajdaBadge(
     id: 'streak_3',
@@ -64,7 +88,8 @@ const List<SajdaBadge> sajdaBadges = [
     descriptionUr: 'تین دن کا سلسلہ بنائیں۔',
     icon: Icons.local_fire_department_rounded,
     color: _amber,
-    isUnlocked: _streak3,
+    value: _bestStreak,
+    target: 3,
   ),
   SajdaBadge(
     id: 'streak_7',
@@ -74,7 +99,8 @@ const List<SajdaBadge> sajdaBadges = [
     descriptionUr: 'سات دن کا سلسلہ بنائیں۔',
     icon: Icons.auto_awesome_rounded,
     color: _gold,
-    isUnlocked: _streak7,
+    value: _bestStreak,
+    target: 7,
   ),
   SajdaBadge(
     id: 'streak_30',
@@ -84,7 +110,8 @@ const List<SajdaBadge> sajdaBadges = [
     descriptionUr: 'تیس دن کا سلسلہ بنائیں۔',
     icon: Icons.workspace_premium_rounded,
     color: _gold,
-    isUnlocked: _streak30,
+    value: _bestStreak,
+    target: 30,
   ),
   SajdaBadge(
     id: 'streak_100',
@@ -94,7 +121,8 @@ const List<SajdaBadge> sajdaBadges = [
     descriptionUr: 'سو دن کا سلسلہ بنائیں۔',
     icon: Icons.military_tech_rounded,
     color: _violet,
-    isUnlocked: _streak100,
+    value: _bestStreak,
+    target: 100,
   ),
   SajdaBadge(
     id: 'streak_365',
@@ -104,7 +132,8 @@ const List<SajdaBadge> sajdaBadges = [
     descriptionUr: 'ایک سال کا سلسلہ بنائیں۔',
     icon: Icons.emoji_events_rounded,
     color: _gold,
-    isUnlocked: _streak365,
+    value: _bestStreak,
+    target: 365,
   ),
   SajdaBadge(
     id: 'prayers_50',
@@ -114,7 +143,8 @@ const List<SajdaBadge> sajdaBadges = [
     descriptionUr: 'پچاس نمازیں مکمل کریں۔',
     icon: Icons.filter_5_rounded,
     color: _green,
-    isUnlocked: _prayers50,
+    value: _totalPrayers,
+    target: 50,
   ),
   SajdaBadge(
     id: 'prayers_500',
@@ -124,7 +154,8 @@ const List<SajdaBadge> sajdaBadges = [
     descriptionUr: 'پانچ سو نمازیں مکمل کریں۔',
     icon: Icons.bolt_rounded,
     color: _blue,
-    isUnlocked: _prayers500,
+    value: _totalPrayers,
+    target: 500,
   ),
   SajdaBadge(
     id: 'prayers_1000',
@@ -134,7 +165,8 @@ const List<SajdaBadge> sajdaBadges = [
     descriptionUr: 'ہزار نمازیں مکمل کریں۔',
     icon: Icons.whatshot_rounded,
     color: _rose,
-    isUnlocked: _prayers1000,
+    value: _totalPrayers,
+    target: 1000,
   ),
   SajdaBadge(
     id: 'early_bird',
@@ -144,7 +176,8 @@ const List<SajdaBadge> sajdaBadges = [
     descriptionUr: 'اکیس بار فجر ادا کریں۔',
     icon: Icons.wb_twilight_rounded,
     color: _amber,
-    isUnlocked: _earlyBird,
+    value: _fajrCount,
+    target: 21,
   ),
   SajdaBadge(
     id: 'night_guard',
@@ -154,7 +187,8 @@ const List<SajdaBadge> sajdaBadges = [
     descriptionUr: 'تیس بار عشاء ادا کریں۔',
     icon: Icons.nightlight_round,
     color: _violet,
-    isUnlocked: _nightGuard,
+    value: _ishaCount,
+    target: 30,
   ),
   SajdaBadge(
     id: 'active_30',
@@ -164,7 +198,8 @@ const List<SajdaBadge> sajdaBadges = [
     descriptionUr: 'تیس مختلف دنوں میں نمازیں مکمل کریں۔',
     icon: Icons.calendar_month_rounded,
     color: _teal,
-    isUnlocked: _active30,
+    value: _activeDays,
+    target: 30,
   ),
   SajdaBadge(
     id: 'active_100',
@@ -174,7 +209,8 @@ const List<SajdaBadge> sajdaBadges = [
     descriptionUr: 'سو مختلف دنوں میں نمازیں مکمل کریں۔',
     icon: Icons.event_available_rounded,
     color: _blue,
-    isUnlocked: _active100,
+    value: _activeDays,
+    target: 100,
   ),
   SajdaBadge(
     id: 'tasbeeh_100',
@@ -184,7 +220,8 @@ const List<SajdaBadge> sajdaBadges = [
     descriptionUr: 'سو تسبیح کے دور مکمل کریں۔',
     icon: Icons.circle_rounded,
     color: _teal,
-    isUnlocked: _tasbeeh100,
+    value: _tasbeehSets,
+    target: 100,
   ),
   SajdaBadge(
     id: 'tasbeeh_1000',
@@ -194,7 +231,8 @@ const List<SajdaBadge> sajdaBadges = [
     descriptionUr: 'ہزار تسبیح کے دور مکمل کریں۔',
     icon: Icons.water_rounded,
     color: _blue,
-    isUnlocked: _tasbeeh1000,
+    value: _tasbeehSets,
+    target: 1000,
   ),
   SajdaBadge(
     id: 'quiz_50',
@@ -204,7 +242,8 @@ const List<SajdaBadge> sajdaBadges = [
     descriptionUr: 'پچاس کوئز سوالات کے درست جواب دیں۔',
     icon: Icons.psychology_rounded,
     color: _violet,
-    isUnlocked: _quiz50,
+    value: _quizCorrect,
+    target: 50,
   ),
   SajdaBadge(
     id: 'quiz_250',
@@ -214,36 +253,39 @@ const List<SajdaBadge> sajdaBadges = [
     descriptionUr: 'ڈھائی سو کوئز سوالات کے درست جواب دیں۔',
     icon: Icons.school_rounded,
     color: _gold,
-    isUnlocked: _quiz250,
+    value: _quizCorrect,
+    target: 250,
   ),
 ];
 
-bool _firstPrayer(SajdaStatsSnapshot s) => s.totalPrayers >= 1;
-bool _firstCompleteDay(SajdaStatsSnapshot s) => s.completeDays >= 1;
-bool _streak3(SajdaStatsSnapshot s) => s.bestStreak >= 3;
-bool _streak7(SajdaStatsSnapshot s) => s.bestStreak >= 7;
-bool _streak30(SajdaStatsSnapshot s) => s.bestStreak >= 30;
-bool _streak100(SajdaStatsSnapshot s) => s.bestStreak >= 100;
-bool _streak365(SajdaStatsSnapshot s) => s.bestStreak >= 365;
-bool _prayers50(SajdaStatsSnapshot s) => s.totalPrayers >= 50;
-bool _prayers500(SajdaStatsSnapshot s) => s.totalPrayers >= 500;
-bool _prayers1000(SajdaStatsSnapshot s) => s.totalPrayers >= 1000;
-bool _earlyBird(SajdaStatsSnapshot s) => s.fajrCount >= 21;
-bool _nightGuard(SajdaStatsSnapshot s) => s.ishaCount >= 30;
-bool _active30(SajdaStatsSnapshot s) => s.activeDays >= 30;
-bool _active100(SajdaStatsSnapshot s) => s.activeDays >= 100;
-bool _tasbeeh100(SajdaStatsSnapshot s) => s.tasbeehSets >= 100;
-bool _tasbeeh1000(SajdaStatsSnapshot s) => s.tasbeehSets >= 1000;
-bool _quiz50(SajdaStatsSnapshot s) => s.quizCorrect >= 50;
-bool _quiz250(SajdaStatsSnapshot s) => s.quizCorrect >= 250;
+double _totalPrayers(SajdaStatsSnapshot s) => s.totalPrayers.toDouble();
+double _completeDays(SajdaStatsSnapshot s) => s.completeDays.toDouble();
+double _bestStreak(SajdaStatsSnapshot s) => s.bestStreak.toDouble();
+double _fajrCount(SajdaStatsSnapshot s) => s.fajrCount.toDouble();
+double _ishaCount(SajdaStatsSnapshot s) => s.ishaCount.toDouble();
+double _activeDays(SajdaStatsSnapshot s) => s.activeDays.toDouble();
+double _tasbeehSets(SajdaStatsSnapshot s) => s.tasbeehSets.toDouble();
+double _quizCorrect(SajdaStatsSnapshot s) => s.quizCorrect.toDouble();
 
 int unlockedBadgeCount(SajdaStatsSnapshot stats) =>
     sajdaBadges.where((b) => b.isUnlocked(stats)).length;
 
 /// Badge closest to unlocking — used by the achievements header.
+///
+/// Ranks every LOCKED badge by [SajdaBadge.progress] (fraction of its
+/// threshold reached) and returns the highest, so the hero shows the badge
+/// the user is actually about to earn rather than whichever happens to sit
+/// first in category order.
 SajdaBadge? nextLockedBadge(SajdaStatsSnapshot stats) {
+  SajdaBadge? best;
+  var bestProgress = -1.0;
   for (final badge in sajdaBadges) {
-    if (!badge.isUnlocked(stats)) return badge;
+    if (badge.isUnlocked(stats)) continue;
+    final p = badge.progress(stats);
+    if (p > bestProgress) {
+      bestProgress = p;
+      best = badge;
+    }
   }
-  return null;
+  return best;
 }

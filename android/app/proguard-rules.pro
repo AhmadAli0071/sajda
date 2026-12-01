@@ -18,3 +18,9 @@
 -keep class androidx.core.view.WindowCompat {
     public static void enableEdgeToEdge(android.view.Window);
 }
+
+# ── Ads: AdMob + Meta Audience Network (minify/R8 is enabled for release) ──
+-keep class com.google.android.gms.ads.** { *; }
+-dontwarn com.google.android.gms.ads.**
+-keep class com.facebook.ads.** { *; }
+-dontwarn com.facebook.ads.**

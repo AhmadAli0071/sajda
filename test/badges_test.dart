@@ -46,16 +46,55 @@ void main() {
       );
     });
 
-    test('unlocked count and next badge follow list order', () {
-      expect(unlockedBadgeCount(const SajdaStatsSnapshot()), 0);
+    test('every badge declares a positive target and a matching metric', () {
+      for (final b in sajdaBadges) {
+        expect(b.target, greaterThan(0), reason: '${b.id} needs a target');
+        expect(
+          b.isUnlocked(SajdaStatsSnapshot()),
+          isFalse,
+          reason: '${b.id} must start locked',
+        );
+      }
+      // Each threshold must unlock exactly at the documented amount.
       expect(
-        nextLockedBadge(const SajdaStatsSnapshot())?.id,
-        'first_prayer',
+        badge('prayers_50').isUnlocked(
+          const SajdaStatsSnapshot(totalPrayers: 49),
+        ),
+        isFalse,
       );
+      expect(
+        badge('prayers_50').isUnlocked(
+          const SajdaStatsSnapshot(totalPrayers: 50),
+        ),
+        isTrue,
+      );
+    });
+
+    test('progress is clamped to 0..1', () {
+      const empty = SajdaStatsSnapshot();
+      const full = SajdaStatsSnapshot(
+        totalPrayers: 5000,
+        completeDays: 500,
+        bestStreak: 500,
+        activeDays: 500,
+        tasbeehSets: 5000,
+        quizCorrect: 500,
+        fajrCount: 500,
+        ishaCount: 500,
+      );
+      for (final b in sajdaBadges) {
+        expect(b.progress(empty), 0, reason: b.id);
+        expect(b.progress(full), 1, reason: b.id);
+        final mid = b.progress(const SajdaStatsSnapshot(totalPrayers: 1));
+        expect(mid, inInclusiveRange(0, 1), reason: b.id);
+      }
+    });
+
+    test('unlocked count follows the list', () {
+      expect(unlockedBadgeCount(const SajdaStatsSnapshot()), 0);
 
       const one = SajdaStatsSnapshot(totalPrayers: 1);
       expect(unlockedBadgeCount(one), 1);
-      expect(nextLockedBadge(one)?.id, 'first_complete_day');
 
       final all = SajdaStatsSnapshot(
         currentStreak: 400,
@@ -71,6 +110,32 @@ void main() {
       );
       expect(unlockedBadgeCount(all), sajdaBadges.length);
       expect(nextLockedBadge(all), isNull);
+    });
+
+    test('next badge is the CLOSEST to unlocking, not the first locked one',
+        () {
+      // With nothing logged every badge sits at 0% — fall back to list order.
+      expect(
+        nextLockedBadge(const SajdaStatsSnapshot())?.id,
+        'first_prayer',
+      );
+
+      // Regression: the hero used to show `first_prayer` (first in list)
+      // while the user was one prayer away from `prayers_50`.
+      const almost = SajdaStatsSnapshot(totalPrayers: 49);
+      expect(
+        nextLockedBadge(almost)?.id,
+        'prayers_50',
+        reason: '49/50 prayers is 98% done — nothing else is closer',
+      );
+
+      // Streak progress should win once it is the nearest thing to earning.
+      const nearStreak = SajdaStatsSnapshot(totalPrayers: 60, bestStreak: 29);
+      expect(nextLockedBadge(nearStreak)?.id, 'streak_30');
+      expect(
+        badge('streak_30').progress(nearStreak),
+        closeTo(29 / 30, 0.001),
+      );
     });
   });
 }

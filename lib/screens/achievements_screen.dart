@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../data/badges.dart';
-import '../models/streak_v2.dart';
 import '../services/auth_service.dart';
 import '../services/sajda_stats_service.dart';
+import '../services/streak_clock.dart';
 import '../services/streak_v2_api.dart';
+import '../services/stats_backfill.dart';
 import '../state/app_state.dart';
 import '../state/streak_state.dart';
 import '../theme/app_theme.dart';
 import '../utils/share_image.dart';
+import '../widgets/streak/streak_components.dart';
 import 'wrapped_screen.dart';
 
 /// F4 — badge collection + prayer heatmap.
@@ -31,17 +33,20 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
 
   Future<void> _backfill() async {
     if (!AuthService.instance.isAuthenticated || _backfilling) return;
-    setState(() => _backfilling = true);
     final stats = context.read<SajdaStatsService>();
+    // Streak badges read StreakState.solo — refresh it here so this screen
+    // never evaluates streak_* badges against a null/stale snapshot.
+    final streak = context.read<StreakState>();
+    setState(() => _backfilling = true);
     await stats.load();
-    final now = DateTime.now();
+    if (streak.solo == null) await streak.refreshSolo(silent: true);
+    if (streak.groups.isEmpty) await streak.refreshGroups(silent: true);
     try {
-      for (var i = 0; i < 3; i++) {
-        final month = DateTime(now.year, now.month - i);
-        final HistoryData history = await StreakV2Api.instance
-            .getSoloHistory(year: month.year, month: month.month);
-        await stats.mergeHistory(history);
-      }
+      // Whole account history, not a 3-month window — see backfillStatsHistory.
+      await backfillStatsHistory(
+        fetch: (y, m) => StreakV2Api.instance.getSoloHistory(year: y, month: m),
+        merge: stats.mergeHistory,
+      );
     } catch (_) {
       // Offline — local stats still render.
     } finally {
@@ -51,7 +56,9 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
+    // Language-only subscription: unrelated AppState ticks (quran position,
+    // auth, streak refreshes) must not rebuild the whole badge grid.
+    final app = context.watchLanguage;
     final stats = context.watch<SajdaStatsService>();
     final streak = context.watch<StreakState>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -61,6 +68,8 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     );
     final unlocked = unlockedBadgeCount(snapshot);
     final next = nextLockedBadge(snapshot);
+    // How many groups the user is currently keeping a streak in.
+    final groups = streak.activeGroups.length;
 
     return Scaffold(
       backgroundColor:
@@ -88,10 +97,19 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
               stats: snapshot,
               unlocked: unlocked,
               total: sajdaBadges.length,
+              groups: groups,
               next: next,
+            ),
+            _Note(
+              en:
+                  "Day streak = how many days in a row you finished your prayers. Prayers = total prayers you have completed. Best streak = your longest streak ever. Groups = how many groups you are keeping a streak in.",
             ),
             const SizedBox(height: 16),
             _StatsGrid(app: app, stats: snapshot, isDark: isDark),
+            _Note(
+              en:
+                  "Active days = days you prayed at least once. Perfect days = days you finished all 5 prayers. Tasbeeh sets = completed tasbeeh rounds. Quiz correct = correct quiz answers.",
+            ),
             const SizedBox(height: 20),
             _SectionTitle(
               app: app,
@@ -107,8 +125,16 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
             ),
             const SizedBox(height: 10),
             _HeatmapCard(app: app, stats: stats, isDark: isDark),
+            _Note(
+              en:
+                  "Each box is one day of the last 17 weeks. A darker box means more prayers that day; an empty box means no prayer was logged.",
+            ),
             const SizedBox(height: 12),
             _PrayerBreakdown(app: app, stats: stats, isDark: isDark),
+            _Note(
+              en:
+                  "Total count of each prayer — Fajr, Dhuhr, Asr, Maghrib and Isha — added up over all your logged days.",
+            ),
             const SizedBox(height: 20),
             _SectionTitle(
               app: app,
@@ -144,6 +170,10 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                 );
               },
             ),
+            _Note(
+              en:
+                  "Every badge is a simple goal. Reach the goal for a streak, prayer count, tasbeeh or quiz and the badge unlocks. Tap a badge to see its rule.",
+            ),
           ],
         ),
       ),
@@ -157,6 +187,9 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     AppState app,
   ) {
     final unlocked = badge.isUnlocked(snapshot);
+    final current = badge.value(snapshot).floor();
+    final target = badge.target.floor();
+    final progress = badge.progress(snapshot).clamp(0.0, 1.0);
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -183,6 +216,64 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
               style: TextStyle(
                 fontSize: 13,
                 color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              width: double.infinity,
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: Theme.of(ctx).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.rule_rounded,
+                          size: 16,
+                          color: Theme.of(ctx).colorScheme.onSurfaceVariant),
+                      const SizedBox(width: 6),
+                      Text(
+                        app.t('Rule', 'قاعدہ'),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    app.t(badge.descriptionEn, badge.descriptionUr),
+                    style: const TextStyle(fontSize: 13, height: 1.4),
+                  ),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 6,
+                      backgroundColor:
+                          Theme.of(ctx).colorScheme.onSurface.withValues(alpha: 0.12),
+                      color: badge.color,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    unlocked
+                        ? app.t('Completed', 'مکمل')
+                        : '$current / $target',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 16),
@@ -259,11 +350,46 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
+/// Small, muted explainer shown under a section so every user understands
+/// how the number above it is calculated. Always English.
+class _Note extends StatelessWidget {
+  final String en;
+
+  const _Note({required this.en});
+
+  @override
+  Widget build(BuildContext context) {
+    final onSurface = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: onSurface.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline_rounded, size: 15, color: onSurface),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              en,
+              style: TextStyle(fontSize: 11.5, height: 1.4, color: onSurface),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _HeroCard extends StatelessWidget {
   final AppState app;
   final SajdaStatsSnapshot stats;
   final int unlocked;
   final int total;
+  final int groups;
   final SajdaBadge? next;
 
   const _HeroCard({
@@ -271,6 +397,7 @@ class _HeroCard extends StatelessWidget {
     required this.stats,
     required this.unlocked,
     required this.total,
+    required this.groups,
     this.next,
   });
 
@@ -343,6 +470,11 @@ class _HeroCard extends StatelessWidget {
               ),
               _heroDivider(),
               _heroStat(
+                '$groups',
+                app.t('Groups', 'گروپس'),
+              ),
+              _heroDivider(),
+              _heroStat(
                 '${stats.bestStreak}',
                 app.t('Best streak', 'بہترین سلسلہ'),
               ),
@@ -391,7 +523,7 @@ class _HeroCard extends StatelessWidget {
             value,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 24,
+              fontSize: 21,
               fontWeight: FontWeight.w900,
             ),
           ),
@@ -413,7 +545,7 @@ class _HeroCard extends StatelessWidget {
   Widget _heroDivider() => Container(
         width: 1,
         height: 34,
-        margin: const EdgeInsets.symmetric(horizontal: 10),
+        margin: const EdgeInsets.symmetric(horizontal: 6),
         color: Colors.white.withValues(alpha: 0.18),
       );
 }
@@ -431,6 +563,7 @@ class _StatsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textScale = MediaQuery.of(context).textScaler.scale(1.0);
     final items = [
       (Icons.calendar_month_rounded, '${stats.activeDays}',
           app.t('Active days', 'فعال دن'), AppColors.primary),
@@ -444,11 +577,11 @@ class _StatsGrid extends StatelessWidget {
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        childAspectRatio: 1.95,
+        childAspectRatio: 1.95 / textScale,
       ),
       itemCount: items.length,
       itemBuilder: (context, i) {
@@ -521,10 +654,11 @@ class _HeatmapCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final today = DateTime.now();
-    final todayDate = DateTime(today.year, today.month, today.day);
-    final start = todayDate
-        .subtract(Duration(days: (today.weekday - 1) + 16 * 7));
+    // "Today" comes from the streak (location) timezone so the highlighted
+    // cell agrees with the server's dateKey even when the device tz differs.
+    final todayDate = StreakClock.todayDate;
+    // Grid starts on the Monday 16 weeks before the current week.
+    final baseOffset = -(todayDate.weekday - 1) - 16 * 7;
     const weeks = 17;
     const cell = 14.0;
     const gap = 3.0;
@@ -552,80 +686,97 @@ class _HeatmapCard extends StatelessWidget {
                 return Padding(
                   padding: EdgeInsets.only(right: w == weeks - 1 ? 0 : gap),
                   child: Column(
-                    children: List.generate(7, (d) {
-                      final date = start.add(Duration(days: w * 7 + d));
-                      final future = date.isAfter(todayDate);
-                      final count = stats.countOn(date);
-                      final alpha = count <= 0
-                          ? 0.0
-                          : (0.22 + count.clamp(0, 5) * 0.156);
-                      return Padding(
-                        padding: EdgeInsets.only(bottom: d == 6 ? 0 : gap),
-                        child: Container(
-                          width: cell,
-                          height: cell,
-                          decoration: BoxDecoration(
-                            color: future
-                                ? Colors.transparent
-                                : count > 0
-                                    ? AppColors.primary
-                                        .withValues(alpha: alpha)
-                                    : empty,
-                            borderRadius: BorderRadius.circular(4),
-                            border: future
-                                ? Border.all(
-                                    color: empty,
-                                    width: 1,
-                                  )
-                                : null,
+                      children: List.generate(7, (d) {
+                        // Calendar-date arithmetic (not Duration.add) so DST
+                        // boundaries can never shift a cell onto the wrong day.
+                        final date = DateTime(
+                          todayDate.year,
+                          todayDate.month,
+                          todayDate.day + baseOffset + w * 7 + d,
+                        );
+                        final future = date.isAfter(todayDate);
+                        final isToday = !future &&
+                            date.year == todayDate.year &&
+                            date.month == todayDate.month &&
+                            date.day == todayDate.day;
+                        final count = stats.countOn(date);
+                        final alpha = count <= 0
+                            ? 0.0
+                            : (0.22 + count.clamp(0, 5) * 0.156);
+                        return Padding(
+                          padding: EdgeInsets.only(bottom: d == 6 ? 0 : gap),
+                          child: Container(
+                            width: cell,
+                            height: cell,
+                            decoration: BoxDecoration(
+                              color: future
+                                  ? Colors.transparent
+                                  : count > 0
+                                      ? AppColors.primary
+                                          .withValues(alpha: alpha)
+                                      : empty,
+                              borderRadius: BorderRadius.circular(4),
+                              border: future
+                                  ? Border.all(color: empty, width: 1)
+                                  // Today is ringed so the "current" cell is
+                                  // unmistakable, whatever its fill.
+                                  : isToday
+                                      ? Border.all(
+                                          color: AppColors.primary,
+                                          width: 1.4,
+                                        )
+                                      : null,
+                            ),
                           ),
-                        ),
-                      );
-                    }),
+                        );
+                      }),
                   ),
                 );
               }),
             ),
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Text(
-                app.t('Last 17 weeks', 'پچھلے 17 ہفتے'),
-                style: TextStyle(
-                  fontSize: 11,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const Spacer(),
-              Text(
-                app.t('Less', 'کم'),
-                style: TextStyle(
-                  fontSize: 10,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(width: 6),
-              ...List.generate(5, (i) {
-                final alpha = 0.22 + (i + 1) * 0.156;
-                return Container(
-                  width: 10,
-                  height: 10,
-                  margin: const EdgeInsets.only(right: 3),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: alpha),
-                    borderRadius: BorderRadius.circular(2),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                Text(
+                  app.t('Last 17 weeks', 'پچھلے 17 ہفتے'),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
-                );
-              }),
-              Text(
-                app.t('More', 'زیادہ'),
-                style: TextStyle(
-                  fontSize: 10,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                Text(
+                  app.t('Less', 'کم'),
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                ...List.generate(5, (i) {
+                  final alpha = 0.22 + (i + 1) * 0.156;
+                  return Container(
+                    width: 10,
+                    height: 10,
+                    margin: const EdgeInsets.only(right: 3),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: alpha),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  );
+                }),
+                Text(
+                  app.t('More', 'زیادہ'),
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

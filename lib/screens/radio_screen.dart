@@ -22,23 +22,27 @@ class _RadioScreenState extends State<RadioScreen> {
   bool _fetching = true;
   String _query = '';
   String _category = RadioCategory.all;
+  AudioPlayerState? _audio;
 
   @override
   void initState() {
     super.initState();
     _load();
-    final audio = context.read<AudioPlayerState>();
-    audio.addListener(_onAudioError);
+    // Cache the provider now: reading a provider in dispose() is unsafe
+    // (the element is already deactivated by then).
+    _audio = context.read<AudioPlayerState>();
+    _audio!.addListener(_onAudioError);
   }
 
   @override
   void dispose() {
-    context.read<AudioPlayerState>().removeListener(_onAudioError);
+    _audio?.removeListener(_onAudioError);
     super.dispose();
   }
 
   void _onAudioError() {
-    final audio = context.read<AudioPlayerState>();
+    final audio = _audio;
+    if (audio == null) return;
     final err = audio.error;
     if (err != null && mounted) {
       showAppSnack(context, err, error: true);

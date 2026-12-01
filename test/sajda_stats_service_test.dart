@@ -3,16 +3,25 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:sajda_dataplus/models/streak_v2.dart';
 import 'package:sajda_dataplus/services/sajda_stats_service.dart';
+import 'package:sajda_dataplus/services/streak_clock.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   final stats = SajdaStatsService.instance;
 
+  /// The calendar date backing [stats.todayKey] — using DateTime.now() in
+  /// assertions would break whenever the device zone differs from the streak
+  /// zone (which is exactly what the timezone fixes are about).
+  DateTime today() => DateTime.parse(stats.todayKey);
+
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    StreakClock.setTimezone('Asia/Karachi');
     await stats.reload();
   });
+
+  tearDown(() => StreakClock.setTimezone('Asia/Karachi'));
 
   group('SajdaStatsService', () {
     test('day key is zero padded and locale independent', () {
@@ -32,7 +41,7 @@ void main() {
       expect(stats.fajrCount, 1);
       expect(stats.completeDays, 0);
       expect(stats.activeDays, 1);
-      expect(stats.countOn(DateTime.now()), 2);
+      expect(stats.countOn(today()), 2);
 
       await stats.syncToday(
         const DayProgress(
@@ -48,7 +57,7 @@ void main() {
       expect(stats.totalPrayers, 5);
       expect(stats.fajrCount, 1);
       expect(stats.completeDays, 1);
-      expect(stats.countOn(DateTime.now()), 5);
+      expect(stats.countOn(today()), 5);
 
       await stats.syncToday(
         const DayProgress(
@@ -62,6 +71,76 @@ void main() {
       expect(stats.totalPrayers, 4);
       expect(stats.fajrCount, 0);
       expect(stats.completeDays, 0);
+    });
+
+    test('syncToday keys the day in the streak timezone (A6)', () async {
+      // A zone far enough from the device that the calendar day can differ.
+      StreakClock.setTimezone('Pacific/Auckland');
+      await stats.syncToday(
+        const DayProgress(fajr: true, completedCount: 1),
+      );
+      expect(stats.todayKey, StreakClock.todayKey);
+      expect(stats.todayKey, matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')));
+      expect(stats.dayCounts.containsKey(stats.todayKey), isTrue);
+      expect(stats.fajrCount, 1);
+      expect(stats.countOn(today()), 1);
+    });
+
+    test('per-prayer counts accumulate across backfilled days (A1)', () async {
+      // History the app never opened as "today" — the only signal is the
+      // server marking the day complete.
+      await stats.mergeHistory(HistoryData(
+        year: 2026,
+        month: 10,
+        calendar: const [
+          MonthDay(dateKey: '2026-10-01', day: 1, state: 'complete'),
+          MonthDay(dateKey: '2026-10-02', day: 2, state: 'complete'),
+          MonthDay(dateKey: '2026-10-03', day: 3, state: 'complete'),
+          // Partial day: counts only, no way to know WHICH prayers.
+          MonthDay(
+            dateKey: '2026-10-04',
+            day: 4,
+            state: 'none',
+            completedCount: 3,
+          ),
+        ],
+      ));
+      expect(stats.totalPrayers, 3 * 5 + 3);
+      expect(stats.completeDays, 3);
+      expect(stats.activeDays, 4);
+      expect(stats.fajrCount, 3, reason: 'complete days prove Fajr was done');
+      expect(stats.ishaCount, 3, reason: 'complete days prove Isha was done');
+
+      // Re-merging the same month must not double-count.
+      await stats.mergeHistory(HistoryData(
+        year: 2026,
+        month: 10,
+        calendar: const [
+          MonthDay(dateKey: '2026-10-01', day: 1, state: 'complete'),
+          MonthDay(dateKey: '2026-10-02', day: 2, state: 'complete'),
+          MonthDay(dateKey: '2026-10-03', day: 3, state: 'complete'),
+        ],
+      ));
+      expect(stats.fajrCount, 3);
+      expect(stats.ishaCount, 3);
+      expect(stats.totalPrayers, 18);
+    });
+
+    test('per-prayer counts survive a reload from the cache', () async {
+      await stats.mergeHistory(HistoryData(
+        year: 2026,
+        month: 10,
+        calendar: const [
+          MonthDay(dateKey: '2026-10-01', day: 1, state: 'complete'),
+        ],
+      ));
+      expect(stats.fajrCount, 1);
+
+      await stats.reload();
+      expect(stats.fajrCount, 1);
+      expect(stats.ishaCount, 1);
+      expect(stats.totalPrayers, 5);
+      expect(stats.completeDays, 1);
     });
 
     test('mergeHistory backfills counts and never downgrades a day', () async {

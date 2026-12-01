@@ -63,6 +63,18 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+
+        <!-- ── Ads (AdMob App Open + Meta Audience Network interstitial) ── -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-7718382358896898~9783562574" />
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_AD_INITIALIZATION"
+            android:value="true" />
+        <!-- Meta Audience Network app id (from placement 1051048507964609_...). -->
+        <meta-data
+            android:name="com.facebook.sdk.ApplicationId"
+            android:value="1051048507964609" />
         <receiver
             android:name=".PrayerAlarmReceiver"
             android:exported="false" />

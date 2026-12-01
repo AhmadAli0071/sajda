@@ -2,8 +2,16 @@
   "hosting": {
     "public": "public",
     "site": "sajda-b8dce",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "ignore": ["firebase.json", "**/node_modules/**"],
     "cleanUrls": true,
-    "appAssociation": "NONE"
+    "appAssociation": "NONE",
+    "headers": [
+      {
+        "source": "/.well-known/assetlinks.json",
+        "headers": [
+          { "key": "Content-Type", "value": "application/json" }
+        ]
+      }
+    ]
   },
   "flutter":{"platforms":{"android":{"default":{"projectId":"sajda-b8dce","appId":"1:561507178454:android:ba1c3eb9eaa890035cf677","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"sajda-b8dce","configurations":{"android":"1:561507178454:android:ba1c3eb9eaa890035cf677"}}}}}}

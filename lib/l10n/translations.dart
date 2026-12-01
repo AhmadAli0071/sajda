@@ -153,14 +153,22 @@ class AppTranslations {
       'fr': "Autoriser",
     },
     'Allow "Alarms & reminders" in system settings so the azan rings at the exact prayer time. Without it the azan may be a few minutes late.': {
-      'ar': "اسمح بـ«المنبهات والتذكيرات» في إعدادات النظام ليُرن الأذان في وقت الصلاة الدقيق. بدونه قد يتأخر الأذان بضع دقائق.",
-      'bn': "সিস্টেম সেটিংসে \"অ্যালার্ম ও রিমাইন্ডার\" অনুমতি দিন যাতে আজান সঠিক নামাজের সময়ে বাজে। এটা ছাড়া আজান কয়েক মিনিট দেরি হতে পারে।",
-      'id': 'Izinkan "Alarm & pengingat" di pengaturan sistem agar azan berbunyi tepat waktu sholat. Tanpa itu azan mungkin terlambat beberapa menit.',
-      'tr': 'Sistem ayarlarında "Alarmlar ve hatırlatmalar"a izin verin ki ezan tam namaz vaktinde çalsın. Yoksa ezan birkaç dakika geç çalabilir.',
-      'fa': "در تنظیمات سیستم به «هشدارها و یادآوری‌ها» اجازه دهید تا اذان در وقت دقیق نماز پخش شود. بدون آن اذان ممکن است چند دقیقه دیرتر باشد.",
-      'hi': 'सिस्टम सेटिंग्स में "अलार्म और रिमाइंडर" की अनुमति दें ताकि अज़ान सही नमाज़ के समय बजे। इसके बिना अज़ान कुछ मिनट देर से हो सकती है।',
-      'ms': 'Benarkan "Alarm & peringatan" dalam tetapan sistem supaya azan berbunyi tepat pada waktu solat. Tanpa itu azan mungkin lewat beberapa minit.',
-      'fr': "Autorisez « Alarmes et rappels » dans les paramètres système pour que l'adhan sonne à l'heure exacte de la prière. Sans cela, l'adhan peut être retardé de quelques minutes.",
+      'ar':
+          "اسمح بـ«المنبهات والتذكيرات» في إعدادات النظام ليُرن الأذان في وقت الصلاة الدقيق. بدونه قد يتأخر الأذان بضع دقائق.",
+      'bn':
+          "সিস্টেম সেটিংসে \"অ্যালার্ম ও রিমাইন্ডার\" অনুমতি দিন যাতে আজান সঠিক নামাজের সময়ে বাজে। এটা ছাড়া আজান কয়েক মিনিট দেরি হতে পারে।",
+      'id':
+          'Izinkan "Alarm & pengingat" di pengaturan sistem agar azan berbunyi tepat waktu sholat. Tanpa itu azan mungkin terlambat beberapa menit.',
+      'tr':
+          'Sistem ayarlarında "Alarmlar ve hatırlatmalar"a izin verin ki ezan tam namaz vaktinde çalsın. Yoksa ezan birkaç dakika geç çalabilir.',
+      'fa':
+          "در تنظیمات سیستم به «هشدارها و یادآوری‌ها» اجازه دهید تا اذان در وقت دقیق نماز پخش شود. بدون آن اذان ممکن است چند دقیقه دیرتر باشد.",
+      'hi':
+          'सिस्टम सेटिंग्स में "अलार्म और रिमाइंडर" की अनुमति दें ताकि अज़ान सही नमाज़ के समय बजे। इसके बिना अज़ान कुछ मिनट देर से हो सकती है।',
+      'ms':
+          'Benarkan "Alarm & peringatan" dalam tetapan sistem supaya azan berbunyi tepat pada waktu solat. Tanpa itu azan mungkin lewat beberapa minit.',
+      'fr':
+          "Autorisez « Alarmes et rappels » dans les paramètres système pour que l'adhan sonne à l'heure exacte de la prière. Sans cela, l'adhan peut être retardé de quelques minutes.",
     },
     'Al-Quran': {
       'ar': "القرآن",
@@ -174,7 +182,8 @@ class AppTranslations {
     },
     'Already nudged — try another prayer or tomorrow': {
       'ar': "تم التذكير مسبقًا — جرّب صلاة أخرى أو غدًا",
-      'bn': "আগেই মনে করিয়ে দেওয়া হয়েছে — অন্য নামাজ বা আগামীকাল চেষ্টা করুন",
+      'bn':
+          "আগেই মনে করিয়ে দেওয়া হয়েছে — অন্য নামাজ বা আগামীকাল চেষ্টা করুন",
       'id': "Sudah diingatkan — coba sholat lain atau besok",
       'tr': "Zaten hatırlatıldı — başka bir namaz veya yarın deneyin",
       'fa': "قبلاً یادآوری شد — نماز دیگری یا فردا امتحان کنید",
@@ -223,14 +232,20 @@ class AppTranslations {
       'fr': "Arabe",
     },
     'Arabic Matn, Quranic Verses, and Masnoon Duas are strictly in the Public Domain. ': {
-      'ar': "النص العربي والآيات القرآنية والأدعية المأثورة في الملك العام تمامًا. ",
+      'ar':
+          "النص العربي والآيات القرآنية والأدعية المأثورة في الملك العام تمامًا. ",
       'bn': "আরবি মাতন, কুরআনের আয়াত এবং মাসনূন দুআ সম্পূর্ণ পাবলিক ডোমেইনে। ",
-      'id': "Matn Arab, Ayat Al-Quran, dan Doa Masnun sepenuhnya berada di Public Domain.",
-      'tr': "Arapça metin, Kur'an ayetleri ve rivayet duaları tamamen kamu malıdır.",
+      'id':
+          "Matn Arab, Ayat Al-Quran, dan Doa Masnun sepenuhnya berada di Public Domain.",
+      'tr':
+          "Arapça metin, Kur'an ayetleri ve rivayet duaları tamamen kamu malıdır.",
       'fa': "متن عربی، آیات قرآنی و ادعیه مستند کاملاً در مالکیت عمومی هستند.",
-      'hi': "अरबी मतन, कुरानी आयतें और मस्नून दुआएँ पूरी तरह सार्वजनिक डोमेन में हैं। ",
-      'ms': "Matn Arab, Ayat Al-Quran dan Doa Masnun sepenuhnya dalam Domain Awam.",
-      'fr': "Le texte arabe, les versets coraniques et les douas massnouns sont strictement dans le domaine public.",
+      'hi':
+          "अरबी मतन, कुरानी आयतें और मस्नून दुआएँ पूरी तरह सार्वजनिक डोमेन में हैं। ",
+      'ms':
+          "Matn Arab, Ayat Al-Quran dan Doa Masnun sepenuhnya dalam Domain Awam.",
+      'fr':
+          "Le texte arabe, les versets coraniques et les douas massnouns sont strictement dans le domaine public.",
     },
     'Archive group': {
       'ar': "أرشفة المجموعة",
@@ -266,11 +281,15 @@ class AppTranslations {
       'ar': "اطلب من صديقك مشاركة رمز مجموعته، ثم أدخله أدناه.",
       'bn': "বন্ধুকে তাদের গ্রুপ কোড শেয়ার করতে বলুন, তারপর নিচে লিখুন।",
       'id': "Minta teman berbagi kode grupnya, lalu masukkan di bawah.",
-      'tr': "Bir arkadaşınızdan grup kodunu paylaşmasını isteyin, sonra aşağıya girin.",
-      'fa': "از دوستتان بخواهید کد گروهش را به اشتراک بگذارد، سپس در زیر وارد کنید.",
+      'tr':
+          "Bir arkadaşınızdan grup kodunu paylaşmasını isteyin, sonra aşağıya girin.",
+      'fa':
+          "از دوستتان بخواهید کد گروهش را به اشتراک بگذارد، سپس در زیر وارد کنید.",
       'hi': "दोस्त से अपना ग्रुप कोड साझा करने को कहें, फिर नीचे दर्ज करें।",
-      'ms': "Minta rakan kongsi kod kumpulan mereka, kemudian masukkan di bawah.",
-      'fr': "Demandez à un ami de partager son code de groupe, puis saisissez-le ci-dessous.",
+      'ms':
+          "Minta rakan kongsi kod kumpulan mereka, kemudian masukkan di bawah.",
+      'fr':
+          "Demandez à un ami de partager son code de groupe, puis saisissez-le ci-dessous.",
     },
     'Asr': {
       'ar': "العصر",
@@ -294,13 +313,16 @@ class AppTranslations {
     },
     'Auto-selected from your country. Tap to set manually.': {
       'ar': "محدد تلقائيًا من دولتك. اضغط للتعيين يدويًا.",
-      'bn': "আপনার দেশ থেকে স্বয়ংক্রিয়ভাবে নির্বাচিত। ম্যানুয়ালি সেট করতে ট্যাপ করুন।",
+      'bn':
+          "আপনার দেশ থেকে স্বয়ংক্রিয়ভাবে নির্বাচিত। ম্যানুয়ালি সেট করতে ট্যাপ করুন।",
       'id': "Dipilih otomatis dari negara Anda. Ketuk untuk mengatur manual.",
       'tr': "Ülkenizden otomatik seçildi. Elle ayarlamak için dokunun.",
       'fa': "به طور خودکار از کشور شما انتخاب شد. برای تنظیم دستی ضربه بزنید.",
       'hi': "आपके देश से स्वतः चुना गया। मैन्युअल सेट करने के लिए टैप करें।",
-      'ms': "Dipilih automatik dari negara anda. Ketik untuk tetapkan secara manual.",
-      'fr': "Sélectionné automatiquement selon votre pays. Touchez pour régler manuellement.",
+      'ms':
+          "Dipilih automatik dari negara anda. Ketik untuk tetapkan secara manual.",
+      'fr':
+          "Sélectionné automatiquement selon votre pays. Touchez pour régler manuellement.",
     },
     'Ayah': {
       'ar': "آية",
@@ -412,15 +434,15 @@ class AppTranslations {
       'ms': "oleh",
       'fr': "par",
     },
-    'Calculation Method': {
-      'ar': "طريقة الحساب",
-      'bn': "গণনা পদ্ধতি",
-      'id': "Metode Perhitungan",
-      'tr': "Hesaplama Yöntemi",
-      'fa': "روش محاسبه",
-      'hi': "गणना विधि",
-      'ms': "Kaedah Pengiraan",
-      'fr': "Méthode de calcul",
+    'Prayer Timing Method': {
+      'ar': "طريقة أوقات الصلاة",
+      'bn': "নামার সময় নির্ধারণের পদ্ধতি",
+      'id': "Metode Waktu Salat",
+      'tr': "Namaz Vakitleri Yöntemi",
+      'fa': "روش اوقات نماز",
+      'hi': "नमाज़ के समय की विधि",
+      'ms': "Kaedah Waktu Solat",
+      'fr': "Méthode des heures de prière",
     },
     'Cancel': {
       'ar': "إلغاء",
@@ -634,13 +656,18 @@ class AppTranslations {
     },
     'Create a group with family, or join friends with an invite code.': {
       'ar': "أنشئ مجموعة مع العائلة، أو انضم إلى أصدقائك برمز الدعوة.",
-      'bn': "পরিবারের সাথে একটি গ্রুপ তৈরি করুন, অথবা আমন্ত্রণ কোড দিয়ে বন্ধুদের সাথে যোগ দিন।",
-      'id': "Buat grup dengan keluarga, atau bergabung dengan teman menggunakan kode undangan.",
-      'tr': "Ailenizle bir grup oluşturun veya davet koduyla arkadaşlarınıza katılın.",
+      'bn':
+          "পরিবারের সাথে একটি গ্রুপ তৈরি করুন, অথবা আমন্ত্রণ কোড দিয়ে বন্ধুদের সাথে যোগ দিন।",
+      'id':
+          "Buat grup dengan keluarga, atau bergabung dengan teman menggunakan kode undangan.",
+      'tr':
+          "Ailenizle bir grup oluşturun veya davet koduyla arkadaşlarınıza katılın.",
       'fa': "با خانواده گروهی بسازید، یا با کد دعوت به دوستان بپیوندید.",
       'hi': "परिवार के साथ ग्रुप बनाएँ, या निमंत्रण कोड से दोस्तों से जुड़ें।",
-      'ms': "Cipta kumpulan dengan keluarga, atau sertai rakan dengan kod jemputan.",
-      'fr': "Créez un groupe avec votre famille ou rejoignez vos amis avec un code d'invitation.",
+      'ms':
+          "Cipta kumpulan dengan keluarga, atau sertai rakan dengan kod jemputan.",
+      'fr':
+          "Créez un groupe avec votre famille ou rejoignez vos amis avec un code d'invitation.",
     },
     'Create group': {
       'ar': "إنشاء مجموعة",
@@ -654,13 +681,19 @@ class AppTranslations {
     },
     'Create one with family, join with a code, or discover public groups.': {
       'ar': "أنشئ واحدة مع العائلة، أو انضم برمز، أو اكتشف المجموعات العامة.",
-      'bn': "পরিবারের সাথে একটি তৈরি করুন, কোড দিয়ে যোগ দিন, অথবা পাবলিক গ্রুপ আবিষ্কার করুন।",
-      'id': "Buat satu dengan keluarga, gabung dengan kode, atau temukan grup publik.",
-      'tr': "Ailenizle bir tane oluşturun, kodla katılın veya herkese açık grupları keşfedin.",
-      'fa': "یکی با خانواده بسازید، با کد بپیوندید، یا گروه‌های عمومی را کشف کنید.",
+      'bn':
+          "পরিবারের সাথে একটি তৈরি করুন, কোড দিয়ে যোগ দিন, অথবা পাবলিক গ্রুপ আবিষ্কার করুন।",
+      'id':
+          "Buat satu dengan keluarga, gabung dengan kode, atau temukan grup publik.",
+      'tr':
+          "Ailenizle bir tane oluşturun, kodla katılın veya herkese açık grupları keşfedin.",
+      'fa':
+          "یکی با خانواده بسازید، با کد بپیوندید، یا گروه‌های عمومی را کشف کنید.",
       'hi': "परिवार के साथ एक बनाएँ, कोड से जुड़ें, या सार्वजनिक ग्रुप खोजें।",
-      'ms': "Cipta satu dengan keluarga, sertai dengan kod, atau temui kumpulan awam.",
-      'fr': "Créez-en un avec votre famille, rejoignez avec un code ou découvrez des groupes publics.",
+      'ms':
+          "Cipta satu dengan keluarga, sertai dengan kod, atau temui kumpulan awam.",
+      'fr':
+          "Créez-en un avec votre famille, rejoignez avec un code ou découvrez des groupes publics.",
     },
     'created the group': {
       'ar': "أنشأ المجموعة",
@@ -1053,14 +1086,22 @@ class AppTranslations {
       'fr': "Saisissez le code à 6 caractères",
     },
     'Everyone in the group must complete all 5 prayers for the group day to count. New members never break the streak — they start counting from the next day.': {
-      'ar': "يجب على جميع أعضاء المجموعة إتمام الصلوات الخمس ليُحتسب يوم المجموعة. الأعضاء الجدد لا يقطعون السلسلة أبدًا — يبدأ احتسابهم من اليوم التالي.",
-      'bn': "গ্রুপের দিনটি গণনা হতে গ্রুপের সকলের উচিত ৫টি নামাজ সম্পন্ন করা। নতুন সদস্যরা স্ট্রিক ভাঙে না — তারা পরবর্তী দিন থেকে গণনা শুরু করে।",
-      'id': "Semua anggota grup harus menyelesaikan 5 sholat agar hari grup dihitung. Anggota baru tidak pernah memutus streak — mereka mulai dihitung dari hari berikutnya.",
-      'tr': "Grup gününün sayılması için gruptaki herkesin 5 namazı tamamlaması gerekir. Yeni üyeler seriyi asla bozmaz — ertesi gün sayılmaya başlarlar.",
-      'fa': "برای شمرده شدن روز گروه، همه اعضا باید ۵ نماز را کامل کنند. اعضای جدید هرگز زنجیره را نمی‌شکنند — از روز بعد شمارش آن‌ها آغاز می‌شود.",
-      'hi': "ग्रुप दिन गिने जाने के लिए ग्रुप के सभी सदस्यों को 5 नमाज़ पूरी करनी होंगी। नए सदस्य कभी स्ट्रीक नहीं तोड़ते — वे अगले दिन से गिने जाते हैं।",
-      'ms': "Semua ahli kumpulan mesti menyelesaikan 5 solat supaya hari kumpulan dikira. Ahli baru tidak pernah memutus streak — mereka mula dikira dari hari berikutnya.",
-      'fr': "Tous les membres du groupe doivent accomplir les 5 prières pour que le jour du groupe soit compté. Les nouveaux membres ne cassent jamais la série — ils sont comptés à partir du lendemain.",
+      'ar':
+          "يجب على جميع أعضاء المجموعة إتمام الصلوات الخمس ليُحتسب يوم المجموعة. الأعضاء الجدد لا يقطعون السلسلة أبدًا — يبدأ احتسابهم من اليوم التالي.",
+      'bn':
+          "গ্রুপের দিনটি গণনা হতে গ্রুপের সকলের উচিত ৫টি নামাজ সম্পন্ন করা। নতুন সদস্যরা স্ট্রিক ভাঙে না — তারা পরবর্তী দিন থেকে গণনা শুরু করে।",
+      'id':
+          "Semua anggota grup harus menyelesaikan 5 sholat agar hari grup dihitung. Anggota baru tidak pernah memutus streak — mereka mulai dihitung dari hari berikutnya.",
+      'tr':
+          "Grup gününün sayılması için gruptaki herkesin 5 namazı tamamlaması gerekir. Yeni üyeler seriyi asla bozmaz — ertesi gün sayılmaya başlarlar.",
+      'fa':
+          "برای شمرده شدن روز گروه، همه اعضا باید ۵ نماز را کامل کنند. اعضای جدید هرگز زنجیره را نمی‌شکنند — از روز بعد شمارش آن‌ها آغاز می‌شود.",
+      'hi':
+          "ग्रुप दिन गिने जाने के लिए ग्रुप के सभी सदस्यों को 5 नमाज़ पूरी करनी होंगी। नए सदस्य कभी स्ट्रीक नहीं तोड़ते — वे अगले दिन से गिने जाते हैं।",
+      'ms':
+          "Semua ahli kumpulan mesti menyelesaikan 5 solat supaya hari kumpulan dikira. Ahli baru tidak pernah memutus streak — mereka mula dikira dari hari berikutnya.",
+      'fr':
+          "Tous les membres du groupe doivent accomplir les 5 prières pour que le jour du groupe soit compté. Les nouveaux membres ne cassent jamais la série — ils sont comptés à partir du lendemain.",
     },
     'Exact Azan Timing': {
       'ar': "توقيت الأذان الدقيق",
@@ -1090,7 +1131,8 @@ class AppTranslations {
       'fa': "زمان دقیق اذان خاموش — اذان ممکن است چند دقیقه دیرتر باشد",
       'hi': "सटीक अज़ान समय बंद — अज़ान कुछ मिनट देर से हो सकती है",
       'ms': "Waktu azan tepat dimatikan — azan mungkin lewat beberapa minit",
-      'fr': "Heure exacte de l'adhan désactivée — l'adhan peut être retardé de quelques minutes",
+      'fr':
+          "Heure exacte de l'adhan désactivée — l'adhan peut être retardé de quelques minutes",
     },
     'Explore everything in one place': {
       'ar': "استكشف كل شيء في مكان واحد",
@@ -1230,7 +1272,8 @@ class AppTranslations {
       'fa': "ورود با گوگل هنوز برای این نسخه برنامه در دسترس نیست.",
       'hi': "इस ऐप संस्करण के लिए Google साइन-इन अभी उपलब्ध नहीं है।",
       'ms': "Log masuk Google belum tersedia untuk versi aplikasi ini.",
-      'fr': "La connexion Google n'est pas encore disponible pour cette version de l'application.",
+      'fr':
+          "La connexion Google n'est pas encore disponible pour cette version de l'application.",
     },
     'Group': {
       'ar': "المجموعة",
@@ -1405,12 +1448,17 @@ class AppTranslations {
     'Hijri dates above, Gregorian dates below. Green highlight is today.': {
       'ar': "التواريخ الهجرية أعلى، والميلادية أسفل. التظليل الأخضر هو اليوم.",
       'bn': "উপরে হিজরি তারিখ, নিচে গ্রেগরিয়ান তারিখ। সবুজ হাইলাইট আজকের দিন।",
-      'id': "Tanggal Hijriah di atas, tanggal Masehi di bawah. Sorotan hijau adalah hari ini.",
-      'tr': "Üstte hicri tarihler, altta miladi tarihler. Yeşil vurgu bugündür.",
-      'fa': "تاریخ‌های هجری بالا، تاریخ‌های میلادی پایین. مشخص‌شدن سبز امروز است.",
+      'id':
+          "Tanggal Hijriah di atas, tanggal Masehi di bawah. Sorotan hijau adalah hari ini.",
+      'tr':
+          "Üstte hicri tarihler, altta miladi tarihler. Yeşil vurgu bugündür.",
+      'fa':
+          "تاریخ‌های هجری بالا، تاریخ‌های میلادی پایین. مشخص‌شدن سبز امروز است.",
       'hi': "ऊपर हिजरी तिथियाँ, नीचे ग्रेगोरियन तिथियाँ। हरी हाइलाइट आज है।",
-      'ms': "Tarikh Hijriah di atas, tarikh Masihi di bawah. Sorotan hijau ialah hari ini.",
-      'fr': "Dates hégiriennes en haut, dates grégoriennes en bas. Le surlignage vert est aujourd'hui.",
+      'ms':
+          "Tarikh Hijriah di atas, tarikh Masihi di bawah. Sorotan hijau ialah hari ini.",
+      'fr':
+          "Dates hégiriennes en haut, dates grégoriennes en bas. Le surlignage vert est aujourd'hui.",
     },
     'History': {
       'ar': "التاريخ",
@@ -1433,14 +1481,22 @@ class AppTranslations {
       'fr': "historique",
     },
     'Hold your phone flat and rotate until the Kaaba marker aligns with the fixed red line at the top of the screen.': {
-      'ar': "أمسك هاتفك بشكل مسطح وأدر حتى يتطابق رمز الكعبة مع الخط الأحمر الثابت في أعلى الشاشة.",
-      'bn': "ফোনটি সমতল ধরে ঘোরান যতক্ষণ না কাবার চিহ্ন পর্দার উপরের স্থির লাল লাইনের সাথে মিলে যায়।",
-      'id': "Ponsel Anda datar dan putar hingga penanda Ka'bah sejajar dengan garis merah tetap di bagian atas layar.",
-      'tr': "Telefonunuzu düz tutun ve Kabe işareti ekranın üstündeki sabit kırmızı çizgiyle hizalanana kadar döndürün.",
-      'fa': "گوشی را صاف نگه دارید و بچرخانید تا نشانگر کعبه با خط قرمز ثابت بالای صفحه هم‌راستا شود.",
-      'hi': "फ़ोन सपाट रखें और तब तक घुमाएँ जब तक काबा का निशान स्क्रीन के ऊपर लाल लाइन के साथ मेल न खाए।",
-      'ms': "Pegang telefon anda rata dan pusing sehingga penanda Kaabah selari dengan garis merah tetap di bahagian atas skrin.",
-      'fr': "Maintenez votre téléphone à plat et tournez-le jusqu'à ce que le repère de la Kaaba s'aligne avec la ligne rouge fixe en haut de l'écran.",
+      'ar':
+          "أمسك هاتفك بشكل مسطح وأدر حتى يتطابق رمز الكعبة مع الخط الأحمر الثابت في أعلى الشاشة.",
+      'bn':
+          "ফোনটি সমতল ধরে ঘোরান যতক্ষণ না কাবার চিহ্ন পর্দার উপরের স্থির লাল লাইনের সাথে মিলে যায়।",
+      'id':
+          "Ponsel Anda datar dan putar hingga penanda Ka'bah sejajar dengan garis merah tetap di bagian atas layar.",
+      'tr':
+          "Telefonunuzu düz tutun ve Kabe işareti ekranın üstündeki sabit kırmızı çizgiyle hizalanana kadar döndürün.",
+      'fa':
+          "گوشی را صاف نگه دارید و بچرخانید تا نشانگر کعبه با خط قرمز ثابت بالای صفحه هم‌راستا شود.",
+      'hi':
+          "फ़ोन सपाट रखें और तब तक घुमाएँ जब तक काबा का निशान स्क्रीन के ऊपर लाल लाइन के साथ मेल न खाए।",
+      'ms':
+          "Pegang telefon anda rata dan pusing sehingga penanda Kaabah selari dengan garis merah tetap di bahagian atas skrin.",
+      'fr':
+          "Maintenez votre téléphone à plat et tournez-le jusqu'à ce que le repère de la Kaaba s'aligne avec la ligne rouge fixe en haut de l'écran.",
     },
     'Home': {
       'ar': "الرئيسية",
@@ -1463,14 +1519,22 @@ class AppTranslations {
       'fr': "Comment utiliser",
     },
     'If you believe any content violates copyright, contact us for removal.': {
-      'ar': "إذا كنت تعتقد أن أي محتوى ينتهك حقوق الطبع والنشر، راسلنا لإقلاعه.",
-      'bn': "কোনো কন্টেন্ট কপিরাইট লঙ্ঘন করে বলে মনে হলে সরিয়ে দেওয়ার জন্য আমাদের সাথে যোগাযোগ করুন।",
-      'id': "Jika Anda yakin konten melanggar hak cipta, hubungi kami untuk dihapus.",
-      'tr': "Herhangi bir içeriğin telif hakkını ihlal ettiğini düşünüyorsanız, kaldırılması için bizimle iletişime geçin.",
-      'fa': "اگر معتقدید هر محتوایی حق نشر را نقض می‌کند، برای حذف با ما تماس بگیرید.",
-      'hi': "यदि आपको लगता है कि कोई सामग्री कॉपीराइट का उल्लंघन करती है, तो हटाने के लिए हमसे संपर्क करें।",
-      'ms': "Jika anda percaya mana-mana kandungan melanggar hak cipta, hubungi kami untuk membuangnya.",
-      'fr': "Si vous pensez qu'un contenu viole le droit d'auteur, contactez-nous pour son retrait.",
+      'ar':
+          "إذا كنت تعتقد أن أي محتوى ينتهك حقوق الطبع والنشر، راسلنا لإقلاعه.",
+      'bn':
+          "কোনো কন্টেন্ট কপিরাইট লঙ্ঘন করে বলে মনে হলে সরিয়ে দেওয়ার জন্য আমাদের সাথে যোগাযোগ করুন।",
+      'id':
+          "Jika Anda yakin konten melanggar hak cipta, hubungi kami untuk dihapus.",
+      'tr':
+          "Herhangi bir içeriğin telif hakkını ihlal ettiğini düşünüyorsanız, kaldırılması için bizimle iletişime geçin.",
+      'fa':
+          "اگر معتقدید هر محتوایی حق نشر را نقض می‌کند، برای حذف با ما تماس بگیرید.",
+      'hi':
+          "यदि आपको लगता है कि कोई सामग्री कॉपीराइट का उल्लंघन करती है, तो हटाने के लिए हमसे संपर्क करें।",
+      'ms':
+          "Jika anda percaya mana-mana kandungan melanggar hak cipta, hubungi kami untuk membuangnya.",
+      'fr':
+          "Si vous pensez qu'un contenu viole le droit d'auteur, contactez-nous pour son retrait.",
     },
     'inactive': {
       'ar': "غير نشط",
@@ -1563,14 +1627,22 @@ class AppTranslations {
       'fr': "Histoire islamique",
     },
     'JazakAllah Khair for using SAJDA: DAILY ATHAN & QIBLA. May Allah reward you abundantly.': {
-      'ar': "جزاك الله خيرًا لاستخدامك سجدة: الأذان اليومي والقبلة. أسأل الله أن يثيبك كثيرًا.",
-      'bn': "SAJDA: DAILY ATHAN & QIBLA ব্যবহার করার জন্য জাযাকাল্লাহু খাইর। আল্লাহ আপনাকে প্রচুর পুরস্কার দিন।",
-      'id': "JazakAllah Khair karena menggunakan SAJDA: DAILY ATHAN & QIBLA. Semoga Allah memberi Anda pahala yang melimpah.",
-      'tr': "SAJDA: DAILY ATHAN & QIBLA uygulamasını kullandığınız için Cezekellahü Hayran. Allah size bolca mükafat versin.",
-      'fa': "برای استفاده از سجده: اذان روزانه و قبله، جزاك الله خیراً. خداوند پاداش فراوانی به شما عنایت کند.",
-      'hi': "SAJDA: DAILY ATHAN & QIBLA का उपयोग करने के लिए जज़ाक़अल्लाह ख़ैर। अल्लाह आपको ढेर सारा इनाम दे।",
-      'ms': "JazakAllah Khair kerana menggunakan SAJDA: DAILY ATHAN & QIBLA. Semoga Allah memberi ganjaran melimpah kepada anda.",
-      'fr': "JazakAllah Khair d'utiliser SAJDA : DAILY ATHAN & QIBLA. Qu'Allah vous récompense abondamment.",
+      'ar':
+          "جزاك الله خيرًا لاستخدامك سجدة: الأذان اليومي والقبلة. أسأل الله أن يثيبك كثيرًا.",
+      'bn':
+          "SAJDA: DAILY ATHAN & QIBLA ব্যবহার করার জন্য জাযাকাল্লাহু খাইর। আল্লাহ আপনাকে প্রচুর পুরস্কার দিন।",
+      'id':
+          "JazakAllah Khair karena menggunakan SAJDA: DAILY ATHAN & QIBLA. Semoga Allah memberi Anda pahala yang melimpah.",
+      'tr':
+          "SAJDA: DAILY ATHAN & QIBLA uygulamasını kullandığınız için Cezekellahü Hayran. Allah size bolca mükafat versin.",
+      'fa':
+          "برای استفاده از سجده: اذان روزانه و قبله، جزاك الله خیراً. خداوند پاداش فراوانی به شما عنایت کند.",
+      'hi':
+          "SAJDA: DAILY ATHAN & QIBLA का उपयोग करने के लिए जज़ाक़अल्लाह ख़ैर। अल्लाह आपको ढेर सारा इनाम दे।",
+      'ms':
+          "JazakAllah Khair kerana menggunakan SAJDA: DAILY ATHAN & QIBLA. Semoga Allah memberi ganjaran melimpah kepada anda.",
+      'fr':
+          "JazakAllah Khair d'utiliser SAJDA : DAILY ATHAN & QIBLA. Qu'Allah vous récompense abondamment.",
     },
     'Join group': {
       'ar': "انضم إلى المجموعة",
@@ -1804,13 +1876,15 @@ class AppTranslations {
     },
     'Location permission denied. Please enable it in settings.': {
       'ar': "تم رفض إذن الموقع. يرجى تفعيله من الإعدادات.",
-      'bn': "অবস্থানের অনুমতি দেওয়া হয়নি। অনুগ্রহ করে সেটিংস থেকে সক্রিয় করুন।",
+      'bn':
+          "অবস্থানের অনুমতি দেওয়া হয়নি। অনুগ্রহ করে সেটিংস থেকে সক্রিয় করুন।",
       'id': "Izin lokasi ditolak. Silakan aktifkan di pengaturan.",
       'tr': "Konum izni reddedildi. Lütfen ayarlardan etkinleştirin.",
       'fa': "مجوز مکان رد شد. لطفاً در تنظیمات فعال کنید.",
       'hi': "स्थान अनुमति अस्वीकृत। कृपया सेटिंग्स में इसे सक्षम करें।",
       'ms': "Kebenaran lokasi ditolak. Sila aktifkannya dalam tetapan.",
-      'fr': "Autorisation de position refusée. Veuillez l'activer dans les paramètres.",
+      'fr':
+          "Autorisation de position refusée. Veuillez l'activer dans les paramètres.",
     },
     'Location updated': {
       'ar': "تم تحديث الموقع",
@@ -1899,8 +1973,10 @@ class AppTranslations {
       'tr': "Yerel hilal gözlemine (cami takvimi) uydurun.",
       'fa': "با رؤیت هلال محلی (تقویم مسجد) تطبیق دهید.",
       'hi': "अपनी स्थानीय चाँद देखने के साथ मिलाएँ (मस्जिद कैलेंडर)।",
-      'ms': "Selarikan dengan kedudukan anak bulan tempat anda (kalendar masjid).",
-      'fr': "Alignez-vous sur l'observation lunaire locale (calendrier de la mosquée).",
+      'ms':
+          "Selarikan dengan kedudukan anak bulan tempat anda (kalendar masjid).",
+      'fr':
+          "Alignez-vous sur l'observation lunaire locale (calendrier de la mosquée).",
     },
     'Meaning': {
       'ar': "المعنى",
@@ -2000,7 +2076,8 @@ class AppTranslations {
       'fa': "به مجوز «هشدارها و یادآوری‌ها» نیاز دارد — روی کلید ضربه بزنید",
       'hi': '"अलार्म और रिमाइंडर" अनुमति चाहिए — स्विच पर टैप करें',
       'ms': 'Memerlukan kebenaran "Alarm & peringatan" — ketik suis',
-      'fr': "Autorisation « Alarmes et rappels » requise — touchez l'interrupteur",
+      'fr':
+          "Autorisation « Alarmes et rappels » requise — touchez l'interrupteur",
     },
     'Never break the chain': {
       'ar': "لا تكسر السلسلة أبدًا",
@@ -2234,13 +2311,20 @@ class AppTranslations {
     },
     'Notification permission is off — enable it in system settings for prayer alerts': {
       'ar': "إذن الإشعارات مغلق — فعّله من إعدادات النظام لتنبيهات الصلاة",
-      'bn': "বিজ্ঞপ্তির অনুমতি বন্ধ — নামাজের অ্যালার্টের জন্য সিস্টেম সেটিংস থেকে চালু করুন",
-      'id': "Izin notifikasi nonaktif — aktifkan di pengaturan sistem untuk peringatan sholat",
-      'tr': "Bildirim izni kapalı — namaz uyarıları için sistem ayarlarından etkinleştirin",
-      'fa': "مجوز اعلان‌ها خاموش است — برای هشدارهای نماز در تنظیمات سیستم فعال کنید",
-      'hi': "सूचना अनुमति बंद है — नमाज़ अलर्ट के लिए सिस्टम सेटिंग्स में सक्षम करें",
-      'ms': "Kebenaran pemberitahuan dimatikan — aktifkannya dalam tetapan sistem untuk amaran solat",
-      'fr': "Autorisation des notifications désactivée — activez-la dans les paramètres système pour les alertes de prière",
+      'bn':
+          "বিজ্ঞপ্তির অনুমতি বন্ধ — নামাজের অ্যালার্টের জন্য সিস্টেম সেটিংস থেকে চালু করুন",
+      'id':
+          "Izin notifikasi nonaktif — aktifkan di pengaturan sistem untuk peringatan sholat",
+      'tr':
+          "Bildirim izni kapalı — namaz uyarıları için sistem ayarlarından etkinleştirin",
+      'fa':
+          "مجوز اعلان‌ها خاموش است — برای هشدارهای نماز در تنظیمات سیستم فعال کنید",
+      'hi':
+          "सूचना अनुमति बंद है — नमाज़ अलर्ट के लिए सिस्टम सेटिंग्स में सक्षम करें",
+      'ms':
+          "Kebenaran pemberitahuan dimatikan — aktifkannya dalam tetapan sistem untuk amaran solat",
+      'fr':
+          "Autorisation des notifications désactivée — activez-la dans les paramètres système pour les alertes de prière",
     },
     'Notifications': {
       'ar': "الإشعارات",
@@ -2345,12 +2429,18 @@ class AppTranslations {
     'Open the group and long-press a member to make them owner or remove them.': {
       'ar': "افتح المجموعة واضغط مطولًا على عضو لجعله مالكًا أو إزالته.",
       'bn': "গ্রুপটি খুলুন এবং সদস্যকে মালিক বানাতে বা সরাতে লং-প্রেস করুন।",
-      'id': "Buka grup dan tekan lama anggota untuk menjadikannya pemilik atau mengeluarkannya.",
-      'tr': "Grubu açın ve bir üyeyi sahip yapmak veya çıkarmak için uzun basın.",
-      'fa': "گروه را باز کنید و روی یک عضو فشار طولانی بدهید تا مالک شود یا حذف گردد.",
-      'hi': "ग्रुप खोलें और मालिक बनाने या हटाने के लिए किसी सदस्य को लंबे समय तक दबाएँ।",
-      'ms': "Buka kumpulan dan tekan lama ahli untuk menjadikannya pemilik atau membuangnya.",
-      'fr': "Ouvrez le groupe et appuyez longuement sur un membre pour en faire le propriétaire ou le retirer.",
+      'id':
+          "Buka grup dan tekan lama anggota untuk menjadikannya pemilik atau mengeluarkannya.",
+      'tr':
+          "Grubu açın ve bir üyeyi sahip yapmak veya çıkarmak için uzun basın.",
+      'fa':
+          "گروه را باز کنید و روی یک عضو فشار طولانی بدهید تا مالک شود یا حذف گردد.",
+      'hi':
+          "ग्रुप खोलें और मालिक बनाने या हटाने के लिए किसी सदस्य को लंबे समय तक दबाएँ।",
+      'ms':
+          "Buka kumpulan dan tekan lama ahli untuk menjadikannya pemilik atau membuangnya.",
+      'fr':
+          "Ouvrez le groupe et appuyez longuement sur un membre pour en faire le propriétaire ou le retirer.",
     },
     'Open-Source Licenses': {
       'ar': "تراخيص المصدر المفتوح",
@@ -2403,14 +2493,22 @@ class AppTranslations {
       'fr': "Partiel",
     },
     'People can find this group by name and request to join. Owners approve.': {
-      'ar': "يمكن للأشخاص العثور على هذه المجموعة بالاسم وطلب الانضمام. المالكون يوافقون.",
-      'bn': "মানুষ নাম দিয়ে এই গ্রুপটি খুঁজে পেতে পারে এবং যোগদানের অনুরোধ করতে পারে। মালিকরা অনুমোদন করেন।",
-      'id': "Orang dapat menemukan grup ini berdasarkan nama dan minta bergabung. Pemilik menyetujui.",
-      'tr': "İnsanlar bu grubu isimle bulup katılmak için talep gönderebilir. Sahipler onaylar.",
-      'fa': "افراد می‌توانند این گروه را با نام پیدا کنند و درخواست پیوستن دهند. مالکان تأیید می‌کنند.",
-      'hi': "लोग नाम से यह ग्रुप खोजकर शामिल होने का अनुरोध कर सकते हैं। मालिक स्वीकृत करते हैं।",
-      'ms': "Orang boleh mencari kumpulan ini mengikut nama dan meminta untuk menyertai. Pemilik meluluskan.",
-      'fr': "Les personnes peuvent trouver ce groupe par son nom et demander à le rejoindre. Les propriétaires approuvent.",
+      'ar':
+          "يمكن للأشخاص العثور على هذه المجموعة بالاسم وطلب الانضمام. المالكون يوافقون.",
+      'bn':
+          "মানুষ নাম দিয়ে এই গ্রুপটি খুঁজে পেতে পারে এবং যোগদানের অনুরোধ করতে পারে। মালিকরা অনুমোদন করেন।",
+      'id':
+          "Orang dapat menemukan grup ini berdasarkan nama dan minta bergabung. Pemilik menyetujui.",
+      'tr':
+          "İnsanlar bu grubu isimle bulup katılmak için talep gönderebilir. Sahipler onaylar.",
+      'fa':
+          "افراد می‌توانند این گروه را با نام پیدا کنند و درخواست پیوستن دهند. مالکان تأیید می‌کنند.",
+      'hi':
+          "लोग नाम से यह ग्रुप खोजकर शामिल होने का अनुरोध कर सकते हैं। मालिक स्वीकृत करते हैं।",
+      'ms':
+          "Orang boleh mencari kumpulan ini mengikut nama dan meminta untuk menyertai. Pemilik meluluskan.",
+      'fr':
+          "Les personnes peuvent trouver ce groupe par son nom et demander à le rejoindre. Les propriétaires approuvent.",
     },
     'Performance': {
       'ar': "الأداء",
@@ -2520,7 +2618,8 @@ class AppTranslations {
       'fa': "اوقات نماز به مکان شما نیاز دارد. یک گزینه انتخاب کنید.",
       'hi': "नमाज़ के समय के लिए आपके स्थान की आवश्यकता है। एक विकल्प चुनें।",
       'ms': "Waktu solat memerlukan lokasi anda. Pilih satu pilihan.",
-      'fr': "Les heures de prière ont besoin de votre position. Choisissez une option.",
+      'fr':
+          "Les heures de prière ont besoin de votre position. Choisissez une option.",
     },
     'Prayer times unavailable for this date.': {
       'ar': "أوقات الصلاة غير متاحة لهذا التاريخ.",
@@ -2633,14 +2732,22 @@ class AppTranslations {
       'fr': "Radio Coran",
     },
     'Quran text provided by Tanzil Project. Tanzil Quran Text is used under Creative Commons Attribution 3.0. https://tanzil.net/ Quran translations and Tafsir provided by Quran Foundation Content API. Ayat of the Day translations sourced via the Al Quran Cloud API (https://alquran.cloud) from published editions: Fateh Muhammad Jalandhry (Urdu), Saheeh International (English), Suhel Farooq Khan & Saifur Rahman Nadwi (Hindi), Kemenag (Indonesian). Adhkar (Hisnul Muslim) translations into Urdu, English, Hindi and Indonesian are generated using AI translation tools. Quran audio recitations provided by the Al Quran Cloud API (https://alquran.cloud) and streamed from the islamic.network CDN, which distributes them freely for public use. Live Quran Radio streams provided by MP3Quran.net (qurango.net). Adhan audio: Aishatu98, Wikimedia Commons, released under CC0 1.0 Universal. Source: https://commons.wikimedia.org/wiki/File:Adhan.ogg': {
-      'ar': "نص القرآن مقدم من مشروع تنزيل. يُستخدم نص تنزيل القرآني بموجب Creative Commons Attribution 3.0. https://tanzil.net/ ترجمات القرآن والتفسير مقدمة من واجهة Quran Foundation Content API. ترجمات آية اليوم مصدرها واجهة Al Quran Cloud API (https://alquran.cloud) من طبعات منشورة: فتح محمد جالندهرية (الأردوية)، صحيح إنترناشونال (الإنجليزية)، سهيل فاروق خان وسعيفر رحمن ندوي (الهندية)، كيمناغ (الإندونيسية). ترجمات الأذكار (حصن المسلم) إلى الأردوية والإنجليزية والهندية والإندونيسية مولّدة باستخدام أدوات الترجمة بالذكاء الاصطناعي. التلاوات الصوتية للقرآن مقدمة من Al Quran Cloud API (https://alquran.cloud) وبثت من خادم islamic.network CDN، الذي يوزعها مجانًا للاستخدام العام. بث راديو القرآن المباشر مقدم من MP3Quran.net (qurango.net). صوت الأذان: Aishatu98، ويكيميديا كومنز، منشور بموجب CC0 1.0 عالمي. المصدر: https://commons.wikimedia.org/wiki/File:Adhan.ogg",
-      'bn': "কুরআনের টেক্সট Tanzil প্রজেক্ট কর্তৃক প্রদত্ত। Tanzil Quran Text Creative Commons Attribution 3.0 অধীনে ব্যবহৃত হয়। https://tanzil.net/ কুরআনের অনুবাদ ও তাফসীর Quran Foundation Content API কর্তৃক প্রদত্ত। আজকের আয়াতের অনুবাদ Al Quran Cloud API (https://alquran.cloud) থেকে প্রকাশিত সংস্করণ থেকে নেওয়া: Fateh Muhammad Jalandhry (উর্দু), Saheeh International (ইংরেজি), Suhel Farooq Khan ও Saifur Rahman Nadwi (হিন্দি), Kemenag (ইন্দোনেশিয়ান)। আজকার (হিসনুল মুসলিম)-এর উর্দু, ইংরেজি, হিন্দি ও ইন্দোনেশিয়ান অনুবাদ AI অনুবাদ টুল ব্যবহার করে তৈরি। কুরআনের অডিও তিলাওয়াত Al Quran Cloud API (https://alquran.cloud) দ্বারা প্রদত্ত এবং islamic.network CDN থেকে স্ট্রিম করা হয়, যা সেগুলি সর্বসাধারণের বিনামূল্যে বিতরণ করে। লাইভ কুরআন রেডিও MP3Quran.net (qurango.net) দ্বারা সরবরাহকৃত। আজান অডিও: Aishatu98, Wikimedia Commons, CC0 1.0 Universal দ্বারা মুক্ত। সূত্র: https://commons.wikimedia.org/wiki/File:Adhan.ogg",
-      'id': "Teks Al-Quran disediakan oleh Tanzil Project. Teks Al-Quran Tanzil digunakan di bawah Creative Commons Attribution 3.0. https://tanzil.net/ Terjemahan Al-Quran dan Tafsir disediakan oleh Quran Foundation Content API. Terjemahan Ayat Hari Ini bersumber melalui Al Quran Cloud API (https://alquran.cloud) dari edisi terbitan: Fateh Muhammad Jalandhry (Urdu), Saheeh International (Inggris), Suhel Farooq Khan & Saifur Rahman Nadwi (Hindi), Kemenag (Indonesia). Terjemahan Adzkar (Hisnul Muslim) ke Urdu, Inggris, Hindi, dan Indonesia dihasilkan menggunakan alat terjemahan AI. Rekaman audio Al-Quran disediakan oleh Al Quran Cloud API (https://alquran.cloud) dan dialirkan dari CDN islamic.network, yang mendistribusikannya secara gratis untuk penggunaan publik. Siaran Radio Al-Quran langsung disediakan oleh MP3Quran.net (qurango.net). Audio adzan: Aishatu98, Wikimedia Commons, dirilis di bawah CC0 1.0 Universal. Sumber: https://commons.wikimedia.org/wiki/File:Adhan.ogg",
-      'tr': "Kuran metni Tanzil Projesi tarafından sağlanmıştır. Tanzil Kuran Metni Creative Commons Atıf 3.0 kapsamında kullanılmaktadır. https://tanzil.net/ Kuran çevirileri ve Tefsir Quran Foundation Content API tarafından sağlanmaktadır. Günlük Ayet çevirileri Al Quran Cloud API (https://alquran.cloud) aracılığıyla yayınlanmış baskılardan alınmıştır: Fateh Muhammad Jalandhry (Urdu), Saheeh International (İngilizce), Suhel Farooq Khan & Saifur Rahman Nadwi (Hintçe), Kemenag (Endonezce). Hisnul Muslim zikirlerinin Urdu, İngilizce, Hintçe ve Endonezce çevirileri yapay zekâ çeviri araçlarıyla üretilmiştir. Kuran sesli tilavetleri Al Quran Cloud API (https://alquran.cloud) tarafından sağlanır ve herkese açık kullanım için ücretsiz dağıtan islamic.network CDN üzerinden yayınlanır. Canlı Kuran Radyosu yayınları MP3Quran.net (qurango.net) tarafından sağlanır. Ezan sesi: Aishatu98, Wikimedia Commons, CC0 1.0 Universal kapsamında yayımlanmıştır. Kaynak: https://commons.wikimedia.org/wiki/File:Adhan.ogg",
-      'fa': "متن قرآن توسط پروژه تنزیل ارائه شده است. متن قرآن تنزیل تحت مجوز Creative Commons Attribution 3.0 استفاده می‌شود. https://tanzil.net/ ترجمه‌های قرآن و تفسیر توسط Quran Foundation Content API ارائه می‌شود. ترجمه‌های آیه روز از طریق Al Quran Cloud API (https://alquran.cloud) از نسخه‌های منتشرشده: فتح محمد جالندهری (اردو)، صحیح بین‌المللی (انگلیسی)، سهیل فاروق خان و سعیفر رحمان ندوی (هندی)، کمناگ (اندونزیایی). ترجمه‌های اذکار (حصن المسلم) به اردو، انگلیسی، هندی و اندونزیایی با ابزارهای ترجمه هوش مصنوعی تولید شده‌اند. تلاوتهای صوتی قرآن توسط Al Quran Cloud API (https://alquran.cloud) ارائه و از CDN شبکه islamic.network پخش می‌شود که آن‌ها را رایگان برای استفاده عمومی توزیع می‌کند. پخش زنده رادیو قرآن توسط MP3Quran.net (qurango.net) ارائه می‌شود. صدای اذان: Aishatu98، ویکی‌مدیا کامنز، منتشرشده تحت CC0 1.0 جهانی. منبع: https://commons.wikimedia.org/wiki/File:Adhan.ogg",
-      'hi': "कुरान टेक्स्ट Tanzil प्रोजेक्ट द्वारा प्रदान किया गया है। Tanzil Quran Text Creative Commons Attribution 3.0 के तहत उपयोग किया जाता है। https://tanzil.net/ कुरान के अनुवाद और तफ़सीर Quran Foundation Content API द्वारा प्रदान किए गए हैं। आज की आयत के अनुवाद Al Quran Cloud API (https://alquran.cloud) से प्रकाशित संस्करणों से: Fateh Muhammad Jalandhry (उर्दू), Saheeh International (अंग्रेज़ी), Suhel Farooq Khan और Saifur Rahman Nadwi (हिंदी), Kemenag (इंडोनेशियाई)। अज़कार (हिस्नुल मुस्लिम) के उर्दू, अंग्रेज़ी, हिंदी और इंडोनेशियाई अनुवाद AI अनुवाद उपकरणों से बनाए गए हैं। कुरान की ऑडियो तिलावत Al Quran Cloud API (https://alquran.cloud) द्वारा प्रदान की जाती है और islamic.network CDN से स्ट्रीम होती है, जो उन्हें सार्वजनिक उपयोग के लिए मुफ़्त वितरित करता है। लाइव कुरान रेडियो स्ट्रीम MP3Quran.net (qurango.net) द्वारा प्रदान की जाती हैं। अज़ान ऑडियो: Aishatu98, Wikimedia Commons, CC0 1.0 Universal के तहत जारी। स्रोत: https://commons.wikimedia.org/wiki/File:Adhan.ogg",
-      'ms': "Teks Al-Quran disediakan oleh Tanzil Project. Teks Al-Quran Tanzil digunakan di bawah Creative Commons Attribution 3.0. https://tanzil.net/ Terjemahan Al-Quran dan Tafsir disediakan oleh Quran Foundation Content API. Terjemahan Ayat Hari Ini sumbernya melalui Al Quran Cloud API (https://alquran.cloud) dari edisi terbitan: Fateh Muhammad Jalandhry (Urdu), Saheeh International (Inggeris), Suhel Farooq Khan & Saifur Rahman Nadwi (Hindi), Kemenag (Indonesia). Terjemahan Zikir (Hisnul Muslim) ke Urdu, Inggeris, Hindi dan Indonesia dijana menggunakan alat terjemahan AI. Rakaman audio Al-Quran disediakan oleh Al Quran Cloud API (https://alquran.cloud) dan distrim dari CDN islamic.network, yang mengedarkannya secara percuma untuk kegunaan awam. Siaran Radio Al-Quran langsung disediakan oleh MP3Quran.net (qurango.net). Audio azan: Aishatu98, Wikimedia Commons, dikeluarkan di bawah CC0 1.0 Universal. Sumber: https://commons.wikimedia.org/wiki/File:Adhan.ogg",
-      'fr': "Le texte coranique est fourni par le projet Tanzil. Le texte coranique Tanzil est utilisé sous licence Creative Commons Attribution 3.0. https://tanzil.net/ Les traductions du Coran et le tafsir sont fournis par l'API Quran Foundation Content API. Les traductions du verset du jour proviennent via l'API Al Quran Cloud (https://alquran.cloud) d'éditions publiées : Fateh Muhammad Jalandhry (ourdou), Saheeh International (anglais), Suhel Farooq Khan & Saifur Rahman Nadwi (hindi), Kemenag (indonésien). Les traductions des Adhkar (Hisnul Muslim) en ourdou, anglais, hindi et indonésien sont générées à l'aide d'outils de traduction IA. Les récitations audio du Coran sont fournies par l'API Al Quran Cloud (https://alquran.cloud) et diffusées via le CDN islamic.network, qui les distribue gratuitement pour un usage public. Les flux de la radio Coran en direct sont fournis par MP3Quran.net (qurango.net). Audio de l'adhan : Aishatu98, Wikimedia Commons, publié sous CC0 1.0 Universal. Source : https://commons.wikimedia.org/wiki/File:Adhan.ogg",
+      'ar':
+          "نص القرآن مقدم من مشروع تنزيل. يُستخدم نص تنزيل القرآني بموجب Creative Commons Attribution 3.0. https://tanzil.net/ ترجمات القرآن والتفسير مقدمة من واجهة Quran Foundation Content API. ترجمات آية اليوم مصدرها واجهة Al Quran Cloud API (https://alquran.cloud) من طبعات منشورة: فتح محمد جالندهرية (الأردوية)، صحيح إنترناشونال (الإنجليزية)، سهيل فاروق خان وسعيفر رحمن ندوي (الهندية)، كيمناغ (الإندونيسية). ترجمات الأذكار (حصن المسلم) إلى الأردوية والإنجليزية والهندية والإندونيسية مولّدة باستخدام أدوات الترجمة بالذكاء الاصطناعي. التلاوات الصوتية للقرآن مقدمة من Al Quran Cloud API (https://alquran.cloud) وبثت من خادم islamic.network CDN، الذي يوزعها مجانًا للاستخدام العام. بث راديو القرآن المباشر مقدم من MP3Quran.net (qurango.net). صوت الأذان: Aishatu98، ويكيميديا كومنز، منشور بموجب CC0 1.0 عالمي. المصدر: https://commons.wikimedia.org/wiki/File:Adhan.ogg",
+      'bn':
+          "কুরআনের টেক্সট Tanzil প্রজেক্ট কর্তৃক প্রদত্ত। Tanzil Quran Text Creative Commons Attribution 3.0 অধীনে ব্যবহৃত হয়। https://tanzil.net/ কুরআনের অনুবাদ ও তাফসীর Quran Foundation Content API কর্তৃক প্রদত্ত। আজকের আয়াতের অনুবাদ Al Quran Cloud API (https://alquran.cloud) থেকে প্রকাশিত সংস্করণ থেকে নেওয়া: Fateh Muhammad Jalandhry (উর্দু), Saheeh International (ইংরেজি), Suhel Farooq Khan ও Saifur Rahman Nadwi (হিন্দি), Kemenag (ইন্দোনেশিয়ান)। আজকার (হিসনুল মুসলিম)-এর উর্দু, ইংরেজি, হিন্দি ও ইন্দোনেশিয়ান অনুবাদ AI অনুবাদ টুল ব্যবহার করে তৈরি। কুরআনের অডিও তিলাওয়াত Al Quran Cloud API (https://alquran.cloud) দ্বারা প্রদত্ত এবং islamic.network CDN থেকে স্ট্রিম করা হয়, যা সেগুলি সর্বসাধারণের বিনামূল্যে বিতরণ করে। লাইভ কুরআন রেডিও MP3Quran.net (qurango.net) দ্বারা সরবরাহকৃত। আজান অডিও: Aishatu98, Wikimedia Commons, CC0 1.0 Universal দ্বারা মুক্ত। সূত্র: https://commons.wikimedia.org/wiki/File:Adhan.ogg",
+      'id':
+          "Teks Al-Quran disediakan oleh Tanzil Project. Teks Al-Quran Tanzil digunakan di bawah Creative Commons Attribution 3.0. https://tanzil.net/ Terjemahan Al-Quran dan Tafsir disediakan oleh Quran Foundation Content API. Terjemahan Ayat Hari Ini bersumber melalui Al Quran Cloud API (https://alquran.cloud) dari edisi terbitan: Fateh Muhammad Jalandhry (Urdu), Saheeh International (Inggris), Suhel Farooq Khan & Saifur Rahman Nadwi (Hindi), Kemenag (Indonesia). Terjemahan Adzkar (Hisnul Muslim) ke Urdu, Inggris, Hindi, dan Indonesia dihasilkan menggunakan alat terjemahan AI. Rekaman audio Al-Quran disediakan oleh Al Quran Cloud API (https://alquran.cloud) dan dialirkan dari CDN islamic.network, yang mendistribusikannya secara gratis untuk penggunaan publik. Siaran Radio Al-Quran langsung disediakan oleh MP3Quran.net (qurango.net). Audio adzan: Aishatu98, Wikimedia Commons, dirilis di bawah CC0 1.0 Universal. Sumber: https://commons.wikimedia.org/wiki/File:Adhan.ogg",
+      'tr':
+          "Kuran metni Tanzil Projesi tarafından sağlanmıştır. Tanzil Kuran Metni Creative Commons Atıf 3.0 kapsamında kullanılmaktadır. https://tanzil.net/ Kuran çevirileri ve Tefsir Quran Foundation Content API tarafından sağlanmaktadır. Günlük Ayet çevirileri Al Quran Cloud API (https://alquran.cloud) aracılığıyla yayınlanmış baskılardan alınmıştır: Fateh Muhammad Jalandhry (Urdu), Saheeh International (İngilizce), Suhel Farooq Khan & Saifur Rahman Nadwi (Hintçe), Kemenag (Endonezce). Hisnul Muslim zikirlerinin Urdu, İngilizce, Hintçe ve Endonezce çevirileri yapay zekâ çeviri araçlarıyla üretilmiştir. Kuran sesli tilavetleri Al Quran Cloud API (https://alquran.cloud) tarafından sağlanır ve herkese açık kullanım için ücretsiz dağıtan islamic.network CDN üzerinden yayınlanır. Canlı Kuran Radyosu yayınları MP3Quran.net (qurango.net) tarafından sağlanır. Ezan sesi: Aishatu98, Wikimedia Commons, CC0 1.0 Universal kapsamında yayımlanmıştır. Kaynak: https://commons.wikimedia.org/wiki/File:Adhan.ogg",
+      'fa':
+          "متن قرآن توسط پروژه تنزیل ارائه شده است. متن قرآن تنزیل تحت مجوز Creative Commons Attribution 3.0 استفاده می‌شود. https://tanzil.net/ ترجمه‌های قرآن و تفسیر توسط Quran Foundation Content API ارائه می‌شود. ترجمه‌های آیه روز از طریق Al Quran Cloud API (https://alquran.cloud) از نسخه‌های منتشرشده: فتح محمد جالندهری (اردو)، صحیح بین‌المللی (انگلیسی)، سهیل فاروق خان و سعیفر رحمان ندوی (هندی)، کمناگ (اندونزیایی). ترجمه‌های اذکار (حصن المسلم) به اردو، انگلیسی، هندی و اندونزیایی با ابزارهای ترجمه هوش مصنوعی تولید شده‌اند. تلاوتهای صوتی قرآن توسط Al Quran Cloud API (https://alquran.cloud) ارائه و از CDN شبکه islamic.network پخش می‌شود که آن‌ها را رایگان برای استفاده عمومی توزیع می‌کند. پخش زنده رادیو قرآن توسط MP3Quran.net (qurango.net) ارائه می‌شود. صدای اذان: Aishatu98، ویکی‌مدیا کامنز، منتشرشده تحت CC0 1.0 جهانی. منبع: https://commons.wikimedia.org/wiki/File:Adhan.ogg",
+      'hi':
+          "कुरान टेक्स्ट Tanzil प्रोजेक्ट द्वारा प्रदान किया गया है। Tanzil Quran Text Creative Commons Attribution 3.0 के तहत उपयोग किया जाता है। https://tanzil.net/ कुरान के अनुवाद और तफ़सीर Quran Foundation Content API द्वारा प्रदान किए गए हैं। आज की आयत के अनुवाद Al Quran Cloud API (https://alquran.cloud) से प्रकाशित संस्करणों से: Fateh Muhammad Jalandhry (उर्दू), Saheeh International (अंग्रेज़ी), Suhel Farooq Khan और Saifur Rahman Nadwi (हिंदी), Kemenag (इंडोनेशियाई)। अज़कार (हिस्नुल मुस्लिम) के उर्दू, अंग्रेज़ी, हिंदी और इंडोनेशियाई अनुवाद AI अनुवाद उपकरणों से बनाए गए हैं। कुरान की ऑडियो तिलावत Al Quran Cloud API (https://alquran.cloud) द्वारा प्रदान की जाती है और islamic.network CDN से स्ट्रीम होती है, जो उन्हें सार्वजनिक उपयोग के लिए मुफ़्त वितरित करता है। लाइव कुरान रेडियो स्ट्रीम MP3Quran.net (qurango.net) द्वारा प्रदान की जाती हैं। अज़ान ऑडियो: Aishatu98, Wikimedia Commons, CC0 1.0 Universal के तहत जारी। स्रोत: https://commons.wikimedia.org/wiki/File:Adhan.ogg",
+      'ms':
+          "Teks Al-Quran disediakan oleh Tanzil Project. Teks Al-Quran Tanzil digunakan di bawah Creative Commons Attribution 3.0. https://tanzil.net/ Terjemahan Al-Quran dan Tafsir disediakan oleh Quran Foundation Content API. Terjemahan Ayat Hari Ini sumbernya melalui Al Quran Cloud API (https://alquran.cloud) dari edisi terbitan: Fateh Muhammad Jalandhry (Urdu), Saheeh International (Inggeris), Suhel Farooq Khan & Saifur Rahman Nadwi (Hindi), Kemenag (Indonesia). Terjemahan Zikir (Hisnul Muslim) ke Urdu, Inggeris, Hindi dan Indonesia dijana menggunakan alat terjemahan AI. Rakaman audio Al-Quran disediakan oleh Al Quran Cloud API (https://alquran.cloud) dan distrim dari CDN islamic.network, yang mengedarkannya secara percuma untuk kegunaan awam. Siaran Radio Al-Quran langsung disediakan oleh MP3Quran.net (qurango.net). Audio azan: Aishatu98, Wikimedia Commons, dikeluarkan di bawah CC0 1.0 Universal. Sumber: https://commons.wikimedia.org/wiki/File:Adhan.ogg",
+      'fr':
+          "Le texte coranique est fourni par le projet Tanzil. Le texte coranique Tanzil est utilisé sous licence Creative Commons Attribution 3.0. https://tanzil.net/ Les traductions du Coran et le tafsir sont fournis par l'API Quran Foundation Content API. Les traductions du verset du jour proviennent via l'API Al Quran Cloud (https://alquran.cloud) d'éditions publiées : Fateh Muhammad Jalandhry (ourdou), Saheeh International (anglais), Suhel Farooq Khan & Saifur Rahman Nadwi (hindi), Kemenag (indonésien). Les traductions des Adhkar (Hisnul Muslim) en ourdou, anglais, hindi et indonésien sont générées à l'aide d'outils de traduction IA. Les récitations audio du Coran sont fournies par l'API Al Quran Cloud (https://alquran.cloud) et diffusées via le CDN islamic.network, qui les distribue gratuitement pour un usage public. Les flux de la radio Coran en direct sont fournis par MP3Quran.net (qurango.net). Audio de l'adhan : Aishatu98, Wikimedia Commons, publié sous CC0 1.0 Universal. Source : https://commons.wikimedia.org/wiki/File:Adhan.ogg",
     },
     'Radio': {
       'ar': "راديو",
@@ -2664,13 +2771,20 @@ class AppTranslations {
     },
     'Read our privacy policy to understand how we handle your data.': {
       'ar': "اقرأ سياسة الخصوصية الخاصة بنا لتفهم كيفية تعاملنا مع بياناتك.",
-      'bn': "আমরা আপনার ডেটা কীভাবে পরিচালনা করি তা বুঝতে আমাদের প্রাইভেসি পলিসি পড়ুন।",
-      'id': "Baca kebijakan privasi kami untuk memahami cara kami menangani data Anda.",
-      'tr': "Verilerinizi nasıl ele aldığımızı anlamak için gizlilik politikamızı okuyun.",
-      'fa': "برای درک نحوه مدیریت داده‌های شما، سیاست حفظ حریم خصوصی ما را بخوانید.",
-      'hi': "हम आपका डेटा कैसे संभालते हैं यह समझने के लिए हमारी गोपनीयता नीति पढ़ें।",
-      'ms': "Baca dasar privasi kami untuk memahami cara kami mengendalikan data anda.",
-      'fr': "Lisez notre politique de confidentialité pour comprendre comment nous traitons vos données.",
+      'bn':
+          "আমরা আপনার ডেটা কীভাবে পরিচালনা করি তা বুঝতে আমাদের প্রাইভেসি পলিসি পড়ুন।",
+      'id':
+          "Baca kebijakan privasi kami untuk memahami cara kami menangani data Anda.",
+      'tr':
+          "Verilerinizi nasıl ele aldığımızı anlamak için gizlilik politikamızı okuyun.",
+      'fa':
+          "برای درک نحوه مدیریت داده‌های شما، سیاست حفظ حریم خصوصی ما را بخوانید.",
+      'hi':
+          "हम आपका डेटा कैसे संभालते हैं यह समझने के लिए हमारी गोपनीयता नीति पढ़ें।",
+      'ms':
+          "Baca dasar privasi kami untuk memahami cara kami mengendalikan data anda.",
+      'fr':
+          "Lisez notre politique de confidentialité pour comprendre comment nous traitons vos données.",
     },
     'Read the Holy Quran': {
       'ar': "اقرأ القرآن الكريم",
@@ -2910,7 +3024,8 @@ class AppTranslations {
       'fa': "گوشی خود را بچرخانید تا نشانگر کعبه به سمت قبله باشد",
       'hi': "काबा का निशान किबला की ओर इशारा करे तब तक फ़ोन घुमाएँ",
       'ms': "Pusing telefon anda sehingga penanda Kaabah menunjuk ke Kiblat",
-      'fr': "Tournez votre téléphone jusqu'à ce que le repère de la Kaaba pointe vers la Qibla",
+      'fr':
+          "Tournez votre téléphone jusqu'à ce que le repère de la Kaaba pointe vers la Qibla",
     },
     'S': {
       'ar': "ح",
@@ -3244,13 +3359,16 @@ class AppTranslations {
     },
     'Signed in as {name}. Please close and reopen the app.': {
       'ar': "تم تسجيل الدخول باسم {name}. يرجى إغلاق التطبيق وإعادة فتحه.",
-      'bn': "{name} হিসেবে সাইন ইন হয়েছে। অনুগ্রহ করে অ্যাপটি বন্ধ করে আবার খুলুন।",
+      'bn':
+          "{name} হিসেবে সাইন ইন হয়েছে। অনুগ্রহ করে অ্যাপটি বন্ধ করে আবার খুলুন।",
       'id': "Masuk sebagai {name}. Silakan tutup dan buka ulang aplikasi.",
-      'tr': "{name} olarak giriş yapıldı. Lütfen uygulamayı kapatıp yeniden açın.",
+      'tr':
+          "{name} olarak giriş yapıldı. Lütfen uygulamayı kapatıp yeniden açın.",
       'fa': "با نام {name} وارد شدید. لطفاً برنامه را بسته و دوباره باز کنید.",
       'hi': "{name} के रूप में साइन इन हुआ। कृपया ऐप बंद करके फिर से खोलें।",
       'ms': "Log masuk sebagai {name}. Sila tutup dan buka semula aplikasi.",
-      'fr': "Connecté en tant que {name}. Veuillez fermer et rouvrir l'application.",
+      'fr':
+          "Connecté en tant que {name}. Veuillez fermer et rouvrir l'application.",
     },
     'Sign-in failed': {
       'ar': "فشل تسجيل الدخول",
@@ -3554,23 +3672,37 @@ class AppTranslations {
     },
     'The group stops counting new days. History is preserved for everyone.': {
       'ar': "تتوقف المجموعة عن احتساب الأيام الجديدة. يُحفظ التاريخ للجميع.",
-      'bn': "গ্রুপ নতুন দিন গোনা বন্ধ করে দেয়। ইতিহাস সবার জন্য সংরক্ষিত থাকে।",
-      'id': "Grup berhenti menghitung hari baru. Riwayat tetap tersimpan untuk semua.",
+      'bn':
+          "গ্রুপ নতুন দিন গোনা বন্ধ করে দেয়। ইতিহাস সবার জন্য সংরক্ষিত থাকে।",
+      'id':
+          "Grup berhenti menghitung hari baru. Riwayat tetap tersimpan untuk semua.",
       'tr': "Grup yeni günleri saymayı bırakır. Geçmiş herkes için korunur.",
-      'fa': "گروه شمارش روزهای جدید را متوقف می‌کند. تاریخچه برای همه حفظ می‌شود.",
-      'hi': "ग्रुप नए दिन गिनना बंद कर देता है। इतिहास सभी के लिए सुरक्षित रहता है।",
-      'ms': "Kumpulan berhenti mengira hari baharu. Sejarah dikekalkan untuk semua.",
-      'fr': "Le groupe cesse de compter les nouveaux jours. L'historique est préservé pour tous.",
+      'fa':
+          "گروه شمارش روزهای جدید را متوقف می‌کند. تاریخچه برای همه حفظ می‌شود.",
+      'hi':
+          "ग्रुप नए दिन गिनना बंद कर देता है। इतिहास सभी के लिए सुरक्षित रहता है।",
+      'ms':
+          "Kumpulan berhenti mengira hari baharu. Sejarah dikekalkan untuk semua.",
+      'fr':
+          "Le groupe cesse de compter les nouveaux jours. L'historique est préservé pour tous.",
     },
     'The old code stops working. People you already invited need the new one.': {
-      'ar': "يتوقف الرمز القديم عن العمل. الأشخاص الذين دعوتهم بالفعل بحاجة إلى الجديد.",
-      'bn': "পুরনো কোডটি কাজ করা বন্ধ করে দেয়। আপনি যাদের আগে আমন্ত্রণ জানিয়েছেন তাদের নতুনটি প্রয়োজন।",
-      'id': "Kode lama berhenti berfungsi. Orang yang sudah Anda undang memerlukan yang baru.",
-      'tr': "Eski kod çalışmıyor. Zaten davet ettiğiniz kişilerin yenisine ihtiyacı var.",
-      'fa': "کد قدیمی از کار می‌افتد. کسانی که قبلاً دعوت کرده‌اید به کد جدید نیاز دارند.",
-      'hi': "पुराना कोड काम करना बंद कर देता है। जिन्हें आप पहले आमंत्रित कर चुके हैं उन्हें नया चाहिए।",
-      'ms': "Kod lama berhenti berfungsi. Orang yang sudah anda jemput memerlukan yang baharu.",
-      'fr': "L'ancien code cesse de fonctionner. Les personnes que vous avez déjà invitées ont besoin du nouveau.",
+      'ar':
+          "يتوقف الرمز القديم عن العمل. الأشخاص الذين دعوتهم بالفعل بحاجة إلى الجديد.",
+      'bn':
+          "পুরনো কোডটি কাজ করা বন্ধ করে দেয়। আপনি যাদের আগে আমন্ত্রণ জানিয়েছেন তাদের নতুনটি প্রয়োজন।",
+      'id':
+          "Kode lama berhenti berfungsi. Orang yang sudah Anda undang memerlukan yang baru.",
+      'tr':
+          "Eski kod çalışmıyor. Zaten davet ettiğiniz kişilerin yenisine ihtiyacı var.",
+      'fa':
+          "کد قدیمی از کار می‌افتد. کسانی که قبلاً دعوت کرده‌اید به کد جدید نیاز دارند.",
+      'hi':
+          "पुराना कोड काम करना बंद कर देता है। जिन्हें आप पहले आमंत्रित कर चुके हैं उन्हें नया चाहिए।",
+      'ms':
+          "Kod lama berhenti berfungsi. Orang yang sudah anda jemput memerlukan yang baharu.",
+      'fr':
+          "L'ancien code cesse de fonctionner. Les personnes que vous avez déjà invitées ont besoin du nouveau.",
     },
     'They got enough reminders for today': {
       'ar': "حصلوا على تذكيرات كافية لليوم",
@@ -3585,22 +3717,35 @@ class AppTranslations {
     'This app uses the following open-source packages and datasets:': {
       'ar': "يستخدم هذا التطبيق الحزم ومجموعات البيانات مفتوحة المصدر التالية:",
       'bn': "এই অ্যাপটি নিম্নলিখিত ওপন-সোর্স প্যাকেজ ও ডেটাসেট ব্যবহার করে:",
-      'id': "Aplikasi ini menggunakan paket dan kumpulan data sumber terbuka berikut:",
-      'tr': "Bu uygulama aşağıdaki açık kaynak paketleri ve veri kümelerini kullanır:",
-      'fa': "این برنامه از بسته‌ها و مجموعه‌داده‌های متن‌باز زیر استفاده می‌کند:",
+      'id':
+          "Aplikasi ini menggunakan paket dan kumpulan data sumber terbuka berikut:",
+      'tr':
+          "Bu uygulama aşağıdaki açık kaynak paketleri ve veri kümelerini kullanır:",
+      'fa':
+          "این برنامه از بسته‌ها و مجموعه‌داده‌های متن‌باز زیر استفاده می‌کند:",
       'hi': "यह ऐप निम्नलिखित ओपन-सोर्स पैकेज और डेटासेट का उपयोग करता है:",
-      'ms': "Aplikasi ini menggunakan pakej dan set data sumber terbuka berikut:",
-      'fr': "Cette application utilise les paquets et jeux de données open source suivants :",
+      'ms':
+          "Aplikasi ini menggunakan pakej dan set data sumber terbuka berikut:",
+      'fr':
+          "Cette application utilise les paquets et jeux de données open source suivants :",
     },
     'This deletes all members, history and streak progress for everyone. This cannot be undone.': {
-      'ar': "سيؤدي هذا إلى حذف جميع الأعضاء والسجل وتقدم السلسلة للجميع. لا يمكن التراجع عن ذلك.",
-      'bn': "এটি সবার জন্য সব সদস্য, ইতিহাস ও স্ট্রিক অগ্রগতি মুছে ফেলবে। এটি ফিরিয়ে আনা যাবে না।",
-      'id': "Ini menghapus semua anggota, riwayat, dan progres streak untuk semua orang. Tindakan ini tidak dapat dibatalkan.",
-      'tr': "Bu, herkes için tüm üyeleri, geçmişi ve seri ilerlemesini siler. Bu işlem geri alınamaz.",
-      'fa': "این کار همه اعضا، تاریخچه و پیشرفت زنجیره را برای همه حذف می‌کند. این عمل قابل بازگشت نیست.",
-      'hi': "यह सभी के लिए सभी सदस्य, इतिहास और स्ट्रीक प्रगति हटा देगा। इसे वापस नहीं लाया जा सकता।",
-      'ms': "Ini memadam semua ahli, sejarah dan kemajuan streak untuk semua orang. Tindakan ini tidak boleh dibatalkan.",
-      'fr': "Cela supprime tous les membres, l'historique et la progression de la série pour tout le monde. Cette action est irréversible.",
+      'ar':
+          "سيؤدي هذا إلى حذف جميع الأعضاء والسجل وتقدم السلسلة للجميع. لا يمكن التراجع عن ذلك.",
+      'bn':
+          "এটি সবার জন্য সব সদস্য, ইতিহাস ও স্ট্রিক অগ্রগতি মুছে ফেলবে। এটি ফিরিয়ে আনা যাবে না।",
+      'id':
+          "Ini menghapus semua anggota, riwayat, dan progres streak untuk semua orang. Tindakan ini tidak dapat dibatalkan.",
+      'tr':
+          "Bu, herkes için tüm üyeleri, geçmişi ve seri ilerlemesini siler. Bu işlem geri alınamaz.",
+      'fa':
+          "این کار همه اعضا، تاریخچه و پیشرفت زنجیره را برای همه حذف می‌کند. این عمل قابل بازگشت نیست.",
+      'hi':
+          "यह सभी के लिए सभी सदस्य, इतिहास और स्ट्रीक प्रगति हटा देगा। इसे वापस नहीं लाया जा सकता।",
+      'ms':
+          "Ini memadam semua ahli, sejarah dan kemajuan streak untuk semua orang. Tindakan ini tidak boleh dibatalkan.",
+      'fr':
+          "Cela supprime tous les membres, l'historique et la progression de la série pour tout le monde. Cette action est irréversible.",
     },
     'This invite code doesn’t exist or the group was archived.': {
       'ar': "رمز الدعوة هذا غير موجود أو تم أرشفة المجموعة.",
@@ -3613,24 +3758,38 @@ class AppTranslations {
       'fr': "Ce code d'invitation n'existe pas ou le groupe a été archivé.",
     },
     'This will permanently delete your account and all associated data from our servers, including:\n\n': {
-      'ar': "سيؤدي هذا إلى حذف حسابك وجميع البيانات المرتبطة به نهائيًا من خوادمنا، بما في ذلك:\n\n",
-      'bn': "এটি আপনার অ্যাকাউন্ট এবং আমাদের সার্ভার থেকে সমস্ত সম্পর্কিত ডেটা স্থায়ীভাবে মুছে ফেলবে, যার মধ্যে রয়েছে:\n\n",
-      'id': "Ini akan menghapus akun Anda dan semua data terkait dari server kami secara permanen, termasuk:\n\n",
-      'tr': "Bu, hesabınızı ve sunucularımızdaki tüm ilgili verileri kalıcı olarak silecektir, şunlar dahil:\n\n",
-      'fa': "این کار حساب شما و همه داده‌های مرتبط با آن را برای همیشه از سرورهای ما حذف می‌کند، از جمله:\n\n",
-      'hi': "यह आपका खाता और हमारे सर्वर से सभी संबंधित डेटा स्थायी रूप से हटा देगा, जिसमें शामिल हैं:\n\n",
-      'ms': "Ini akan memadamkan akaun anda dan semua data berkaitan dari pelayan kami secara kekal, termasuk:\n\n",
-      'fr': "Cela supprimera définitivement votre compte et toutes les données associées de nos serveurs, y compris :\n\n",
+      'ar':
+          "سيؤدي هذا إلى حذف حسابك وجميع البيانات المرتبطة به نهائيًا من خوادمنا، بما في ذلك:\n\n",
+      'bn':
+          "এটি আপনার অ্যাকাউন্ট এবং আমাদের সার্ভার থেকে সমস্ত সম্পর্কিত ডেটা স্থায়ীভাবে মুছে ফেলবে, যার মধ্যে রয়েছে:\n\n",
+      'id':
+          "Ini akan menghapus akun Anda dan semua data terkait dari server kami secara permanen, termasuk:\n\n",
+      'tr':
+          "Bu, hesabınızı ve sunucularımızdaki tüm ilgili verileri kalıcı olarak silecektir, şunlar dahil:\n\n",
+      'fa':
+          "این کار حساب شما و همه داده‌های مرتبط با آن را برای همیشه از سرورهای ما حذف می‌کند، از جمله:\n\n",
+      'hi':
+          "यह आपका खाता और हमारे सर्वर से सभी संबंधित डेटा स्थायी रूप से हटा देगा, जिसमें शामिल हैं:\n\n",
+      'ms':
+          "Ini akan memadamkan akaun anda dan semua data berkaitan dari pelayan kami secara kekal, termasuk:\n\n",
+      'fr':
+          "Cela supprimera définitivement votre compte et toutes les données associées de nos serveurs, y compris :\n\n",
     },
     'Tick five prayers a day. Your streak grows with every complete day.': {
       'ar': "أشطب خمس صلوات يوميًا. تنمو سلسلتك مع كل يوم مكتمل.",
-      'bn': "প্রতিদিন পাঁচটি নামাজ টিক করুন। প্রতিটি সম্পূর্ণ দিনের সাথে আপনার স্ট্রিক বাড়ে।",
-      'id': "Centang lima sholat setiap hari. Streak Anda tumbuh dengan setiap hari yang penuh.",
+      'bn':
+          "প্রতিদিন পাঁচটি নামাজ টিক করুন। প্রতিটি সম্পূর্ণ দিনের সাথে আপনার স্ট্রিক বাড়ে।",
+      'id':
+          "Centang lima sholat setiap hari. Streak Anda tumbuh dengan setiap hari yang penuh.",
       'tr': "Her gün beş namazı işaretleyin. Seriniz her tam günle büyür.",
-      'fa': "هر روز پنج نماز را علامت بزنید. زنجیره شما با هر روز کامل رشد می‌کند.",
-      'hi': "रोज़ पाँच नमाज़ों पर टिक करें। हर पूरे दिन के साथ आपकी स्ट्रीक बढ़ती है।",
-      'ms': "Tanda lima solat setiap hari. Streak anda bertambah dengan setiap hari yang lengkap.",
-      'fr': "Cochez cinq prières par jour. Votre série grandit avec chaque journée complète.",
+      'fa':
+          "هر روز پنج نماز را علامت بزنید. زنجیره شما با هر روز کامل رشد می‌کند.",
+      'hi':
+          "रोज़ पाँच नमाज़ों पर टिक करें। हर पूरे दिन के साथ आपकी स्ट्रीक बढ़ती है।",
+      'ms':
+          "Tanda lima solat setiap hari. Streak anda bertambah dengan setiap hari yang lengkap.",
+      'fr':
+          "Cochez cinq prières par jour. Votre série grandit avec chaque journée complète.",
     },
     'Timings & Qibla': {
       'ar': "الأوقات والقبلة",
@@ -3762,15 +3921,15 @@ class AppTranslations {
       'ms': "Guna Lokasi Ini",
       'fr': "Utiliser cette position",
     },
-    'Used for Fajr & Isha angles': {
-      'ar': "تُستخدم لزوايا الفجر والعشاء",
-      'bn': "ফজর ও ইশার কোণের জন্য ব্যবহৃত",
-      'id': "Digunakan untuk sudut Subuh & Isya",
-      'tr': "İmsak ve Yatsı açıları için kullanılır",
-      'fa': "برای زوایای فجر و عشاء استفاده می‌شود",
-      'hi': "फज्र और इशा के कोणों के लिए उपयोग",
-      'ms': "Digunakan untuk sudut Subuh & Isyak",
-      'fr': "Utilisé pour les angles de Fajr et Isha",
+    'Fajr, Isha & Maghrib timings': {
+      'ar': "أوقات الفجر والعشاء والمغرب",
+      'bn': "ফজর, ইশা ও মাগরিবের সময়",
+      'id': "Waktu Subuh, Isya & Maghrib",
+      'tr': "İmsak, Yatsı ve Akşam vakitleri",
+      'fa': "اوقات فجر، عشاء و مغرب",
+      'hi': "फज्र, इशा और मग़रिब के समय",
+      'ms': "Waktu Subuh, Isyak & Maghrib",
+      'fr': "Heures de Fajr, Isha et Maghrib",
     },
     'verses': {
       'ar': "آيات",
@@ -3853,14 +4012,22 @@ class AppTranslations {
       'fr': "en attente des autres",
     },
     'Want to delete your account and data? Use the web deletion page — no app required.': {
-      'ar': "هل تريد حذف حسابك وبياناتك؟ استخدم صفحة الحذف على الويب — لا حاجة للتطبيق.",
-      'bn': "আপনার অ্যাকাউন্ট ও ডেটা মুছতে চান? ওয়েব ডিলিশন পেজটি ব্যবহার করুন — অ্যাপের প্রয়োজন নেই।",
-      'id': "Ingin menghapus akun dan data Anda? Gunakan halaman penghapusan web — tidak perlu aplikasi.",
-      'tr': "Hesabınızı ve verilerinizi silmek mi istiyorsunuz? Web silme sayfasını kullanın — uygulamaya gerek yok.",
-      'fa': "می‌خواهید حساب و داده‌های خود را حذف کنید؟ از صفحه حذف وب استفاده کنید — نیازی به برنامه نیست.",
-      'hi': "अपना खाता और डेटा हटाना चाहते हैं? वेब हटाने पृष्ठ का उपयोग करें — ऐप की आवश्यकता नहीं।",
-      'ms': "Ingin memadamkan akaun dan data anda? Gunakan halaman pemadaman web — tiada aplikasi diperlukan.",
-      'fr': "Vous souhaitez supprimer votre compte et vos données ? Utilisez la page de suppression web — aucune application requise.",
+      'ar':
+          "هل تريد حذف حسابك وبياناتك؟ استخدم صفحة الحذف على الويب — لا حاجة للتطبيق.",
+      'bn':
+          "আপনার অ্যাকাউন্ট ও ডেটা মুছতে চান? ওয়েব ডিলিশন পেজটি ব্যবহার করুন — অ্যাপের প্রয়োজন নেই।",
+      'id':
+          "Ingin menghapus akun dan data Anda? Gunakan halaman penghapusan web — tidak perlu aplikasi.",
+      'tr':
+          "Hesabınızı ve verilerinizi silmek mi istiyorsunuz? Web silme sayfasını kullanın — uygulamaya gerek yok.",
+      'fa':
+          "می‌خواهید حساب و داده‌های خود را حذف کنید؟ از صفحه حذف وب استفاده کنید — نیازی به برنامه نیست.",
+      'hi':
+          "अपना खाता और डेटा हटाना चाहते हैं? वेब हटाने पृष्ठ का उपयोग करें — ऐप की आवश्यकता नहीं।",
+      'ms':
+          "Ingin memadamkan akaun dan data anda? Gunakan halaman pemadaman web — tiada aplikasi diperlukan.",
+      'fr':
+          "Vous souhaitez supprimer votre compte et vos données ? Utilisez la page de suppression web — aucune application requise.",
     },
     'wants to join': {
       'ar': "يريد الانضمام",
@@ -3905,12 +4072,17 @@ class AppTranslations {
     'We collect the following data to provide our services:\n\n': {
       'ar': "نقوم بجمع البيانات التالية لتقديم خدماتنا:\n\n",
       'bn': "আমাদের সেবা প্রদানের জন্য আমরা নিম্নলিখিত ডেটা সংগ্রহ করি:\n\n",
-      'id': "Kami mengumpulkan data berikut untuk menyediakan layanan kami:\n\n",
-      'tr': "Hizmetlerimizi sağlamak amacıyla aşağıdaki verileri topluyoruz:\n\n",
+      'id':
+          "Kami mengumpulkan data berikut untuk menyediakan layanan kami:\n\n",
+      'tr':
+          "Hizmetlerimizi sağlamak amacıyla aşağıdaki verileri topluyoruz:\n\n",
       'fa': "برای ارائه خدماتمان داده‌های زیر را جمع‌آوری می‌کنیم:\n\n",
-      'hi': "हम अपनी सेवाएँ प्रदान करने के लिए निम्नलिखित डेटा एकत्र करते हैं:\n\n",
-      'ms': "Kami mengumpul data berikut untuk menyediakan perkhidmatan kami:\n\n",
-      'fr': "Nous collectons les données suivantes pour fournir nos services :\n\n",
+      'hi':
+          "हम अपनी सेवाएँ प्रदान करने के लिए निम्नलिखित डेटा एकत्र करते हैं:\n\n",
+      'ms':
+          "Kami mengumpul data berikut untuk menyediakan perkhidmatan kami:\n\n",
+      'fr':
+          "Nous collectons les données suivantes pour fournir nos services :\n\n",
     },
     'We reply within 24 hours': {
       'ar': "نرد خلال 24 ساعة",
@@ -3993,24 +4165,39 @@ class AppTranslations {
       'fr': "Votre demande d'adhésion attend l'approbation du propriétaire.",
     },
     'Your past days stay in the group history. You can rejoin with an invite code.': {
-      'ar': "تبقى أيامك السابقة في سجل المجموعة. يمكنك الانضمام مجددًا برمز دعوة.",
-      'bn': "আপনার অতীতের দিনগুলো গ্রুপের ইতিহাসে থেকে যায়। আপনি আমন্ত্রণ কোড দিয়ে আবার যোগ দিতে পারেন।",
-      'id': "Hari-hari lampau Anda tetap di riwayat grup. Anda dapat bergabung kembali dengan kode undangan.",
-      'tr': "Geçmiş günleriniz grup geçmişinde kalır. Davet koduyla yeniden katılabilirsiniz.",
-      'fa': "روزهای گذشته شما در تاریخچه گروه باقی می‌ماند. می‌توانید با کد دعوت دوباره بپیوندید.",
-      'hi': "आपके पिछले दिन ग्रुप इतिहास में रहते हैं। आप निमंत्रण कोड से फिर शामिल हो सकते हैं।",
-      'ms': "Hari-hari lampau anda kekal dalam sejarah kumpulan. Anda boleh menyertai semula dengan kod jemputan.",
-      'fr': "Vos jours passés restent dans l'historique du groupe. Vous pouvez rejoindre à nouveau avec un code d'invitation.",
+      'ar':
+          "تبقى أيامك السابقة في سجل المجموعة. يمكنك الانضمام مجددًا برمز دعوة.",
+      'bn':
+          "আপনার অতীতের দিনগুলো গ্রুপের ইতিহাসে থেকে যায়। আপনি আমন্ত্রণ কোড দিয়ে আবার যোগ দিতে পারেন।",
+      'id':
+          "Hari-hari lampau Anda tetap di riwayat grup. Anda dapat bergabung kembali dengan kode undangan.",
+      'tr':
+          "Geçmiş günleriniz grup geçmişinde kalır. Davet koduyla yeniden katılabilirsiniz.",
+      'fa':
+          "روزهای گذشته شما در تاریخچه گروه باقی می‌ماند. می‌توانید با کد دعوت دوباره بپیوندید.",
+      'hi':
+          "आपके पिछले दिन ग्रुप इतिहास में रहते हैं। आप निमंत्रण कोड से फिर शामिल हो सकते हैं।",
+      'ms':
+          "Hari-hari lampau anda kekal dalam sejarah kumpulan. Anda boleh menyertai semula dengan kod jemputan.",
+      'fr':
+          "Vos jours passés restent dans l'historique du groupe. Vous pouvez rejoindre à nouveau avec un code d'invitation.",
     },
     'Your prayers count from today — you join the group day requirement from tomorrow.': {
       'ar': "صلواتك محسوبة من اليوم — تنضم إلى متطلب يوم المجموعة من الغد.",
-      'bn': "আপনার নামাজ আজ থেকে গণনা করা হয় — আপনি কাল থেকে গ্রুপের দিনের প্রয়োজনে যোগ দেন।",
-      'id': "Sholat Anda dihitung mulai hari ini — Anda memenuhi syarat hari grup mulai besok.",
-      'tr': "Namazlarınız bugünden itibaren sayılır — grup günü şartına yarından katılırsınız.",
-      'fa': "نمازهای شما از امروز شمرده می‌شود — از فردا به شرط روز گروه می‌پیوندید.",
-      'hi': "आपकी नमाज़ें आज से गिनी जाती हैं — आप कल से ग्रुप दिन की आवश्यकता में शामिल होते हैं।",
-      'ms': "Solat anda dikira dari hari ini — anda menyertai syarat hari kumpulan dari esok.",
-      'fr': "Vos prières comptent à partir d'aujourd'hui — vous rejoignez l'exigence de jour du groupe à partir de demain.",
+      'bn':
+          "আপনার নামাজ আজ থেকে গণনা করা হয় — আপনি কাল থেকে গ্রুপের দিনের প্রয়োজনে যোগ দেন।",
+      'id':
+          "Sholat Anda dihitung mulai hari ini — Anda memenuhi syarat hari grup mulai besok.",
+      'tr':
+          "Namazlarınız bugünden itibaren sayılır — grup günü şartına yarından katılırsınız.",
+      'fa':
+          "نمازهای شما از امروز شمرده می‌شود — از فردا به شرط روز گروه می‌پیوندید.",
+      'hi':
+          "आपकी नमाज़ें आज से गिनी जाती हैं — आप कल से ग्रुप दिन की आवश्यकता में शामिल होते हैं।",
+      'ms':
+          "Solat anda dikira dari hari ini — anda menyertai syarat hari kumpulan dari esok.",
+      'fr':
+          "Vos prières comptent à partir d'aujourd'hui — vous rejoignez l'exigence de jour du groupe à partir de demain.",
     },
     'Your Streak': {
       'ar': "سِلسلتك",

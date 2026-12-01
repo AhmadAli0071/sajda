@@ -14,6 +14,7 @@ import '../widgets/streak/group_actions_sheet.dart';
 import '../widgets/streak/streak_components.dart';
 import 'create_group_screen.dart';
 import 'discover_groups_screen.dart';
+import 'grace_mode_screen.dart';
 import 'group_dashboard_screen.dart';
 import 'join_with_code_screen.dart';
 import 'my_groups_screen.dart';
@@ -152,8 +153,8 @@ class _GoogleAuthGateState extends State<_GoogleAuthGate> {
         );
       }
     }
-    setState(() => _loading = false);
     if (!mounted) return;
+    setState(() => _loading = false);
     if (error == null) {
       context.read<AppState>().adoptFirebaseSession();
       context.read<StreakState>().initialize();
@@ -333,6 +334,18 @@ class _StreakHome extends StatelessWidget {
 
           // ─”€─”€ SOLO ─”€─”€
           _SoloCard(dark: isDark),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _ActionTile(
+                  icon: Icons.self_improvement_rounded,
+                  label: app.t('Grace Mode', 'رحمت موڈ'),
+                  onTap: () => _push(context, const GraceModeScreen()),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 24),
 
           // ─”€─”€ FRIENDS & FAMILY ─”€─”€

@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import 'screens/main_shell.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/location_setup_screen.dart';
+import 'services/ad_service.dart';
 import 'services/ayah_notification_service.dart';
 import 'services/adhkar_service.dart';
 import 'services/azkar_audio_provider.dart';
@@ -56,6 +57,9 @@ Future<void> main() async {
   try {
     await FirebaseAuthService.instance.ensureInitialized();
   } catch (_) {}
+  // Ads (AdMob mediation + Meta Audience Network). Non-blocking: if the SDK
+  // or Play Services is unavailable the app continues normally.
+  unawaited(AdService.instance.init());
   runApp(
     DevicePreview(
       enabled: !kReleaseMode,

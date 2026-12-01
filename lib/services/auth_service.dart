@@ -128,11 +128,12 @@ class AuthService {
     return json;
   }
 
-  Future<Map<String, dynamic>> register(String displayName) async {
+  Future<Map<String, dynamic>> register(String displayName, {String? gender}) async {
     final deviceId = await getDeviceId();
     final json = await _post('/auth/register', {
       'displayName': displayName.trim(),
       'deviceId': deviceId,
+      if (gender != null && gender != 'undisclosed') 'gender': gender,
     });
     final data = json['data'] as Map<String, dynamic>;
     final user = data['user'] as Map<String, dynamic>;
@@ -241,12 +242,13 @@ class AuthService {
     return data;
   }
 
-  Future<void> updateProfile({String? displayName, String? timezone, String? city, String? country}) async {
+  Future<void> updateProfile({String? displayName, String? timezone, String? city, String? country, String? gender}) async {
     final body = <String, dynamic>{};
     if (displayName != null) body['displayName'] = displayName.trim();
     if (timezone != null) body['timezone'] = timezone;
     if (city != null) body['city'] = city;
     if (country != null) body['country'] = country;
+    if (gender != null) body['gender'] = gender;
     if (body.isEmpty) return;
     await _post('/auth/profile', body);
     if (displayName != null) {

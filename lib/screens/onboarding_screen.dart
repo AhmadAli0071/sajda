@@ -113,7 +113,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     ),
   ];
 
-  static const int _mapPageIndex = 5;
+  static const int _genderPageIndex = 5;
+  static const int _mapPageIndex = 6;
 
   @override
   void initState() {
@@ -142,7 +143,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         curve: Curves.easeOutCubic,
       );
     } else {
-      setState(() => _index = _mapPageIndex);
+      // After the last info page, ask the optional (skippable) gender
+      // question before the map/location step.
+      setState(() => _index = _genderPageIndex);
     }
   }
 
@@ -157,6 +160,18 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
     if (_index == _mapPageIndex) {
       return MapLocationPickerScreen(onLocationConfirmed: _finish);
+    }
+
+    if (_index == _genderPageIndex) {
+      return _GenderStep(
+        t: state.t,
+        initial: state.gender,
+        onContinue: (gender) {
+          context.read<AppState>().setGender(gender);
+          setState(() => _index = _mapPageIndex);
+        },
+        onSkip: () => setState(() => _index = _mapPageIndex),
+      );
     }
 
     final p = _pages[_index];
@@ -308,6 +323,180 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   ),
                   const SizedBox(height: 28),
                 ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Optional gender step (private; skippable) ─────────────────
+class _GenderStep extends StatefulWidget {
+  final String Function(String, String) t;
+  final String initial;
+  final ValueChanged<String> onContinue;
+  final VoidCallback onSkip;
+  const _GenderStep({
+    required this.t,
+    required this.initial,
+    required this.onContinue,
+    required this.onSkip,
+  });
+
+  @override
+  State<_GenderStep> createState() => _GenderStepState();
+}
+
+class _GenderStepState extends State<_GenderStep> {
+  late String _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = widget.initial;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = widget.t;
+    final options = <(String, String, String)>[
+      ('female', 'Female', 'خاتون'),
+      ('male', 'Male', 'مرد'),
+      ('undisclosed', 'Prefer not to say', 'بتانا نہیں چاہتے'),
+    ];
+    return Scaffold(
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFF04140E),
+                    Color(0xFF06291E),
+                    Color(0xFF03150F),
+                  ],
+                  stops: [0, 0.55, 1],
+                ),
+              ),
+            ),
+            Positioned.fill(child: CustomPaint(painter: _StarPatternPainter())),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(28, 24, 28, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: Alignment.topRight,
+                      child: TextButton(
+                        onPressed: widget.onSkip,
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.white.withValues(alpha: 0.5),
+                        ),
+                        child: Text(t('Skip', 'چھوڑیں'),
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      t('A quick, optional question',
+                          'ایک مختصر، اختیاری سوال'),
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                        height: 1.3,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      t(
+                        'We ask this only to personalise optional features like Grace Mode on your own device. It is private, never shared with your group, and you can skip or change it later in Settings.',
+                        'ہم یہ صرف اپنے آلے پررحمت موڈ جیسے اختیاری فیچرز کو ذاتی بنانے کے لیے پوچھتے ہیں۔ یہ نجی ہے، گروپ کے ساتھ شیئر نہیں ہوتا، اور آپ اسے چھوڑ سکتے ہیں یا بعد میں ترتیبات میں بدل سکتے ہیں۔',
+                      ),
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        color: Colors.white.withValues(alpha: 0.65),
+                        height: 1.7,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    ...options.map((o) {
+                      final selected = _selected == o.$1;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => setState(() => _selected = o.$1),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 16),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? _kGold.withValues(alpha: 0.16)
+                                  : Colors.white.withValues(alpha: 0.05),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: selected
+                                    ? _kGold.withValues(alpha: 0.7)
+                                    : Colors.white.withValues(alpha: 0.14),
+                                width: selected ? 1.4 : 1,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  selected
+                                      ? Icons.radio_button_checked_rounded
+                                      : Icons.radio_button_unchecked_rounded,
+                                  color: selected
+                                      ? _kGold
+                                      : Colors.white.withValues(alpha: 0.6),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Text(
+                                    t(o.$2, o.$3),
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                    const Spacer(),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _kGold,
+                          foregroundColor: const Color(0xFF0A2E22),
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                        ),
+                        onPressed: () => widget.onContinue(_selected),
+                        child: Text(
+                          t('Continue', 'جاری رکھیں'),
+                          style: const TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

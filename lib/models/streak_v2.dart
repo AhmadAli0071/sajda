@@ -120,7 +120,10 @@ class SoloStreakData {
   );
 
   factory SoloStreakData.fromJson(Map<String, dynamic> json) => SoloStreakData(
-    started: _b(json['started'], true),
+    // Missing `started` means the payload carries no streak state at all —
+    // defaulting to true used to turn a partial `{}` into an "active" 0/0
+    // streak and wipe whatever the UI was showing.
+    started: _b(json['started']),
     currentStreak: _i(json['currentStreak']),
     bestStreak: _i(json['bestStreak']),
     currentStreakStartDate: json['currentStreakStartDate']?.toString(),
@@ -136,20 +139,38 @@ class MonthDay {
   final int day;
   final String state; // complete | missed | today | future | none
   final int completedCount;
+  final bool isToday;
 
   const MonthDay({
     required this.dateKey,
     required this.day,
     required this.state,
     this.completedCount = 0,
+    this.isToday = false,
   });
 
-  factory MonthDay.fromJson(Map<String, dynamic> json) => MonthDay(
-    dateKey: _s(json['dateKey']),
-    day: _i(json['day']),
-    state: _s(json['state'], 'future'),
-    completedCount: _i(json['completedCount']),
-  );
+  factory MonthDay.fromJson(Map<String, dynamic> json) {
+    final dateKey = _s(json['dateKey']);
+    var day = _i(json['day']);
+    if (day < 1) day = _dayFromKey(dateKey);
+    return MonthDay(
+      dateKey: dateKey,
+      day: day,
+      state: _s(json['state'], 'future'),
+      completedCount: _i(json['completedCount']),
+      isToday: _b(json['isToday']),
+    );
+  }
+
+  /// Day-of-month from a `YYYY-MM-DD` (or `YYYYMMDD`) dateKey; 0 when it
+  /// cannot be derived. Guards against a server entry whose `day` field is
+  /// missing/zero — without this the calendar cell renders as empty even
+  /// though the day was complete.
+  static int _dayFromKey(String dateKey) {
+    final digits = dateKey.replaceAll(RegExp('[^0-9]'), '');
+    if (digits.length != 8) return 0;
+    return int.tryParse(digits.substring(6, 8)) ?? 0;
+  }
 }
 
 class HistoryData {
@@ -176,6 +197,51 @@ class HistoryData {
     currentStreak: _i(json['currentStreak']),
     bestStreak: _i(json['bestStreak']),
   );
+}
+
+// ---------- grace mode (private) ----------
+
+/// Private Grace Mode state for the current user. Never exposed to groups.
+class GraceState {
+  final bool enabled;
+  final String gender; // female | male | undisclosed
+  final DateTime? activatedAt;
+  final DateTime? deactivatedAt;
+  final String? protectedDateKey;
+
+  const GraceState({
+    required this.enabled,
+    required this.gender,
+    this.activatedAt,
+    this.deactivatedAt,
+    this.protectedDateKey,
+  });
+
+  bool get isFemale => gender == 'female';
+
+  factory GraceState.fromJson(Map<String, dynamic> json) => GraceState(
+    enabled: json['enabled'] == true,
+    gender: (json['gender'] as String?)?.trim().toLowerCase() ?? 'undisclosed',
+    activatedAt: DateTime.tryParse(json['activatedAt']?.toString() ?? '')?.toLocal(),
+    deactivatedAt:
+        DateTime.tryParse(json['deactivatedAt']?.toString() ?? '')?.toLocal(),
+    protectedDateKey: json['protectedDateKey']?.toString(),
+  );
+
+  GraceState copyWith({
+    bool? enabled,
+    String? gender,
+    DateTime? activatedAt,
+    DateTime? deactivatedAt,
+    String? protectedDateKey,
+  }) =>
+      GraceState(
+        enabled: enabled ?? this.enabled,
+        gender: gender ?? this.gender,
+        activatedAt: activatedAt ?? this.activatedAt,
+        deactivatedAt: deactivatedAt ?? this.deactivatedAt,
+        protectedDateKey: protectedDateKey ?? this.protectedDateKey,
+      );
 }
 
 // ---------- groups ----------

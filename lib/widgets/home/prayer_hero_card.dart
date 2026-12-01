@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
-import 'home_chrome.dart';
 import 'home_models.dart';
 
 class PrayerHeroCard extends StatelessWidget {
@@ -26,7 +25,7 @@ class PrayerHeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final sceneWidth = (constraints.maxWidth * 0.46).clamp(132.0, 224.0);
+        final sceneWidth = (constraints.maxWidth * 0.42).clamp(120.0, 200.0);
         final sceneHeight = sceneWidth * 235 / 240;
         final compact = constraints.maxWidth < 380;
         return Container(
@@ -67,11 +66,6 @@ class PrayerHeroCard extends StatelessWidget {
                         stops: [0, 0.55, 1],
                       ),
                     ),
-                  ),
-                ),
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: const HomePatternPainter(color: Colors.white),
                   ),
                 ),
                 Positioned(
@@ -119,7 +113,7 @@ class PrayerHeroCard extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     color: Colors.white.withValues(alpha: 0.94),
-                                    fontSize: 12.5,
+                                    fontSize: 13,
                                     fontWeight: FontWeight.w700,
                                     height: 1.25,
                                   ),
@@ -130,8 +124,8 @@ class PrayerHeroCard extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.66),
-                                    fontSize: 11.3,
+                                    color: Colors.white.withValues(alpha: 0.68),
+                                    fontSize: 12,
                                     height: 1.25,
                                   ),
                                 ),
@@ -145,13 +139,13 @@ class PrayerHeroCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      SizedBox(height: compact ? 14 : 18),
+                      SizedBox(height: compact ? 13 : 16),
                       Text(
                         data.heroLabel,
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.66),
-                          fontSize: 10.5,
-                          letterSpacing: 1.9,
+                          color: Colors.white.withValues(alpha: 0.68),
+                          fontSize: 11,
+                          letterSpacing: 1.3,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -170,13 +164,12 @@ class PrayerHeroCard extends StatelessWidget {
                                 child: Text(
                                   data.prayerName,
                                   maxLines: 1,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: Colors.white,
-                                    fontFamily: 'serif',
-                                    fontSize: 35,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.05,
-                                    letterSpacing: -0.6,
+                                    fontSize: 30,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.1,
+                                    letterSpacing: -0.4,
                                   ),
                                 ),
                               ),
@@ -388,7 +381,7 @@ class _NextPrayerStrip extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 12.3,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

@@ -19,7 +19,8 @@ android {
 
     defaultConfig {
         applicationId = "com.sajda.dataplus"
-        minSdk = flutter.minSdkVersion
+        // google_mobile_ads 9.x requires Android 7.0 (API 24)+.
+        minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -79,6 +80,10 @@ flutter {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     implementation("androidx.core:core:1.17.0")
+    // Meta Audience Network SDK (interstitial, direct).
+    implementation("com.facebook.android:audience-network-sdk:6.18.0")
+    implementation("androidx.annotation:annotation:1.9.1")
+    implementation("androidx.browser:browser:1.9.0")
 }
 
 

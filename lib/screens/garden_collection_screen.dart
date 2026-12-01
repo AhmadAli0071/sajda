@@ -10,8 +10,6 @@ import '../theme/app_theme.dart';
 import '../widgets/garden/garden_scene.dart';
 import '../widgets/garden/garden_share.dart';
 
-/// Permanent collection of every touched Garden world. Completed worlds stay
-/// accessible even after the active journey has moved on.
 class GardenCollectionScreen extends StatelessWidget {
   const GardenCollectionScreen({super.key});
 
@@ -23,7 +21,6 @@ class GardenCollectionScreen extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final completed = save.completions.length;
     final activeWorld = gardenWorldFor(save.activeWorldId) ?? firstGardenWorld;
-    final flowers = gardenFlowerBalance(save.tasbeehSetsHighWater);
 
     return Scaffold(
       backgroundColor: isDark
@@ -61,8 +58,8 @@ class GardenCollectionScreen extends StatelessWidget {
                     children: [
                       Text(
                         app.t(
-                          '$completed of 6 worlds complete',
-                          '6 میں سے $completed دنیائیں مکمل',
+                          '$completed of ${gardenWorlds.length} gardens complete',
+                          '${gardenWorlds.length} میں سے $completed باغات مکمل',
                         ),
                         style: const TextStyle(
                           color: Colors.white,
@@ -87,12 +84,12 @@ class GardenCollectionScreen extends StatelessWidget {
                 Column(
                   children: [
                     const Icon(
-                      Icons.local_florist_rounded,
+                      Icons.local_fire_department_rounded,
                       color: Color(0xFFE9C46A),
                       size: 18,
                     ),
                     Text(
-                      '$flowers',
+                      '${save.currentStreak}',
                       style: const TextStyle(
                         color: Color(0xFFE9C46A),
                         fontSize: 22,
@@ -101,7 +98,7 @@ class GardenCollectionScreen extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      app.t('flowers', 'پھول'),
+                      app.t('streak', 'سلسلہ'),
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.68),
                         fontSize: 8,
@@ -129,7 +126,6 @@ class GardenCollectionScreen extends StatelessWidget {
                 app: app,
                 world: world,
                 save: save,
-                flowers: flowers,
                 isActive: world.id == activeWorld.id,
                 isDark: isDark,
                 onTap: () => _openWorld(context, world, save),
@@ -144,16 +140,17 @@ class GardenCollectionScreen extends StatelessWidget {
   void _openWorld(BuildContext context, GardenWorld world, GardenSave save) {
     final app = context.read<AppState>();
     if (!save.isUnlocked(world.id)) {
-      final flowers = gardenFlowerBalance(save.tasbeehSetsHighWater);
+      final index = gardenWorlds.indexWhere((w) => w.id == world.id);
+      final previous = index > 0 ? gardenWorlds[index - 1] : null;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            app.t(
-              'Earn ${world.unlockFlowers} flowers to unlock ${world.nameEn}. '
-                  'You have $flowers of ${world.unlockFlowers}.',
-              '${world.nameUr} کھولنے کے لیے ${world.unlockFlowers} پھول حاصل کریں۔ '
-                  'آپ کے پاس ${world.unlockFlowers} میں سے $flowers پھول ہیں۔',
-            ),
+            previous == null
+                ? app.t('This garden is locked.', 'یہ باغ بند ہے۔')
+                : app.t(
+                    'Complete ${previous.nameEn} to unlock ${world.nameEn}.',
+                    '${world.nameUr} کھولنے کے لیے ${previous.nameUr} مکمل کریں۔',
+                  ),
           ),
         ),
       );
@@ -171,7 +168,6 @@ class _CollectionTile extends StatelessWidget {
   final AppState app;
   final GardenWorld world;
   final GardenSave save;
-  final int flowers;
   final bool isActive;
   final bool isDark;
   final VoidCallback onTap;
@@ -180,7 +176,6 @@ class _CollectionTile extends StatelessWidget {
     required this.app,
     required this.world,
     required this.save,
-    required this.flowers,
     required this.isActive,
     required this.isDark,
     required this.onTap,
@@ -193,6 +188,9 @@ class _CollectionTile extends StatelessWidget {
     final scene = GardenSceneData.fromSave(save, world);
     final completion = save.completions[world.id];
     final date = completion?.completedAt;
+    final progress = completed ? 1.0 : world.progressOf(scene.progress);
+    final index = gardenWorlds.indexWhere((w) => w.id == world.id);
+    final previous = index > 0 ? gardenWorlds[index - 1] : null;
     return Material(
       color: isDark ? AppColors.darkSurface : AppColors.lightCard,
       borderRadius: BorderRadius.circular(18),
@@ -212,12 +210,12 @@ class _CollectionTile extends StatelessWidget {
                       color: Colors.black.withValues(alpha: 0.58),
                       child: Center(
                         child: Semantics(
-                          label: app.t(
-                            'Locked. ${world.unlockFlowers} flowers required. '
-                                '$flowers of ${world.unlockFlowers} earned.',
-                            'بند۔ ${world.unlockFlowers} پھول درکار۔ '
-                                '${world.unlockFlowers} میں سے $flowers حاصل۔',
-                          ),
+                          label: previous == null
+                              ? app.t('Locked', 'بند')
+                              : app.t(
+                                  'Locked. Complete ${previous.nameEn} first.',
+                                  'بند۔ پہلے ${previous.nameUr} مکمل کریں۔',
+                                ),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -228,41 +226,19 @@ class _CollectionTile extends StatelessWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                app.t(
-                                  '${world.unlockFlowers} flowers',
-                                  '${world.unlockFlowers} پھول',
-                                ),
+                                previous == null
+                                    ? app.t('Locked', 'بند')
+                                    : app.t(
+                                        'Complete ${previous.nameEn}',
+                                        '${previous.nameUr} مکمل کریں',
+                                      ),
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: Colors.white.withValues(alpha: 0.92),
-                                  fontSize: 9.5,
+                                  fontSize: 8.5,
                                   fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 5),
-                              SizedBox(
-                                width: 58,
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(4),
-                                  child: LinearProgressIndicator(
-                                    value: world.unlockProgressAt(flowers),
-                                    minHeight: 3,
-                                    backgroundColor: Colors.white.withValues(
-                                      alpha: 0.18,
-                                    ),
-                                    valueColor:
-                                        const AlwaysStoppedAnimation<Color>(
-                                          Color(0xFFE9C46A),
-                                        ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                '$flowers / ${world.unlockFlowers}',
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.72),
-                                  fontSize: 8,
-                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ],
@@ -345,18 +321,14 @@ class _CollectionTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     !unlocked
-                        ? app.t(
-                            '${(world.unlockFlowers - flowers).clamp(0, world.unlockFlowers)} more flowers',
-                            '${(world.unlockFlowers - flowers).clamp(0, world.unlockFlowers)} مزید پھول',
-                          )
+                        ? app.t('Locked', 'بند')
                         : completed
                         ? date == null
                               ? app.t('Completed', 'مکمل')
                               : DateFormat('d MMM yyyy').format(date)
-                        : app.t(
-                            'Stage ${scene.stage + 1} of 4',
-                            'مرحلہ ${scene.stage + 1} از 4',
-                          ),
+                        : '${(progress * 100).round()}% · '
+                              '${scene.trees}/${world.requiredTrees} '
+                              '${app.t('trees', 'درخت')}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -377,8 +349,6 @@ class _CollectionTile extends StatelessWidget {
   }
 }
 
-/// Full-size view of any unlocked world. Opening this screen never changes the
-/// active journey or any saved progress.
 class GardenWorldViewScreen extends StatelessWidget {
   final String worldId;
 
@@ -393,8 +363,7 @@ class GardenWorldViewScreen extends StatelessWidget {
     final scene = GardenSceneData.fromSave(save, world);
     final completion = save.completions[world.id];
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final days = save.activeDaysHighWater;
-    final stage = scene.stage;
+    final progress = scene.progress;
 
     return Scaffold(
       backgroundColor: isDark
@@ -412,7 +381,7 @@ class GardenWorldViewScreen extends StatelessWidget {
               world: world,
               scene: scene,
               completion: completion,
-              activeDays: days,
+              activeDays: save.activeDaysHighWater,
               tasbeehSets: save.tasbeehSetsHighWater,
               bestStreak: save.bestStreakHighWater,
               initialKind: scene.complete
@@ -469,8 +438,8 @@ class GardenWorldViewScreen extends StatelessWidget {
                             scene.complete
                                 ? app.t('Garden complete', 'باغ مکمل')
                                 : app.t(
-                                    '${gardenStageName(stage, app.language == 'ur')} stage',
-                                    '${gardenStageName(stage, true)} مرحلہ',
+                                    '${gardenPhaseName(world.phase, app.language == 'ur')} garden',
+                                    '${gardenPhaseName(world.phase, true)} باغ',
                                   ),
                             style: const TextStyle(
                               color: Colors.white,
@@ -480,8 +449,8 @@ class GardenWorldViewScreen extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '${save.isCompleted(world.id) ? world.completeActiveDays : days}'
-                          ' / ${world.completeActiveDays}',
+                          '${scene.trees + scene.flowers + scene.birds + scene.animals}'
+                          ' / ${world.totalRequiredElements}',
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.72),
                             fontSize: 10.5,
@@ -504,6 +473,8 @@ class GardenWorldViewScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
+          _ElementsCard(app: app, world: world, progress: progress, isDark: isDark),
+          const SizedBox(height: 10),
           if (completion != null)
             _InfoCard(
               isDark: isDark,
@@ -524,10 +495,8 @@ class GardenWorldViewScreen extends StatelessWidget {
               color: const Color(0xFF1B7F5C),
               title: app.t('Still growing', 'ابھی بڑھ رہا ہے'),
               body: app.t(
-                '${world.nextThresholdAfter(days) ?? world.completeActiveDays}'
-                    ' active prayer days unlock the next stage.',
-                '${world.nextThresholdAfter(days) ?? world.completeActiveDays}'
-                    ' فعال نماز دن اگلا مرحلہ کھولتے ہیں۔',
+                'Complete all targets to unlock the next garden.',
+                'اگلا باغ کھولنے کے لیے تمام اہداف پورے کریں۔',
               ),
             ),
           const SizedBox(height: 10),
@@ -566,7 +535,7 @@ class GardenWorldViewScreen extends StatelessWidget {
                           world: world,
                           scene: scene,
                           completion: completion,
-                          activeDays: days,
+                          activeDays: save.activeDaysHighWater,
                           tasbeehSets: save.tasbeehSetsHighWater,
                           bestStreak: save.bestStreakHighWater,
                         ),
@@ -578,6 +547,154 @@ class GardenWorldViewScreen extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ElementsCard extends StatelessWidget {
+  final AppState app;
+  final GardenWorld world;
+  final GardenProgress progress;
+  final bool isDark;
+
+  const _ElementsCard({
+    required this.app,
+    required this.world,
+    required this.progress,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[
+      _ElementLine(
+        icon: Icons.park_rounded,
+        color: const Color(0xFF2E7D32),
+        label: app.t('Trees', 'درخت'),
+        value: progress.trees.clamp(0, world.requiredTrees).toInt(),
+        target: world.requiredTrees,
+      ),
+      _ElementLine(
+        icon: Icons.local_florist_rounded,
+        color: const Color(0xFFC0392B),
+        label: app.t('Flowers', 'پھول'),
+        value: progress.flowers.clamp(0, world.requiredFlowers).toInt(),
+        target: world.requiredFlowers,
+      ),
+      if (world.requiresBirds)
+        _ElementLine(
+          icon: Icons.flutter_dash_rounded,
+          color: const Color(0xFF1F6FB2),
+          label: app.t('Birds', 'پرندے'),
+          value: progress.birds.clamp(0, world.requiredBirds).toInt(),
+          target: world.requiredBirds,
+        ),
+      if (world.requiresAnimals)
+        _ElementLine(
+          icon: Icons.pets_rounded,
+          color: const Color(0xFF8E5A2B),
+          label: app.t('Animals', 'جانور'),
+          value: progress.animals.clamp(0, world.requiredAnimals).toInt(),
+          target: world.requiredAnimals,
+        ),
+    ];
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurface : AppColors.lightCard,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? AppColors.darkSurfaceAlt : AppColors.lightBorder,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.eco_rounded, size: 17, color: Color(0xFF1B7F5C)),
+              const SizedBox(width: 7),
+              Text(
+                app.t('Garden elements', 'باغ کے عناصر'),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...rows,
+        ],
+      ),
+    );
+  }
+}
+
+class _ElementLine extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String label;
+  final int value;
+  final int target;
+
+  const _ElementLine({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.value,
+    required this.target,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fraction = target <= 0 ? 1.0 : (value / target).clamp(0.0, 1.0);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Icon(icon, size: 15, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '$value / $target',
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    value: fraction,
+                    minHeight: 4,
+                    backgroundColor: color.withValues(alpha: 0.12),
+                    valueColor: AlwaysStoppedAnimation<Color>(color),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

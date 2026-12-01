@@ -60,7 +60,6 @@ class StreakSummaryCard extends StatelessWidget {
         onTap: open,
         borderRadius: BorderRadius.circular(23),
         child: Container(
-          padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
@@ -83,101 +82,105 @@ class StreakSummaryCard extends StatelessWidget {
           ),
           child: Stack(
             children: [
+              // Full-height leaf so no blank bands sit above/below it.
               Positioned(
                 right: 50,
-                bottom: -9,
-                width: 160,
+                top: 0,
+                bottom: 0,
                 child: Opacity(
                   opacity: isDark ? 0.13 : 0.32,
                   child: Image.asset(
                     'assets/ui/decorations/streak_leaves.png',
-                    fit: BoxFit.contain,
+                    fit: BoxFit.fitHeight,
                     errorBuilder: (_, _, _) => const SizedBox.shrink(),
                   ),
                 ),
               ),
-              Row(
-                children: [
-                  _ShieldBadge(isDark: isDark),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                app.t('Your Streak', 'آپ کا سلسلہ'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: AppColors.homeText(isDark),
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
-                                  height: 1.2,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+                child: Row(
+                  children: [
+                    _ShieldBadge(isDark: isDark),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  app.t('Your Streak', 'آپ کا سلسلہ'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: AppColors.homeText(isDark),
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.2,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 5),
-                            _InfoDot(isDark: isDark, app: app),
-                            if (active && (solo?.currentStreak ?? 0) > 0) ...[
-                              const SizedBox(width: 6),
-                              _StreakCountBadge(
-                                count: solo!.currentStreak,
-                                isDark: isDark,
+                              const SizedBox(width: 5),
+                              _InfoDot(isDark: isDark, app: app),
+                              if (active && (solo?.currentStreak ?? 0) > 0) ...[
+                                const SizedBox(width: 6),
+                                _StreakCountBadge(
+                                  count: solo!.currentStreak,
+                                  isDark: isDark,
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                '$todayDone',
+                                style: TextStyle(
+                                  color: isDark
+                                      ? AppColors.primary
+                                      : AppColors.homeGreen,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.05,
+                                  letterSpacing: -0.5,
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 2),
+                                child: Text(
+                                  '/5 ${app.t('today', 'آج')}',
+                                  style: TextStyle(
+                                    color: AppColors.homeSubText(isDark),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    height: 1.1,
+                                  ),
+                                ),
                               ),
                             ],
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              '$todayDone',
-                              style: TextStyle(
-                                color: isDark
-                                    ? AppColors.primary
-                                    : AppColors.homeGreen,
-                                fontSize: 23,
-                                fontWeight: FontWeight.w900,
-                                height: 1,
-                                letterSpacing: -0.7,
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 2),
-                              child: Text(
-                                '/5 ${app.t('today', 'آج')}',
-                                style: TextStyle(
-                                  color: AppColors.homeSubText(isDark),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  height: 1.1,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        _PrayerDots(
-                          today: solo?.today,
-                          isDark: isDark,
-                          app: app,
-                        ),
-                      ],
+                          ),
+                          const SizedBox(height: 8),
+                          _PrayerDots(
+                            today: solo?.today,
+                            isDark: isDark,
+                            app: app,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  _ViewPill(
-                    label: active
-                        ? app.t('View', 'دیکھیں')
-                        : app.t('Start', 'شروع'),
-                    isDark: isDark,
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    _ViewPill(
+                      label: active
+                          ? app.t('View', 'دیکھیں')
+                          : app.t('Start', 'شروع'),
+                      isDark: isDark,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -195,8 +198,8 @@ class _ShieldBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 64,
-      height: 64,
+      width: 54,
+      height: 54,
       child: Image.asset(
         'assets/ui/illustrations/streak_shield.png',
         fit: BoxFit.contain,
@@ -370,9 +373,9 @@ class _ViewPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(99),
         boxShadow: [
           BoxShadow(
-            color: AppColors.homeGreen.withValues(alpha: 0.25),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: AppColors.homeGreen.withValues(alpha: 0.12),
+            blurRadius: 6,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -394,6 +397,156 @@ class _ViewPill extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class QuickAccessItem {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color accent;
+  final Color background;
+  final Color backgroundStrong;
+  final VoidCallback onTap;
+
+  const QuickAccessItem({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.accent,
+    required this.background,
+    required this.backgroundStrong,
+    required this.onTap,
+  });
+}
+
+/// Compact quick access card used inside the single horizontal row.
+class _QuickAccessCompactTile extends StatelessWidget {
+  final QuickAccessItem item;
+
+  const _QuickAccessCompactTile(this.item);
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = isDark
+        ? Color.alphaBlend(
+            item.backgroundStrong.withValues(alpha: 0.1),
+            AppColors.darkSurface,
+          )
+        : item.background;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: item.onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(10, 11, 10, 9),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: isDark
+                  ? [cardColor, AppColors.darkSurface]
+                  : [
+                      item.background,
+                      Color.lerp(item.background, item.backgroundStrong, 0.55)!,
+                    ],
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: item.accent.withValues(alpha: isDark ? 0.28 : 0.18),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: item.accent.withValues(alpha: isDark ? 0.2 : 0.14),
+                  border: Border.all(
+                    color: item.accent.withValues(alpha: 0.16),
+                  ),
+                ),
+                child: Icon(item.icon, color: item.accent, size: 17),
+              ),
+              const Spacer(),
+              Text(
+                item.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.homeText(isDark),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  height: 1.15,
+                  letterSpacing: -0.2,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// All four quick access features in one horizontal row.
+///
+/// On normal phones the row is fully visible; on very narrow devices the
+/// tiles keep a comfortable size and the row scrolls horizontally instead
+/// of shrinking into unusable cards.
+class QuickAccessRow extends StatelessWidget {
+  final List<QuickAccessItem> items;
+
+  const QuickAccessRow({super.key, required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    const gap = 10.0;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const minTileWidth = 76.0;
+        final fits =
+            (constraints.maxWidth + gap) / items.length >= minTileWidth + gap;
+        if (fits) {
+          return Row(
+            children: [
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0) const SizedBox(width: gap),
+                // Fixed height: the tile's Column uses a Spacer, which
+                // needs a bounded height (sliver/scroll parents hand down
+                // unbounded height constraints).
+                Expanded(
+                  child: SizedBox(
+                    height: 104,
+                    child: _QuickAccessCompactTile(items[i]),
+                  ),
+                ),
+              ],
+            ],
+          );
+        }
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          child: SizedBox(
+            height: 104,
+            child: Row(
+              children: [
+                for (var i = 0; i < items.length; i++) ...[
+                  if (i > 0) const SizedBox(width: gap),
+                  SizedBox(width: 88, child: _QuickAccessCompactTile(items[i])),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -451,9 +604,9 @@ class QuickAccessCard extends StatelessWidget {
             ),
             boxShadow: [
               BoxShadow(
-                color: accent.withValues(alpha: isDark ? 0.06 : 0.08),
-                blurRadius: 15,
-                offset: const Offset(0, 6),
+                color: accent.withValues(alpha: isDark ? 0.035 : 0.05),
+                blurRadius: 8,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
@@ -463,77 +616,100 @@ class QuickAccessCard extends StatelessWidget {
                 right: -18,
                 bottom: -22,
                 child: Container(
-                  width: 82,
-                  height: 82,
+                  width: 76,
+                  height: 76,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: accent.withValues(alpha: isDark ? 0.05 : 0.06),
                   ),
                 ),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final w = constraints.maxWidth;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: accent.withValues(alpha: isDark ? 0.2 : 0.14),
-                          border: Border.all(
-                            color: accent.withValues(alpha: 0.16),
+                      Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: accent.withValues(
+                                alpha: isDark ? 0.2 : 0.14,
+                              ),
+                              border: Border.all(
+                                color: accent.withValues(alpha: 0.16),
+                              ),
+                            ),
+                            child: Icon(icon, color: accent, size: 19),
                           ),
-                        ),
-                        child: Icon(icon, color: accent, size: 21),
+                          const Spacer(),
+                          Container(
+                            width: 21,
+                            height: 21,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: accent.withValues(alpha: 0.1),
+                              border: Border.all(
+                                color: accent.withValues(alpha: 0.22),
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.arrow_forward_rounded,
+                              color: accent,
+                              size: 11,
+                            ),
+                          ),
+                        ],
                       ),
                       const Spacer(),
-                      Container(
-                        width: 23,
-                        height: 23,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: accent.withValues(alpha: 0.1),
-                          border: Border.all(
-                            color: accent.withValues(alpha: 0.22),
+                      // Large-text users: scale the label block down to the
+                      // space left instead of pushing past the card edge.
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.topLeft,
+                          child: SizedBox(
+                            width: w,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: AppColors.homeText(isDark),
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.2,
+                                    letterSpacing: -0.2,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  subtitle,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: AppColors.homeSubText(isDark),
+                                    fontSize: 12,
+                                    height: 1.3,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        child: Icon(
-                          Icons.arrow_forward_rounded,
-                          color: accent,
-                          size: 12,
                         ),
                       ),
                     ],
-                  ),
-                  const Spacer(),
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: AppColors.homeText(isDark),
-                      fontFamily: 'serif',
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w700,
-                      height: 1.12,
-                      letterSpacing: -0.2,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: AppColors.homeSubText(isDark),
-                      fontSize: 11,
-                      height: 1.35,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
+                  );
+                },
               ),
             ],
           ),
@@ -549,9 +725,8 @@ class PremiumAyahCard extends StatelessWidget {
   final String? translation;
   final String contentLang;
   final ValueChanged<String> onLanguageChanged;
-  final String reference;
-  final String readMoreLabel;
-  final VoidCallback onReadMore;
+  final String surahName;
+  final String verseRef;
 
   const PremiumAyahCard({
     super.key,
@@ -560,9 +735,8 @@ class PremiumAyahCard extends StatelessWidget {
     required this.translation,
     required this.contentLang,
     required this.onLanguageChanged,
-    required this.reference,
-    required this.readMoreLabel,
-    required this.onReadMore,
+    required this.surahName,
+    required this.verseRef,
   });
 
   @override
@@ -630,8 +804,8 @@ class PremiumAyahCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          width: 37,
-                          height: 37,
+                          width: 34,
+                          height: 34,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: AppColors.homeMint.withValues(
@@ -644,7 +818,7 @@ class PremiumAyahCard extends StatelessWidget {
                           child: const Icon(
                             Icons.auto_stories_rounded,
                             color: AppColors.homeGreen,
-                            size: 18,
+                            size: 17,
                           ),
                         ),
                         const SizedBox(width: 9),
@@ -655,9 +829,8 @@ class PremiumAyahCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: AppColors.homeText(isDark),
-                              fontFamily: 'serif',
-                              fontSize: 17.5,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
                               letterSpacing: -0.2,
                             ),
                           ),
@@ -725,33 +898,41 @@ class PremiumAyahCard extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 12),
-                Row(
+                Wrap(
+                  spacing: 5,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     const Icon(
                       Icons.menu_book_rounded,
                       color: AppColors.homeGreen,
-                      size: 15,
+                      size: 14,
                     ),
-                    const SizedBox(width: 5),
-                    Expanded(
+                    Directionality(
+                      textDirection: TextDirection.ltr,
                       child: Text(
-                        reference,
+                        surahName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: isDark
                               ? AppColors.homeGold
                               : const Color(0xFF8B713A),
-                          fontSize: 11.5,
+                          fontFamily: 'serif',
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    _ReadMoreButton(
-                      label: readMoreLabel,
-                      onTap: onReadMore,
-                      isDark: isDark,
+                    Text(
+                      verseRef,
+                      style: TextStyle(
+                        color: isDark
+                            ? AppColors.homeGold
+                            : const Color(0xFF8B713A),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ],
                 ),
@@ -819,55 +1000,6 @@ class _AyahLanguageChips extends StatelessWidget {
             fontSize: 10.5,
             height: 1.2,
             fontWeight: selectedChip ? FontWeight.w700 : FontWeight.w600,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ReadMoreButton extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-  final bool isDark;
-
-  const _ReadMoreButton({
-    required this.label,
-    required this.onTap,
-    required this.isDark,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = isDark ? AppColors.primary : AppColors.homeGreen;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 7, 8, 7),
-          decoration: BoxDecoration(
-            color: isDark
-                ? AppColors.homeGreen.withValues(alpha: 0.14)
-                : const Color(0xFFF7F2E5),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: color.withValues(alpha: 0.35)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(width: 2),
-              Icon(Icons.chevron_right_rounded, color: color, size: 15),
-            ],
           ),
         ),
       ),

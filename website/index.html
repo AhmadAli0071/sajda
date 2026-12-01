@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Sajda – Daily Athan, Prayer Times & Qibla Compass App</title>
+  <meta name="description" content="Sajda is a free Islamic app for accurate prayer times, adhan alerts, Qibla direction, Al-Quran, Azkar, tasbeeh, namaz streak with grace days and group challenges. Download Sajda: Daily Athan & Qibla on Google Play.">
+  <meta name="keywords" content="Sajda app, daily athan, prayer times app, namaz time, adhan alerts, azan app, Qibla compass, Qibla direction, Quran app, Azkar app, tasbeeh, Islamic app, Ramadan app, namaz streak, prayer streak">
+  <meta name="author" content="Sajda">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://sajda.online/">
+
+  <meta name="theme-color" content="#0E5C43">
+  <meta name="color-scheme" content="light">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Sajda">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="https://sajda.online/">
+  <meta property="og:title" content="Sajda – Daily Athan, Prayer Times & Qibla Compass">
+  <meta property="og:description" content="Accurate prayer times, adhan alerts, Qibla compass, Quran, Azkar, streaks and group challenges — one free Islamic app.">
+  <meta property="og:image" content="https://sajda.online/assets/mosque_hero_scene.png">
+  <meta property="og:image:alt" content="Mosque illustration for the Sajda prayer times and Qibla app">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Sajda – Daily Athan, Prayer Times & Qibla Compass">
+  <meta name="twitter:description" content="Accurate prayer times, adhan alerts, Qibla compass, Quran, Azkar and a daily namaz streak. Free on Google Play.">
+  <meta name="twitter:image" content="https://sajda.online/assets/mosque_hero_scene.png">
+
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+  <link rel="mask-icon" href="/assets/favicon.svg" color="#0E5C43">
+  <meta name="theme-color" content="#08301F" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E5C43" media="(prefers-color-scheme: dark)">
+  <link rel="preload" as="image" href="/assets/mosque_hero_scene.png">
+
+  <style>
+    :root{
+      --green-900:#08301F;
+      --green-800:#0E5C43;
+      --green-700:#147A59;
+      --green-100:#E7F4EE;
+      --gold:#C9A227;
+      --gold-soft:#F5E7C4;
+      --cream:#FBFAF6;
+      --ink:#16241D;
+      --muted:#55655D;
+      --line:#E3E9E5;
+      --radius:16px;
+      --max:1120px;
+    }
+    *{box-sizing:border-box}
+    html{-webkit-text-size-adjust:100%}
+    body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
+      color:var(--ink);
+      background:var(--cream);
+      line-height:1.6;
+      font-size:17px;
+    }
+    img{max-width:100%;height:auto;display:block}
+    a{color:var(--green-700)}
+    a:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:6px}
+    .wrap{width:min(100% - 40px,var(--max));margin-inline:auto}
+
+    header.site{
+      position:sticky;top:0;z-index:20;
+      background:rgba(251,250,246,.92);
+      backdrop-filter:saturate(140%) blur(8px);
+      border-bottom:1px solid var(--line);
+    }
+    .bar{display:flex;align-items:center;gap:14px;padding:12px 0}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:700;text-decoration:none;color:var(--green-900);font-size:1.05rem}
+    .brand img{width:34px;height:34px;border-radius:9px}
+    nav.main{margin-left:auto;display:flex;gap:22px;align-items:center}
+    nav.main a{color:var(--ink);text-decoration:none;font-size:.95rem}
+    nav.main a:hover{color:var(--green-700)}
+    .btn{
+      display:inline-block;padding:13px 26px;border-radius:999px;
+      font-weight:700;text-decoration:none;font-size:1rem;
+      transition:transform .15s ease, box-shadow .15s ease;
+    }
+    .btn:hover{transform:translateY(-2px)}
+    .btn-primary{background:var(--green-800);color:#fff;box-shadow:0 8px 20px rgba(14,92,67,.28)}
+    .btn-primary:hover{background:var(--green-700);color:#fff}
+    .btn-ghost{background:#fff;color:var(--green-800);border:1.5px solid var(--green-800)}
+    .btn-sm{padding:9px 18px;font-size:.9rem}
+    .nav-cta{display:none}
+    .subnav{display:none}
+
+    .hero{padding:64px 0 44px;background:
+      radial-gradient(1200px 420px at 12% -10%,var(--green-100),transparent 60%),
+      radial-gradient(900px 380px at 95% 0%,#FDF3DC,transparent 60%);}
+    .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:44px;align-items:center}
+    .eyebrow{
+      display:inline-block;background:var(--green-100);color:var(--green-800);
+      border:1px solid #CDE7DC;padding:6px 14px;border-radius:999px;
+      font-size:.83rem;font-weight:700;letter-spacing:.02em;text-transform:uppercase;
+    }
+    h1{font-size:clamp(2.1rem,4.4vw,3.35rem);line-height:1.12;margin:16px 0 14px;letter-spacing:-.02em;color:var(--green-900)}
+    .lede{font-size:1.12rem;color:var(--muted);margin:0 0 26px;max-width:56ch}
+    .cta-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+    .play-meta{font-size:.86rem;color:var(--muted)}
+    .hero-art{position:relative}
+    .hero-art img{border-radius:22px;box-shadow:0 24px 60px rgba(8,48,31,.18);width:100%}
+    .float-card{
+      position:absolute;left:-14px;bottom:-16px;background:#fff;border:1px solid var(--line);
+      border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;
+      box-shadow:0 14px 34px rgba(8,48,31,.14);font-size:.9rem;font-weight:600;
+    }
+    .float-card .dot{width:10px;height:10px;border-radius:50%;background:var(--gold)}
+
+    .chips{display:flex;flex-wrap:wrap;gap:10px;padding:8px 0 46px}
+    .chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;color:var(--green-900);font-weight:600}
+
+    section{padding:56px 0;scroll-margin-top:74px}
+    html{scroll-behavior:smooth}
+    h2{font-size:clamp(1.6rem,3vw,2.25rem);margin:0 0 10px;color:var(--green-900);letter-spacing:-.01em;line-height:1.2}
+    .sec-intro{color:var(--muted);max-width:66ch;margin:0 0 34px}
+    .alt{background:#fff;border-block:1px solid var(--line)}
+    .streak-band{background:linear-gradient(135deg,#F1FBF6,#FFFDF3);border-block:1px solid var(--line)}
+
+    .features{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:20px}
+    .card{background:var(--cream);border:1px solid var(--line);border-radius:var(--radius);padding:24px 22px}
+    .alt .card{background:var(--cream)}
+    .card .ico{
+      width:44px;height:44px;border-radius:12px;background:var(--green-100);
+      display:grid;place-items:center;margin-bottom:14px;font-size:1.25rem
+    }
+    .card h3{margin:0 0 8px;font-size:1.12rem;color:var(--green-900)}
+    .card p{margin:0;color:var(--muted);font-size:.97rem}
+
+    .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px;counter-reset:s}
+    .step{position:relative;padding-top:8px}
+    .step::before{
+      counter-increment:s;content:counter(s);
+      display:grid;place-items:center;width:40px;height:40px;border-radius:50%;
+      background:var(--green-800);color:#fff;font-weight:800;margin-bottom:14px
+    }
+    .step h3{margin:0 0 6px;font-size:1.1rem;color:var(--green-900)}
+    .step p{margin:0;color:var(--muted);font-size:.97rem}
+
+    .split{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center}
+    .shot{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff}
+    ul.ticks{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+    ul.ticks li{position:relative;padding-left:32px;color:var(--ink)}
+    ul.ticks li::before{
+      content:"✓";position:absolute;left:0;top:0;
+      width:22px;height:22px;border-radius:50%;background:var(--green-100);
+      color:var(--green-800);font-size:.8rem;font-weight:800;
+      display:grid;place-items:center;transform:translateY(3px)
+    }
+
+    .streak-mock{
+      background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px 24px;
+      box-shadow:0 20px 46px rgba(8,48,31,.12)
+    }
+    .streak-mock .lbl{font-size:.78rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--green-700)}
+    .streak-mock .big{font-size:3rem;font-weight:800;color:var(--green-900);line-height:1.05;margin:6px 0 2px}
+    .streak-mock .sub{color:var(--muted);font-size:.94rem;margin:0}
+    .streak-dots{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 4px}
+    .streak-dots span{
+      flex:1 1 62px;text-align:center;background:var(--green-100);color:var(--green-800);
+      border:1px solid #CDE7DC;border-radius:10px;padding:10px 4px;font-size:.8rem;font-weight:700
+    }
+    .streak-dots span.done{background:var(--green-800);border-color:var(--green-800);color:#fff}
+    .streak-meta{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:.88rem;margin-top:18px;
+      border-top:1px dashed var(--line);padding-top:16px}
+    .streak-meta b{color:var(--green-900)}
+
+    .faq{display:grid;gap:14px;max-width:860px}
+    details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 20px}
+    details[open]{border-color:#CDE7DC}
+    summary{cursor:pointer;font-weight:700;color:var(--green-900);list-style:none;position:relative;padding-right:28px}
+    summary::-webkit-details-marker{display:none}
+    summary::after{content:"+";position:absolute;right:2px;top:0;color:var(--green-700);font-size:1.3rem}
+    details[open] summary::after{content:"–"}
+    details p{margin:12px 0 0;color:var(--muted);font-size:.98rem}
+
+    .cta-band{
+      background:linear-gradient(135deg,var(--green-900),var(--green-700));
+      color:#fff;border-radius:24px;padding:48px 40px;text-align:center
+    }
+    .cta-band h2{color:#fff}
+    .cta-band p{color:#D9EBE3;max-width:60ch;margin:0 auto 26px}
+    .btn-gold{background:var(--gold);color:#2A2105}
+    .btn-gold:hover{background:#DCB53C;color:#2A2105}
+    .btn-outline{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.65)}
+
+    footer.site{background:var(--green-900);color:#CFE3DA;padding:44px 0 30px;font-size:.94rem}
+    .foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:30px}
+    footer.site h4{color:#fff;margin:0 0 12px;font-size:.95rem;text-transform:uppercase;letter-spacing:.06em}
+    footer.site ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+    footer.site a{color:#CFE3DA;text-decoration:none}
+    footer.site a:hover{color:#fff;text-decoration:underline}
+    .copy{border-top:1px solid rgba(255,255,255,.14);margin-top:30px;padding-top:18px;font-size:.85rem;color:#9DBBAE}
+
+    /* ---------- responsive ---------- */
+    @media (max-width:1100px){
+      nav.main{gap:16px}
+      nav.main a{font-size:.9rem}
+      .hero-grid{gap:34px}
+      .split{gap:34px}
+    }
+
+    @media (max-width:900px){
+      .hero-grid,.split{grid-template-columns:1fr;gap:30px}
+      .foot-grid{grid-template-columns:1fr 1fr;gap:26px}
+      .foot-grid>div:first-child{grid-column:1/-1}
+      .hero{padding-top:40px}
+      nav.main{display:none}
+      .nav-cta{display:inline-block;margin-left:auto}
+      section{padding:44px 0;scroll-margin-top:118px}
+      .subnav{
+        display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+        padding:9px 0 11px;border-top:1px solid var(--line);scrollbar-width:none
+      }
+      .subnav::-webkit-scrollbar{display:none}
+      .subnav a{
+        flex:0 0 auto;white-space:nowrap;text-decoration:none;color:var(--green-900);
+        background:#fff;border:1px solid var(--line);border-radius:999px;
+        padding:7px 14px;font-size:.85rem;font-weight:600
+      }
+      .cta-band{padding:36px 22px;border-radius:20px}
+      .float-card{left:10px;bottom:-12px}
+      .chips{padding-bottom:34px}
+      .streak-mock .big{font-size:2.6rem}
+      .shot{order:-1}
+    }
+
+    @media (max-width:640px){
+      .wrap{width:min(100% - 32px,var(--max))}
+      body{font-size:16px}
+      h1{font-size:clamp(1.85rem,7.2vw,2.5rem);margin:12px 0 12px}
+      h2{font-size:clamp(1.4rem,5.4vw,1.9rem)}
+      .lede{font-size:1.03rem;margin-bottom:22px}
+      .eyebrow{font-size:.76rem;padding:5px 12px}
+      .hero{padding:34px 0 24px}
+      .hero-art img{border-radius:16px}
+      .float-card{font-size:.8rem;padding:8px 12px;left:0;border-radius:12px}
+      .chips{padding-bottom:24px;gap:8px}
+      .chip{font-size:.83rem;padding:7px 13px}
+      section{padding:36px 0}
+      .sec-intro{margin-bottom:24px;font-size:1rem}
+      .features{gap:14px}
+      .card{padding:20px 18px;border-radius:14px}
+      .card .ico{width:40px;height:40px;margin-bottom:12px;font-size:1.1rem}
+      .card h3{font-size:1.05rem}
+      .steps{gap:20px}
+      .ticks li{padding-left:30px}
+      .streak-mock{padding:22px 18px}
+      .streak-mock .big{font-size:2.4rem}
+      .streak-dots{gap:6px;margin-top:16px}
+      .streak-dots span{padding:8px 3px;font-size:.75rem;flex:1 1 56px}
+      .streak-meta{gap:10px 16px;font-size:.84rem;margin-top:14px;padding-top:14px}
+      details{padding:14px 16px}
+      summary{font-size:.97rem;line-height:1.45}
+      details p{font-size:.94rem}
+      .cta-band{padding:28px 18px;border-radius:18px}
+      .cta-band p{font-size:.96rem;margin-bottom:22px}
+      footer.site{padding:34px 0 24px}
+      .foot-grid{grid-template-columns:1fr;gap:22px}
+      .copy{margin-top:24px;padding-top:14px}
+      .btn{padding:12px 22px;font-size:.95rem}
+      .btn-sm{padding:9px 16px}
+    }
+
+    @media (max-width:420px){
+      .wrap{width:calc(100% - 28px)}
+      h1{font-size:1.75rem}
+      h2{font-size:1.35rem}
+      .lede{font-size:.98rem}
+      .cta-row{gap:10px}
+      .cta-row .btn{width:100%;text-align:center}
+      .play-meta{font-size:.78rem}
+      .brand span{font-size:1rem}
+      .nav-cta{padding:8px 14px;font-size:.85rem}
+      .streak-dots span{flex:1 1 calc(50% - 6px)}
+      .streak-mock .big{font-size:2.1rem}
+      .streak-meta span{flex:1 1 auto}
+      .card .ico{width:36px;height:36px;font-size:1rem}
+      .cta-band h2{font-size:1.25rem}
+      .shot{border-radius:14px}
+    }
+    @media (prefers-reduced-motion:reduce){
+      *{transition:none!important;animation:none!important}
+      html{scroll-behavior:auto}
+    }
+  </style>
+
+  <script type="application/ld+json">
+  {
+    "@context":"https://schema.org",
+    "@type":"SoftwareApplication",
+    "name":"Sajda: Daily Athan & Qibla",
+    "alternateName":"Sajda",
+    "operatingSystem":"Android",
+    "applicationCategory":"LifestyleApplication",
+    "description":"Free Islamic app with accurate prayer times, adhan alerts, Qibla compass, Al-Quran, Azkar, tasbeeh, prayer streaks and group challenges.",
+    "url":"https://sajda.online/",
+    "downloadUrl":"https://play.google.com/store/apps/details?id=com.sajda.dataplus",
+    "installUrl":"https://play.google.com/store/apps/details?id=com.sajda.dataplus",
+    "softwareVersion":"1.0.7",
+    "fileFormat":"APK",
+    "isAccessibleForFree":true,
+    "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
+    "publisher":{"@type":"Organization","name":"Sajda","url":"https://sajda.online/"},
+    "screenshot":"https://sajda.online/assets/mosque_hero_scene.png",
+    "inLanguage":["en","ur"]
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context":"https://schema.org",
+    "@type":"FAQPage",
+    "mainEntity":[
+      {
+        "@type":"Question",
+        "name":"Is the Sajda app free to use?",
+        "acceptedAnswer":{"@type":"Answer","text":"Yes. Sajda: Daily Athan & Qibla is free to download on Google Play and includes prayer times, adhan alerts, Qibla direction, Quran, Azkar and streak features at no cost."}
+      },
+      {
+        "@type":"Question",
+        "name":"How does the namaz streak work?",
+        "acceptedAnswer":{"@type":"Answer","text":"Mark each prayer as you complete it: Fajr, Zuhr, Asr, Maghrib and Isha all count toward one daily namaz streak. Finishing all five grows the streak, grace days protect it when you miss a day, and the streak also grows your prayer garden, unlocks badges and can be shared with your group circle."}
+      },
+      {
+        "@type":"Question",
+        "name":"How accurate are the prayer times and adhan alerts?",
+        "acceptedAnswer":{"@type":"Answer","text":"Sajda calculates prayer times for your selected location and can fire an adhan alert at every prayer time using the Android alarm and reminders permission, so the adhan rings even when the app is closed."}
+      },
+      {
+        "@type":"Question",
+        "name":"How does the Qibla compass work?",
+        "acceptedAnswer":{"@type":"Answer","text":"Sajda uses your phone's magnetometer and location sensors to show the Qibla direction. If the reading looks off, calibrate the compass by moving your phone in a figure-8 motion."}
+      },
+      {
+        "@type":"Question",
+        "name":"Does Sajda work without an internet connection?",
+        "acceptedAnswer":{"@type":"Answer","text":"Prayer times are computed locally on your device, so schedules and the Qibla compass keep working offline. Features that need online data, such as radio streaming or syncing group challenges, require a connection."}
+      },
+      {
+        "@type":"Question",
+        "name":"Where can I read the privacy policy?",
+        "acceptedAnswer":{"@type":"Answer","text":"The privacy policy for Sajda is published at https://policy.sajda.online/ and includes instructions for deleting your account and data."}
+      }
+    ]
+  }
+  </script>
+</head>
+
+<body>
+  <header class="site">
+    <div class="wrap bar">
+      <a class="brand" href="/">
+        <img src="/assets/app_logo.png" width="34" height="34" alt="Sajda app logo">
+        <span>Sajda</span>
+      </a>
+      <nav class="main" aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="#streak">Namaz streak</a>
+        <a href="#how">How it works</a>
+        <a href="#faq">FAQ</a>
+        <a class="btn btn-primary btn-sm" href="https://play.google.com/store/apps/details?id=com.sajda.dataplus" rel="noopener">Get the app</a>
+      </nav>
+      <a class="btn btn-primary btn-sm nav-cta" href="https://play.google.com/store/apps/details?id=com.sajda.dataplus" rel="noopener">Download</a>
+    </div>
+    <div class="wrap subnav" aria-label="Section navigation">
+      <a href="#features">Features</a>
+      <a href="#streak">Namaz streak</a>
+      <a href="#how">How it works</a>
+      <a href="#faq">FAQ</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="eyebrow">Free Islamic app for Android</span>
+          <h1>Sajda: Daily Athan & Qibla — prayer times, adhan alerts and Quran</h1>
+          <p class="lede">Know exactly when to pray, face the right direction, and keep your streak alive. Sajda brings accurate namaz timings, a Qibla compass, Al-Quran, Azkar and daily reminders into one clean app.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.sajda.dataplus" rel="noopener">Get it on Google Play</a>
+            <a class="btn btn-ghost" href="#features">Explore features</a>
+          </div>
+          <p class="play-meta">Android 8.0+ · Package <span style="font-family:ui-monospace,Menlo,Consolas,monospace">com.sajda.dataplus</span> · No sign-up required</p>
+        </div>
+        <div class="hero-art">
+          <img src="/assets/mosque_hero_scene.png" width="760" height="520" fetchpriority="high" decoding="async"
+               alt="Illustration of a mosque at dusk representing prayer times in the Sajda app">
+          <div class="float-card"><span class="dot" aria-hidden="true"></span> Adhan at every prayer time</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap chips" aria-label="Highlights">
+      <span class="chip">Accurate prayer times</span>
+      <span class="chip">Qibla compass</span>
+      <span class="chip">Al-Quran & Mushaf</span>
+      <span class="chip">Azkar & 99 Names</span>
+      <span class="chip">Prayer streaks</span>
+      <span class="chip">Group challenges</span>
+      <span class="chip">Ramadan mode</span>
+      <span class="chip">Home screen widgets</span>
+    </div>
+
+    <section id="features" class="alt">
+      <div class="wrap">
+        <h2>Everything a Muslim needs in one prayer app</h2>
+        <p class="sec-intro">From the first adhan of Fajr to the last prayer of Isha, Sajda keeps your day on schedule — and makes consistency something you actually enjoy.</p>
+        <div class="features">
+          <article class="card">
+            <div class="ico" aria-hidden="true">🕌</div>
+            <h3>Accurate prayer times & adhan</h3>
+            <p>Location-based namaz timings for your city, with optional adhan alerts that ring at every prayer even when the app is closed.</p>
+          </article>
+          <article class="card">
+            <div class="ico" aria-hidden="true">🧭</div>
+            <h3>Qibla compass</h3>
+            <p>A live compass that points toward the Kaaba from anywhere in the world, using your phone's sensors and a simple calibration guide.</p>
+          </article>
+          <article class="card">
+            <div class="ico" aria-hidden="true">📖</div>
+            <h3>Al-Quran & Mushaf</h3>
+            <p>Read surahs with search, jump back where you left off, and keep your recitation going with a distraction-free mushaf view.</p>
+          </article>
+          <article class="card">
+            <div class="ico" aria-hidden="true">📿</div>
+            <h3>Azkar, duas & tasbeeh</h3>
+            <p>Morning and evening adhkar from Hisnul Muslim, the 99 Names of Allah, and a digital tasbeeh counter with custom targets.</p>
+          </article>
+          <article class="card">
+            <div class="ico" aria-hidden="true">🌱</div>
+            <h3>Prayer garden & streaks</h3>
+            <p>Grow a prayer garden as you complete prayers, keep your streak alive with grace days, and unlock badges and achievements.</p>
+          </article>
+          <article class="card">
+            <div class="ico" aria-hidden="true">👥</div>
+            <h3>Group challenges</h3>
+            <p>Create a circle with friends or family, track a shared streak, and compete in challenges and quizzes together.</p>
+          </article>
+          <article class="card">
+            <div class="ico" aria-hidden="true">🌙</div>
+            <h3>Ramadan mode & calendar</h3>
+            <p>Ramadan-focused tools, an Islamic calendar and an overview of your worship history so nothing slips through the cracks.</p>
+          </article>
+          <article class="card">
+            <div class="ico" aria-hidden="true">🔔</div>
+            <h3>Widgets & daily reminders</h3>
+            <p>Next-prayer widgets on your home screen, daily zikr reminders and shareable cards to keep you and your circle consistent.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="streak" class="streak-band">
+      <div class="wrap split">
+        <div>
+          <span class="eyebrow">Core feature</span>
+          <h2>Namaz streak: keep every prayer, one day at a time</h2>
+          <p class="sec-intro">The namaz streak is the heart of Sajda. Mark each prayer as you complete it, watch the counter grow, and let a grace period carry you over hard days instead of resetting you to zero.</p>
+          <ul class="ticks">
+            <li>Counter updates live with every prayer — Fajr to Isha, 5 a day</li>
+            <li>Grace days so one hard day never erases weeks of effort</li>
+            <li>Shared streak that everyone in your group circle can see</li>
+            <li>Streak grows your prayer garden and unlocks badges & achievements</li>
+            <li>History and stats show exactly which prayers kept the streak alive</li>
+          </ul>
+          <p style="margin-top:26px">
+            <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.sajda.dataplus" rel="noopener">Start your namaz streak</a>
+          </p>
+        </div>
+        <div class="streak-mock" aria-label="Example namaz streak card">
+          <span class="lbl">Your namaz streak</span>
+          <div class="big">12 days</div>
+          <p class="sub">5 of 5 prayers completed today</p>
+          <div class="streak-dots">
+            <span class="done">Fajr</span>
+            <span class="done">Zuhr</span>
+            <span class="done">Asr</span>
+            <span class="done">Maghrib</span>
+            <span class="done">Isha</span>
+          </div>
+          <div class="streak-meta">
+            <span>Grace days left: <b>2</b></span>
+            <span>Best streak: <b>48 days</b></span>
+            <span>Garden level: <b>4</b></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="how">
+      <div class="wrap">
+        <h2>How Sajda works</h2>
+        <p class="sec-intro">Three steps and you are set for the day.</p>
+        <div class="steps">
+          <div class="step">
+            <h3>Set your location</h3>
+            <p>Pick your city or use GPS. Sajda computes prayer times locally for that spot — no account needed.</p>
+          </div>
+          <div class="step">
+            <h3>Turn on adhan alerts</h3>
+            <p>Allow the alarms & reminders permission so the adhan rings at every prayer time, even when the app is closed.</p>
+          </div>
+          <div class="step">
+            <h3>Build your streak</h3>
+            <p>Mark prayers as you go, grow your garden, and invite friends to a group circle to keep each other accountable.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="alt">
+      <div class="wrap split">
+        <div class="shot">
+          <img src="/assets/preview_sheet.png" width="900" height="520" loading="lazy" decoding="async"
+               alt="Preview sheet showing Sajda app screens for prayer times, Quran, Qibla and streaks">
+        </div>
+        <div>
+          <h2>Made for daily worship, not just reminders</h2>
+          <p class="sec-intro">Sajda is built around consistency: fast to open, clear to read, and honest about your progress.</p>
+          <ul class="ticks">
+            <li>Prayer times computed on-device, so they work offline</li>
+            <li>Adhan alerts scheduled as real alarms, not just notifications</li>
+            <li>Streaks with a grace period, so one hard day does not break everything</li>
+            <li>Group circle where everyone sees the same prayer streak</li>
+            <li>Light and dark friendly design, English and Urdu content</li>
+          </ul>
+          <p style="margin-top:26px">
+            <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.sajda.dataplus" rel="noopener">Download Sajda free</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="wrap">
+        <h2>Frequently asked questions</h2>
+        <p class="sec-intro">Quick answers about prayer times, the Qibla compass, offline use and your data.</p>
+        <div class="faq">
+          <details>
+            <summary>Is the Sajda app free to use?</summary>
+            <p>Yes. Sajda: Daily Athan & Qibla is free on Google Play, and prayer times, adhan alerts, Qibla direction, Quran, Azkar and streaks are included at no cost.</p>
+          </details>
+          <details>
+            <summary>How does the namaz streak work?</summary>
+            <p>Mark each prayer as you complete it — Fajr, Zuhr, Asr, Maghrib and Isha all count toward one daily namaz streak. Finishing all five grows the streak, grace days protect it when you miss a day, and your streak also grows the prayer garden, unlocks badges and can be shared with your group circle.</p>
+          </details>
+          <details>
+            <summary>How accurate are the prayer times and adhan alerts?</summary>
+            <p>Sajda calculates prayer times for your selected location. With the alarms & reminders permission enabled, the adhan can ring at every prayer time even when the app is closed.</p>
+          </details>
+          <details>
+            <summary>How does the Qibla compass work?</summary>
+            <p>Sajda uses your phone's magnetometer and location sensors to show Qibla direction. If the reading looks off, calibrate by moving your phone in a figure-8 motion away from metal objects.</p>
+          </details>
+          <details>
+            <summary>Does Sajda work without an internet connection?</summary>
+            <p>Prayer times are computed locally on your device, so schedules, Azkar and the Qibla compass keep working offline. Online features such as radio streaming and syncing group challenges need a connection.</p>
+          </details>
+          <details>
+            <summary>Where can I read the privacy policy or delete my data?</summary>
+            <p>The privacy policy lives at <a href="https://policy.sajda.online/">policy.sajda.online</a> and includes a self-serve account deletion page for removing your data.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <div class="cta-band">
+          <h2>Keep every prayer on time, starting today</h2>
+          <p>Install Sajda, set your location once, and let the adhan take it from there.</p>
+          <div class="cta-row" style="justify-content:center">
+            <a class="btn btn-gold" href="https://play.google.com/store/apps/details?id=com.sajda.dataplus" rel="noopener">Download on Google Play</a>
+            <a class="btn btn-outline" href="https://policy.sajda.online/" rel="noopener">Privacy policy</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site">
+    <div class="wrap foot-grid">
+      <div>
+        <a class="brand" href="/" style="color:#fff">
+          <img src="/assets/app_logo.png" width="34" height="34" alt="">
+          <span>Sajda</span>
+        </a>
+        <p style="margin-top:12px;max-width:44ch">Daily Athan, prayer times, Qibla and Quran — a free Islamic companion for Android.</p>
+      </div>
+      <div>
+        <h4>App</h4>
+        <ul>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#streak">Namaz streak</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="https://play.google.com/store/apps/details?id=com.sajda.dataplus" rel="noopener">Google Play</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Support</h4>
+        <ul>
+          <li><a href="https://policy.sajda.online/" rel="noopener">Privacy policy</a></li>
+          <li><a href="https://policy.sajda.online/delete-account/" rel="noopener">Delete your account</a></li>
+          <li><a href="https://api.sajda.online/api/health" rel="noopener">Service status</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="wrap copy">
+      © 2026 Sajda. All rights reserved. · <a href="/">sajda.online</a>
+    </div>
+  </footer>
+</body>
+</html>

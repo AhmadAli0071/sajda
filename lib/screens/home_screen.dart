@@ -31,7 +31,6 @@ import 'qibla_screen.dart';
 import 'quran_screen.dart';
 import 'ramadan_screen.dart';
 import 'streak_home_screen.dart';
-import 'surah_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -135,9 +134,9 @@ class _HomeScreenState extends State<HomeScreen> {
   String _gregorianDate(String lang) {
     final now = DateTime.now();
     try {
-      return DateFormat('EEEE, d MMMM y', lang).format(now);
+      return DateFormat('EEE, d MMM y', lang).format(now);
     } catch (_) {
-      return DateFormat('EEEE, d MMMM y').format(now);
+      return DateFormat('EEE, d MMM y').format(now);
     }
   }
 
@@ -233,6 +232,64 @@ class _HomeScreenState extends State<HomeScreen> {
     ).push(MaterialPageRoute(builder: (_) => const PrayerScreen()));
   }
 
+  /// The four quick access features with their own navigation targets.
+  List<QuickAccessItem> _quickAccessItems(AppState state) => [
+    QuickAccessItem(
+      title: state.t('Al-Quran', 'قرآن مجید'),
+      subtitle: state.t('Read the Holy Quran', 'قرآن پاک پڑھیں'),
+      icon: Icons.menu_book_rounded,
+      accent: AppColors.homeQuranInk,
+      background: AppColors.homeMint,
+      backgroundStrong: AppColors.homeMintStrong,
+      onTap: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const QuranScreen())),
+    ),
+    QuickAccessItem(
+      title: state.t('Prayer Times', 'نماز کے اوقات'),
+      subtitle: state.t('Timings & Qibla', 'اوقات اور قبلہ'),
+      icon: Icons.schedule_rounded,
+      accent: AppColors.homePrayerInk,
+      background: AppColors.homeBlue,
+      backgroundStrong: AppColors.homeBlueStrong,
+      onTap: _openPrayerTimes,
+    ),
+    QuickAccessItem(
+      title: state.t('Azkar', 'اذکار'),
+      subtitle: state.t('Morning & Evening Azkar', 'صبح و شام کے اذکار'),
+      icon: Icons.volunteer_activism_rounded,
+      accent: AppColors.homeAzkarInk,
+      background: AppColors.homeLavender,
+      backgroundStrong: AppColors.homeLavenderStrong,
+      onTap: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const AdhkarScreen())),
+    ),
+    QuickAccessItem(
+      title: state.t('Qibla', 'قبلہ'),
+      subtitle: state.t('Direction of Kaaba', 'کعبہ کی سمت'),
+      icon: Icons.explore_rounded,
+      accent: AppColors.homeQiblaInk,
+      background: AppColors.homePeach,
+      backgroundStrong: AppColors.homePeachStrong,
+      onTap: _showQibla,
+    ),
+  ];
+
+  /// Grid variant (wide layouts) reuses the same tiles with subtitles.
+  List<Widget> _quickAccessCards(AppState state) => [
+    for (final item in _quickAccessItems(state))
+      QuickAccessCard(
+        title: item.title,
+        subtitle: item.subtitle,
+        icon: item.icon,
+        accent: item.accent,
+        background: item.background,
+        backgroundStrong: item.backgroundStrong,
+        onTap: item.onTap,
+      ),
+  ];
+
   void _openLocationPicker() {
     final state = context.read<AppState>();
     final loc = state.location;
@@ -243,19 +300,6 @@ class _HomeScreenState extends State<HomeScreen> {
               (loc != null && (loc.latitude != 0 || loc.longitude != 0))
               ? LatLng(loc.latitude, loc.longitude)
               : null,
-        ),
-      ),
-    );
-  }
-
-  void _openAyah() {
-    final ayah = _ayah;
-    if (ayah == null) return;
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => SurahScreen(
-          surah: QuranService.instance.surah(ayah.surah),
-          initialVerse: ayah.ayah,
         ),
       ),
     );
@@ -398,21 +442,20 @@ class _HomeScreenState extends State<HomeScreen> {
     final name = _nameIndex >= 0 ? allahNames[_nameIndex] : null;
     final headerTitle = name?.arabic ?? state.t('Good Morning', 'صبح بخیر');
     final headerSubtitle = name == null
-        ? '${state.displayCityName}, ${state.displayCountryName}'
-        : '${state.isUrdu ? name.meaningUr : name.meaning} \u2022 '
-              '${state.isUrdu ? name.ur : name.en}';
-    final cityLabel = '${state.displayCityName}, ${state.displayCountryName}';
+        ? state.t('Assalamu Alaikum', 'السلام عليكم')
+        : state.isUrdu
+        ? name.meaningUr
+        : name.meaning;
     final heroData = _heroData(state);
     final wide = MediaQuery.sizeOf(context).width >= 720;
     final ayah = _ayah;
     final translation = ayah == null || contentLang == 'ar'
         ? null
         : _ayahTr?[contentLang];
-    final surahLabel = ayah == null
-        ? ''
-        : (state.isUrdu
-              ? q.getSurahNameArabic(ayah.surah)
-              : q.getSurahNameEnglish(ayah.surah));
+    // The Surah name is always shown in Arabic, matching the ayah itself;
+    // the verse reference stays next to it as surah:ayah.
+    final surahName = ayah == null ? '' : q.getSurahNameArabic(ayah.surah);
+    final verseRef = ayah == null ? '' : '${ayah.surah}:${ayah.ayah}';
 
     return Scaffold(
       backgroundColor: AppColors.homePage(dark),
@@ -430,11 +473,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: PremiumHomeHeader(
                     arabicName: headerTitle,
                     subtitle: headerSubtitle,
-                    cityLabel: cityLabel,
                     unread: unread,
                     onNotifications: () => showNotificationsSheet(context),
                     onPrayerTimes: _openPrayerTimes,
-                    onLocationTap: _openLocationPicker,
                   ),
                 ),
                 SliverToBoxAdapter(
@@ -487,69 +528,32 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                  sliver: SliverGrid(
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: wide ? 4 : 2,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      mainAxisExtent: 178,
-                    ),
-                    delegate: SliverChildListDelegate([
-                      QuickAccessCard(
-                        title: state.t('Al-Quran', 'قرآن مجید'),
-                        subtitle: state.t(
-                          'Read the Holy Quran',
-                          'قرآن پاک پڑھیں',
+                // Wide layouts (tablet / landscape) keep a 4-across grid with
+                // subtitles; normal phones get a single horizontal row.
+                wide
+                    ? SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                        sliver: SliverGrid(
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 4,
+                                mainAxisSpacing: 12,
+                                crossAxisSpacing: 12,
+                                mainAxisExtent: 132,
+                              ),
+                          delegate: SliverChildListDelegate(
+                            _quickAccessCards(state),
+                          ),
                         ),
-                        icon: Icons.menu_book_rounded,
-                        accent: AppColors.homeQuranInk,
-                        background: AppColors.homeMint,
-                        backgroundStrong: AppColors.homeMintStrong,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const QuranScreen(),
+                      )
+                    : SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                        sliver: SliverToBoxAdapter(
+                          child: QuickAccessRow(
+                            items: _quickAccessItems(state),
                           ),
                         ),
                       ),
-                      QuickAccessCard(
-                        title: state.t('Prayer Times', 'نماز کے اوقات'),
-                        subtitle: state.t('Timings & Qibla', 'اوقات اور قبلہ'),
-                        icon: Icons.schedule_rounded,
-                        accent: AppColors.homePrayerInk,
-                        background: AppColors.homeBlue,
-                        backgroundStrong: AppColors.homeBlueStrong,
-                        onTap: _openPrayerTimes,
-                      ),
-                      QuickAccessCard(
-                        title: state.t('Azkar', 'اذکار'),
-                        subtitle: state.t(
-                          'Morning & Evening Azkar',
-                          'صبح و شام کے اذکار',
-                        ),
-                        icon: Icons.volunteer_activism_rounded,
-                        accent: AppColors.homeAzkarInk,
-                        background: AppColors.homeLavender,
-                        backgroundStrong: AppColors.homeLavenderStrong,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const AdhkarScreen(),
-                          ),
-                        ),
-                      ),
-                      QuickAccessCard(
-                        title: state.t('Qibla', 'قبلہ'),
-                        subtitle: state.t('Direction of Kaaba', 'کعبہ کی سمت'),
-                        icon: Icons.explore_rounded,
-                        accent: AppColors.homeQiblaInk,
-                        background: AppColors.homePeach,
-                        backgroundStrong: AppColors.homePeachStrong,
-                        onTap: _showQibla,
-                      ),
-                    ]),
-                  ),
-                ),
                 if (ayah != null)
                   SliverToBoxAdapter(
                     child: Padding(
@@ -561,10 +565,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         contentLang: contentLang,
                         onLanguageChanged: (code) =>
                             context.read<AppState>().setContentLanguage(code),
-                        reference:
-                            '$surahLabel \u2022 ${ayah.surah}:${ayah.ayah}',
-                        readMoreLabel: state.t('Read More', 'مزید پڑھیں'),
-                        onReadMore: _openAyah,
+                        surahName: surahName,
+                        verseRef: verseRef,
                       ),
                     ),
                   ),

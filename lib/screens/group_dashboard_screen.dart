@@ -889,12 +889,16 @@ class _MemberSheetBodyState extends State<_MemberSheetBody> {
         ? '$you · ${member.displayName}'
         : member.displayName;
 
+    // The app root SafeArea (main.dart) consumes the system-bar inset, so
+    // padding.bottom reads 0 here and this sheet's own SafeArea is a no-op —
+    // without an explicit floor the sheet slides under the phone nav bar.
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 44),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
             Container(
               width: 40,
               height: 4,
@@ -1063,7 +1067,8 @@ class _MemberSheetBodyState extends State<_MemberSheetBody> {
                 ],
               ],
             ),
-          ],
+            ],
+          ),
         ),
       ),
     );

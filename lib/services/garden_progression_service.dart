@@ -57,6 +57,10 @@ class GardenProgressionService extends ChangeNotifier {
 
   /// Idempotently folds the authoritative stats into the Garden state.
   ///
+  /// No-ops until the user has started the Garden ([GardenSave.started]):
+  /// a prayer streak earned before the garden exists must not plant trees
+  /// the moment the screen is opened.
+  ///
   /// [suppressCelebrations] is intentionally automatic on the first valid
   /// sync without stored Garden data: a user upgrading from the derived
   /// legacy garden keeps their progress without a burst of completion modals.
@@ -64,16 +68,25 @@ class GardenProgressionService extends ChangeNotifier {
     required int activeDays,
     required int tasbeehSets,
     required int bestStreak,
+    int currentStreak = 0,
     DateTime? now,
   }) async {
     await load();
-    final suppress = !_hadStoredState;
+    if (!_save.started) {
+      return GardenSyncResult(
+        save: _save,
+        newlyCompleted: const [],
+        queuedCelebrations: const [],
+      );
+    }
+    final suppress = !_hadStoredState || _save.version < gardenSchemaVersion;
     final result = reconcileGarden(
       save: _save,
       worlds: gardenWorlds,
       activeDays: activeDays,
       tasbeehSets: tasbeehSets,
       bestStreak: bestStreak,
+      currentStreak: currentStreak,
       now: now ?? DateTime.now(),
       suppressCelebrations: suppress,
     );
@@ -82,12 +95,29 @@ class GardenProgressionService extends ChangeNotifier {
     return result;
   }
 
-  Future<void> setActiveWorld(String worldId) async {
+  /// Explicitly starts the Garden.
+  ///
+  /// [activeDays] / [tasbeehSets] are frozen as the baseline: everything
+  /// the user already earned stays theirs, but it never plants a single
+  /// tree. Growth starts with the prayers completed after this tap.
+  Future<void> startGarden({
+    required int activeDays,
+    required int tasbeehSets,
+    int bestStreak = 0,
+  }) async {
     await load();
-    final world = gardenWorldFor(worldId);
-    if (world == null || !_save.isUnlocked(worldId)) return;
-    if (_save.activeWorldId == worldId) return;
-    await _apply(_save.copyWith(activeWorldId: worldId));
+    if (_save.started) return;
+    final first = firstGardenWorld;
+    await _apply(
+      GardenSave.empty().copyWith(
+        started: true,
+        daysBaseline: activeDays < 0 ? 0 : activeDays,
+        setsBaseline: tasbeehSets < 0 ? 0 : tasbeehSets,
+        bestStreakHighWater: bestStreak < 0 ? 0 : bestStreak,
+        unlockedWorldIds: {first.id},
+        activeWorldId: first.id,
+      ),
+    );
   }
 
   /// Clears one queued celebration after it has been shown and dismissed.

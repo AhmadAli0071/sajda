@@ -14,6 +14,10 @@ import android.os.VibratorManager
 import android.provider.Settings
 import android.util.Log
 import androidx.core.view.WindowCompat
+import com.facebook.ads.Ad
+import com.facebook.ads.AdError
+import com.facebook.ads.InterstitialAd
+import com.facebook.ads.InterstitialAdListener
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -22,6 +26,8 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : AudioServiceActivity() {
     private var pendingDeepLink: String? = null
     private var deepLinkChannel: MethodChannel? = null
+    private var metaAdsChannel: MethodChannel? = null
+    private var metaInterstitial: InterstitialAd? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -150,6 +156,67 @@ class MainActivity : AudioServiceActivity() {
                 }
 
                 else -> result.notImplemented()
+            }
+        }
+
+        // ── Meta Audience Network interstitial (direct SDK, no mediation) ──
+        metaAdsChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "sajda/meta_ads"
+        ).also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "loadInterstitial" -> {
+                        val placementId = call.argument<String>("placementId") ?: ""
+                        if (placementId.isEmpty()) {
+                            result.success(false)
+                            return@setMethodCallHandler
+                        }
+                        try {
+                            metaInterstitial?.destroy()
+                            val ad = InterstitialAd(this, placementId)
+                            val listener = object : InterstitialAdListener {
+                                override fun onAdLoaded(ad: Ad) {
+                                    Log.d(TAG, "Meta interstitial LOADED")
+                                    metaAdsChannel?.invokeMethod("onInterstitialLoaded", null)
+                                }
+                                override fun onError(ad: Ad, error: AdError) {
+                                    Log.w(TAG, "Meta interstitial ERROR ${error.errorCode}: ${error.errorMessage}")
+                                    metaAdsChannel?.invokeMethod(
+                                        "onInterstitialError",
+                                        mapOf(
+                                            "code" to error.errorCode,
+                                            "message" to (error.errorMessage ?: "")
+                                        )
+                                    )
+                                }
+                                override fun onAdClicked(ad: Ad) {}
+                                override fun onLoggingImpression(ad: Ad) {}
+                                override fun onInterstitialDisplayed(ad: Ad) {}
+                                override fun onInterstitialDismissed(ad: Ad) {}
+                            }
+                            metaInterstitial = ad
+                            val config = ad.buildLoadAdConfig().withAdListener(listener).build()
+                            ad.loadAd(config)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Meta interstitial load failed: ${e.message}")
+                            result.success(false)
+                        }
+                    }
+
+                    "showInterstitial" -> {
+                        val ad = metaInterstitial
+                        if (ad != null && ad.isAdLoaded) {
+                            ad.show()
+                            result.success(true)
+                        } else {
+                            result.success(false)
+                        }
+                    }
+
+                    else -> result.notImplemented()
+                }
             }
         }
 

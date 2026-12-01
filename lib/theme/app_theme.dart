@@ -64,8 +64,7 @@ class AppColors {
   static const homeAzkarInk = Color(0xFF9A5BC2);
   static const homeQiblaInk = Color(0xFFD36B2F);
 
-  static Color homePage(bool isDark) =>
-      isDark ? darkBackground : homeCream;
+  static Color homePage(bool isDark) => isDark ? darkBackground : homeCream;
   static Color homeCard(bool isDark) => isDark ? darkSurface : homePaper;
   static Color homeText(bool isDark) => isDark ? darkText : homeInk;
   static Color homeSubText(bool isDark) => isDark ? darkMuted : homeSlate;
@@ -637,51 +636,79 @@ class PastelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(14, 14, 12, 13),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              color.withValues(alpha: isDark ? 0.22 : 0.14),
+              color.withValues(alpha: isDark ? 0.08 : 0.05),
+            ],
+          ),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: color.withValues(alpha: 0.2)),
+          border: Border.all(
+            color: color.withValues(alpha: isDark ? 0.38 : 0.28),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(icon, color: color, size: 22),
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color.lerp(color, Colors.white, 0.14)!, color],
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(icon, color: Colors.white, size: 22),
+                ),
+                const Spacer(),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: color.withValues(alpha: 0.7),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Text(
               title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 14.5,
                 fontWeight: FontWeight.w800,
+                height: 1.2,
+                letterSpacing: -0.2,
                 color: Theme.of(context).textTheme.titleMedium?.color,
               ),
             ),
-            if (subtitle.isNotEmpty)
+            if (subtitle.isNotEmpty) ...[
+              const SizedBox(height: 3),
               Text(
                 subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w500,
                   color: Theme.of(context).textTheme.bodySmall?.color,
                 ),
               ),
+            ],
           ],
         ),
       ),

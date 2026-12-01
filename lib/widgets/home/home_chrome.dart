@@ -17,16 +17,16 @@ class HomeBackdrop extends StatelessWidget {
         children: [
           ColoredBox(color: AppColors.homePage(isDark)),
           Positioned(
-            top: -130,
-            right: -95,
+            top: -70,
+            right: -55,
             child: Container(
-              width: 310,
-              height: 310,
+              width: 190,
+              height: 190,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    AppColors.homeGold.withValues(alpha: isDark ? 0.07 : 0.16),
+                    AppColors.homeGold.withValues(alpha: isDark ? 0.05 : 0.10),
                     AppColors.homeGold.withValues(alpha: 0),
                   ],
                 ),
@@ -34,16 +34,18 @@ class HomeBackdrop extends StatelessWidget {
             ),
           ),
           Positioned(
-            bottom: -150,
-            left: -110,
+            bottom: -90,
+            left: -70,
             child: Container(
-              width: 330,
-              height: 330,
+              width: 210,
+              height: 210,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    AppColors.homeGreen.withValues(alpha: isDark ? 0.08 : 0.07),
+                    AppColors.homeGreen.withValues(
+                      alpha: isDark ? 0.05 : 0.045,
+                    ),
                     AppColors.homeGreen.withValues(alpha: 0),
                   ],
                 ),
@@ -55,10 +57,10 @@ class HomeBackdrop extends StatelessWidget {
           ),
           Positioned(
             top: 22,
-            right: -10,
-            width: 78,
+            right: -6,
+            width: 54,
             child: Opacity(
-              opacity: isDark ? 0.18 : 0.55,
+              opacity: isDark ? 0.10 : 0.28,
               child: Image.asset(
                 'assets/ui/decorations/leaves_header_right.png',
                 fit: BoxFit.contain,
@@ -67,11 +69,11 @@ class HomeBackdrop extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: -10,
+            left: -6,
             bottom: 36,
-            width: 120,
+            width: 80,
             child: Opacity(
-              opacity: isDark ? 0.16 : 0.42,
+              opacity: isDark ? 0.09 : 0.22,
               child: Image.asset(
                 'assets/ui/decorations/leaves_bottom_left.png',
                 fit: BoxFit.contain,
@@ -80,11 +82,11 @@ class HomeBackdrop extends StatelessWidget {
             ),
           ),
           Positioned(
-            right: -6,
+            right: -4,
             bottom: 30,
-            width: 94,
+            width: 64,
             child: Opacity(
-              opacity: isDark ? 0.16 : 0.42,
+              opacity: isDark ? 0.09 : 0.22,
               child: Image.asset(
                 'assets/ui/decorations/leaves_bottom_right.png',
                 fit: BoxFit.contain,
@@ -167,47 +169,6 @@ class HomeSkylinePainter extends CustomPainter {
       oldDelegate.isDark != isDark;
 }
 
-class HomePatternPainter extends CustomPainter {
-  final Color color;
-  final double opacity;
-
-  const HomePatternPainter({required this.color, this.opacity = 0.055});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color.withValues(alpha: opacity)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    const step = 58.0;
-    for (double x = -step; x < size.width + step; x += step) {
-      for (double y = -step; y < size.height + step; y += step) {
-        final center = Offset(x, y);
-        final path = Path();
-        for (var index = 0; index < 8; index++) {
-          final angle = index * math.pi / 4;
-          final radius = index.isEven ? step * 0.38 : step * 0.18;
-          final point = Offset(
-            center.dx + radius * math.cos(angle),
-            center.dy + radius * math.sin(angle),
-          );
-          if (index == 0) {
-            path.moveTo(point.dx, point.dy);
-          } else {
-            path.lineTo(point.dx, point.dy);
-          }
-        }
-        path.close();
-        canvas.drawPath(path, paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant HomePatternPainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.opacity != opacity;
-}
-
 class HomeSectionHeader extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -227,7 +188,7 @@ class HomeSectionHeader extends StatelessWidget {
       children: [
         Container(
           width: 4,
-          height: 25,
+          height: 22,
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               begin: Alignment.topCenter,
@@ -248,11 +209,10 @@ class HomeSectionHeader extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: AppColors.homeText(isDark),
-                  fontFamily: 'serif',
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
                   letterSpacing: -0.3,
-                  height: 1.1,
+                  height: 1.2,
                 ),
               ),
               if (subtitle != null) ...[
@@ -263,7 +223,7 @@ class HomeSectionHeader extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: AppColors.homeSubText(isDark),
-                    fontSize: 11.5,
+                    fontSize: 12.5,
                     height: 1.3,
                   ),
                 ),

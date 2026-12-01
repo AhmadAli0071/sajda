@@ -143,10 +143,9 @@ class SoloDashboardScreen extends StatelessWidget {
                         child: _StatCard(
                           dark: isDark,
                           icon: Icons.flag_outlined,
-                          label: app.t('Started', 'شروع ہوا'),
-                          value: solo.currentStreakStartDate != null && solo.currentStreakStartDate!.length >= 8
-                              ? '${solo.currentStreakStartDate!.substring(4, 6)}/${solo.currentStreakStartDate!.substring(6, 8)}'
-                              : app.t('Today', 'آج'),
+                          label: app.t('Streak start', 'سلسلے کا آغاز'),
+                          value: _streakStart(solo.currentStreakStartDate) ??
+                              app.t('Today', 'آج'),
                         ),
                       ),
                     ],
@@ -176,6 +175,24 @@ class SoloDashboardScreen extends StatelessWidget {
   String _friendly(AppState app, String err) {
     if (err == 'network') return app.t('No connection. Check your internet.', 'انٹرنیٹ نہیں چل رہا۔');
     return err;
+  }
+
+  /// `MM/DD` from a streak start date, or null when the value is absent or
+  /// not a plausible date. Accepts both `YYYYMMDD` (what the API returns)
+  /// and `YYYY-MM-DD`; blindly substring-ing the raw value used to render
+  /// garbage for anything else.
+  static String? _streakStart(String? raw) {
+    if (raw == null) return null;
+    final digits = raw.replaceAll(RegExp('[^0-9]'), '');
+    if (digits.length < 8) return null;
+    final year = int.tryParse(digits.substring(0, 4));
+    final month = int.tryParse(digits.substring(4, 6));
+    final day = int.tryParse(digits.substring(6, 8));
+    if (year == null || year < 1900 || year > 2200) return null;
+    if (month == null || month < 1 || month > 12) return null;
+    if (day == null || day < 1 || day > 31) return null;
+    return '${month.toString().padLeft(2, '0')}/'
+        '${day.toString().padLeft(2, '0')}';
   }
 }
 

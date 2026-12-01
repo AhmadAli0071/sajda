@@ -26,6 +26,17 @@ class LocalPrayerTimesService {
     15: CalculationMethod.turkey, // Turkey (Diyanet)
   };
 
+  /// AlAdhan `method` id 0 — "Shia Ithna-Ashari, Leva Institute, Qum"
+  /// (Fiqh-e-Jafria). Verified against https://api.aladhan.com/v1/methods:
+  ///   JAFARI: id 0, params {Fajr: 16, Isha: 14, Maghrib: 4, Midnight: JAFARI}
+  /// The bundled `adhan` package has no Jafari preset, so it is expressed as
+  /// a custom parameter set — validated to match the AlAdhan API within the
+  /// package's own rounding (≤1 min, Asr only).
+  static const int alAdhanJafariMethodId = 0;
+  static const double _jafariFajrAngle = 16.0;
+  static const double _jafariIshaAngle = 14.0;
+  static const double _jafariMaghribAngle = 4.0;
+
   static bool _tzReady = false;
 
   static void _ensureTz() {
@@ -53,16 +64,26 @@ class LocalPrayerTimesService {
     required int school,
   }) {
     if (lat == 0.0 && lng == 0.0) return null;
-    final calculationMethod = _methodById[method];
-    if (calculationMethod == null) {
-      // Never silently substitute MWL for an unmapped id — callers fall back
-      // to the network routes, which honour the requested method id.
-      debugPrint(
-          'PrayerTimes: method id $method has no adhan mapping -> network fallback');
-      return null;
-    }
     try {
-      final params = calculationMethod.getParameters();
+      final CalculationParameters params;
+      if (method == alAdhanJafariMethodId) {
+        // Fiqh-e-Jafria (AlAdhan id 0) — custom Leva-Institute parameters.
+        params = CalculationMethod.other.getParameters();
+        params.fajrAngle = _jafariFajrAngle;
+        params.ishaAngle = _jafariIshaAngle;
+        params.maghribAngle = _jafariMaghribAngle;
+      } else {
+        final calculationMethod = _methodById[method];
+        if (calculationMethod == null) {
+          // Never silently substitute MWL for an unmapped id — callers fall
+          // back to the network routes, which honour the requested method id.
+          debugPrint(
+            'PrayerTimes: method id $method has no adhan mapping -> network fallback',
+          );
+          return null;
+        }
+        params = calculationMethod.getParameters();
+      }
       if (school == 1) params.madhab = Madhab.hanafi;
 
       // utcOffset makes adhan express the results as UTC+offset, so the
@@ -94,7 +115,8 @@ class LocalPrayerTimesService {
       final dateStr =
           '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
       final hijri = HijriDateService.getHijriDate(
-          DateTime(date.year, date.month, date.day));
+        DateTime(date.year, date.month, date.day),
+      );
 
       return PrayerTimesResponse(
         prayers: prayers,
@@ -113,7 +135,8 @@ class LocalPrayerTimesService {
       // Null => the caller falls back to the network routes. Log only the
       // error class (never the inputs, which carry the user's location).
       debugPrint(
-          'PrayerTimes: local calculation failed (${e.runtimeType}) -> network fallback');
+        'PrayerTimes: local calculation failed (${e.runtimeType}) -> network fallback',
+      );
       return null;
     }
   }
@@ -124,8 +147,13 @@ class LocalPrayerTimesService {
     _ensureTz();
     try {
       final loc = tz.getLocation(timezone);
-      return tz.TZDateTime(loc, date.year, date.month, date.day, 12)
-          .timeZoneOffset;
+      return tz.TZDateTime(
+        loc,
+        date.year,
+        date.month,
+        date.day,
+        12,
+      ).timeZoneOffset;
     } catch (_) {
       return date.timeZoneOffset;
     }

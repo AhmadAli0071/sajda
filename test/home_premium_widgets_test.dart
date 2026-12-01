@@ -20,7 +20,6 @@ void main() {
     var prayerTimes = 0;
     var location = 0;
     var quickAccess = 0;
-    var readMore = 0;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -38,11 +37,9 @@ void main() {
                   PremiumHomeHeader(
                     arabicName: 'الرَّحْمَٰن',
                     subtitle: 'The Most Compassionate • Ar-Rahman',
-                    cityLabel: 'Lahore, Pakistan',
                     unread: 3,
                     onNotifications: () => notifications++,
                     onPrayerTimes: () => prayerTimes++,
-                    onLocationTap: () => location++,
                   ),
                   const SizedBox(height: 16),
                   PrayerHeroCard(
@@ -65,7 +62,7 @@ void main() {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: SizedBox(
-                      height: 178,
+                      height: 132,
                       child: QuickAccessCard(
                         title: 'Al-Quran',
                         subtitle: 'Read the Holy Quran',
@@ -86,9 +83,8 @@ void main() {
                       translation: 'In the name of Allah, the Most Gracious.',
                       contentLang: 'en',
                       onLanguageChanged: (_) {},
-                      reference: 'Al-Fatihah \u2022 1:1',
-                      readMoreLabel: 'Read More',
-                      onReadMore: () => readMore++,
+                      surahName: 'الفاتحة',
+                      verseRef: '1:1',
                     ),
                   ),
                 ],
@@ -112,13 +108,10 @@ void main() {
       ),
     );
     await tester.tap(find.text('Al-Quran'));
-    await tester.ensureVisible(find.text('Read More'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Read More'));
     expect(notifications, 1);
     expect(prayerTimes, 1);
     expect(quickAccess, 1);
-    expect(readMore, 1);
   });
 
   testWidgets('premium bottom nav selects every tab without overflow', (
@@ -159,17 +152,125 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    for (final label in [
-      'Home',
-      'Radio',
-      'Streak',
-      'Tasbeeh',
-      'Settings',
-    ]) {
+    for (final label in ['Home', 'Radio', 'Streak', 'Tasbeeh', 'Settings']) {
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     }
     expect(selected, 4);
   });
+
+  testWidgets('bottom nav keeps every icon and label inside the bar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(720, 1600);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          bottomNavigationBar: SafeArea(
+            minimum: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: PremiumBottomNav(
+              selectedIndex: 2,
+              labels: const ['Home', 'Radio', 'Streak', 'Tasbeeh', 'Settings'],
+              onSelected: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final barRect = tester.getRect(find.byType(PremiumBottomNav));
+    // The whole nav bar plus streak button and selected pill must stay
+    // within its own bounds — this is the regression made the icons stick
+    // out of the top of the bar.
+    expect(find.byIcon(Icons.local_fire_department_rounded), findsOneWidget);
+    final fire = tester.getRect(
+      find.byIcon(Icons.local_fire_department_rounded),
+    );
+    expect(fire.top, greaterThanOrEqualTo(barRect.top + 1));
+    expect(fire.bottom, lessThanOrEqualTo(barRect.bottom));
+    expect(barRect.height, 80);
+    for (final label in ['Home', 'Radio', 'Streak', 'Tasbeeh', 'Settings']) {
+      expect(
+        tester.getRect(find.text(label)).bottom,
+        lessThanOrEqualTo(barRect.bottom),
+      );
+    }
+  });
+
+  testWidgets('quick access renders as one row of four taps on a phone', (
+    tester,
+  ) async {
+    await _pumpQuickAccessRow(tester, width: 360, dpr: 2);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    for (final title in _qaTitles) {
+      expect(find.text(title), findsOneWidget);
+    }
+    // Verify all titles sit on the same horizontal band (one row).
+    final bottoms = _qaTitles
+        .map((t) => tester.getRect(find.text(t)).bottom)
+        .toList();
+    expect(bottoms.toSet().length, 1);
+  });
+
+  testWidgets(
+    'quick access falls back to a horizontal scroll row on narrow screens',
+    (tester) async {
+      await _pumpQuickAccessRow(tester, width: 190, dpr: 2);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      // Every title must still be reachable (scrollable), never overflow.
+      expect(find.byType(QuickAccessRow), findsOneWidget);
+      final scrollable = find.descendant(
+        of: find.byType(QuickAccessRow),
+        matching: find.byType(Scrollable),
+      );
+      expect(scrollable, findsOneWidget);
+      expect(find.text(_qaTitles.first), findsOneWidget);
+    },
+  );
+}
+
+const _qaTitles = ['Al-Quran', 'Prayer Times', 'Azkar', 'Qibla'];
+
+Future<void> _pumpQuickAccessRow(
+  WidgetTester tester, {
+  required double width,
+  required double dpr,
+}) async {
+  tester.view.physicalSize = Size(width * dpr, 1200);
+  tester.view.devicePixelRatio = dpr;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.light(),
+      home: Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: QuickAccessRow(items: _qaDemoItems()),
+        ),
+      ),
+    ),
+  );
+}
+
+List<QuickAccessItem> _qaDemoItems() {
+  return [
+    for (final title in _qaTitles)
+      QuickAccessItem(
+        title: title,
+        subtitle: 'subtitle of $title',
+        icon: Icons.home_rounded,
+        accent: AppColors.homeQuranInk,
+        background: AppColors.homeMint,
+        backgroundStrong: AppColors.homeMintStrong,
+        onTap: () {},
+      ),
+  ];
 }

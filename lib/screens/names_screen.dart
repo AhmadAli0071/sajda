@@ -19,6 +19,9 @@ class _NamesScreenState extends State<NamesScreen> {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Grow the grid cells as the system font grows so the fixed-height cards
+    // never clip the Arabic name / meaning at large text scale.
+    final textScale = MediaQuery.of(context).textScaler.scale(1.0);
     final filtered = allahNames.where((n) {
       final q = _query.toLowerCase();
       return q.isEmpty ||
@@ -53,11 +56,11 @@ class _NamesScreenState extends State<NamesScreen> {
           Expanded(
             child: GridView.builder(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 mainAxisSpacing: 12,
                 crossAxisSpacing: 12,
-                childAspectRatio: 1.15,
+                childAspectRatio: 1.15 / textScale,
               ),
               itemCount: filtered.length,
               itemBuilder: (ctx, i) {
@@ -92,13 +95,20 @@ class _NamesScreenState extends State<NamesScreen> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        Text(
-                          n.arabic,
-                          style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, height: 1.4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            n.arabic,
+                            maxLines: 1,
+                            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, height: 1.4),
+                          ),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           n.en,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 2),

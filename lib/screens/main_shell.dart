@@ -6,7 +6,9 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../state/app_state.dart';
+import '../state/audio_player_state.dart';
 import '../state/streak_state.dart';
+import '../services/ad_service.dart';
 import '../services/api_client.dart';
 import '../services/ayah_notification_service.dart';
 import '../services/daily_reminder_service.dart';
@@ -61,6 +63,14 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Ads: never cover the user while Quran/radio audio is playing.
+    AdService.instance.suppressChecker = () {
+      try {
+        return context.read<AudioPlayerState>().playing;
+      } catch (_) {
+        return false;
+      }
+    };
     // Notification taps switch tabs through the router (e.g. streak
     // notification → Streak tab, ayah notification → Home). If a tap
     // arrived during cold start / onboarding the value was held on the
@@ -237,6 +247,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                   app.t('Settings', 'ترتیبات'),
                 ],
                 onSelected: (i) {
+                  if (i != _index) {
+                    // Natural break point: a tab switch may show an
+                    // interstitial (cooldown + suppression handled inside).
+                    unawaited(AdService.instance.showInterstitialIfDue());
+                  }
                   setState(() => _index = i);
                   if (i == 2) {
                     context.read<StreakState>().refreshIfDayChanged();
