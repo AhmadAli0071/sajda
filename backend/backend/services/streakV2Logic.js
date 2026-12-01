@@ -107,6 +107,43 @@ export const longestRunFromDays = (completeDays) => {
   return best;
 };
 
+/// Grace-aware current streak walk.
+///
+/// Identical to [currentRunFromDays] EXCEPT that days in `neutralDays`
+/// (Grace Mode protected days) are skipped: they neither break the run nor
+/// extend it. This lets a protected period preserve the streak without
+/// fabricating completed-prayer records. With an empty `neutralDays` set the
+/// result is byte-for-byte identical to [currentRunFromDays], so users who
+/// never activate Grace Mode are completely unaffected.
+///
+/// `startDate` is the earliest COMPLETED day of the current run (leading
+/// neutral days are not counted as the start).
+export const currentRunFromDaysWithGrace = (completeDays, neutralDays, todayKey) => {
+  const complete = completeDays instanceof Set ? completeDays : new Set(completeDays || []);
+  const neutral = neutralDays instanceof Set ? neutralDays : new Set(neutralDays || []);
+  let cursor = todayKey;
+  // Today still in progress (neither complete nor protected) -> anchor on
+  // yesterday so the streak stays alive through the current day.
+  if (!complete.has(cursor) && !neutral.has(cursor)) cursor = previousDateKey(todayKey);
+  let run = 0;
+  let start = null;
+  // Bounded by a generous guard so a corrupt data set can never spin forever.
+  for (let guard = 0; guard < 100000; guard++) {
+    if (complete.has(cursor)) {
+      run += 1;
+      start = cursor;
+      cursor = previousDateKey(cursor);
+      continue;
+    }
+    if (neutral.has(cursor)) {
+      cursor = previousDateKey(cursor); // protected: skip, keep the run alive
+      continue;
+    }
+    break;
+  }
+  return { run, startDate: start };
+};
+
 /// History calendar for a month: marks each day ✓ complete / ✗ missed /
 /// future. Only days from [firstRequiredDay] onward count as missed.
 export const buildMonthHistory = (completeDays, year, month, firstRequiredDay, todayKey) => {
@@ -118,12 +155,17 @@ export const buildMonthHistory = (completeDays, year, month, firstRequiredDay, t
     const key = `${year}-${pad(month)}-${pad(d)}`;
     let state = 'future';
     if (key < todayKey) {
-      state = set.has(key) ? 'complete' : 'missed';
-      if (firstRequiredDay && key < firstRequiredDay) state = 'none'; // before streak/join
+      if (set.has(key)) {
+        state = 'complete';
+      } else if (firstRequiredDay && key < firstRequiredDay) {
+        state = 'none'; // before the streak/group ever started
+      } else {
+        state = 'missed';
+      }
     } else if (key === todayKey) {
-      state = 'today';
+      state = set.has(key) ? 'complete' : 'today';
     }
-    days.push({ dateKey: key, day: d, state });
+    days.push({ dateKey: key, day: d, state, isToday: key === todayKey });
   }
   return days;
 };

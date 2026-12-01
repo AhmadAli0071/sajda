@@ -1,0 +1,179 @@
+// DB-backed integration tests for Grace Mode privacy + authorization.
+//
+// These require a MongoDB instance. They run when one is reachable at
+// process.env.MONGODB_URI (or the local default) and SKIP cleanly otherwise,
+// so `node --test` stays green in environments without a database.
+//
+//   MONGODB_URI=mongodb://127.0.0.1:27017/sajda_grace_test node --test test/gracePrivacy.integration.test.js
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import mongoose from 'mongoose';
+
+import User from '../backend/models/User.js';
+import Group from '../backend/models/Group.js';
+import GroupMember from '../backend/models/GroupMember.js';
+import GroupDailyProgress from '../backend/models/GroupDailyProgress.js';
+import SoloStreak from '../backend/models/SoloStreak.js';
+import SoloDailyProgress from '../backend/models/SoloDailyProgress.js';
+import GraceProtectedDay from '../backend/models/GraceProtectedDay.js';
+import { activePrayerDayKey } from '../backend/services/streakV2Logic.js';
+import { previousDateKey } from '../backend/services/streakLogic.js';
+
+const TZ = 'Asia/Karachi';
+let db = null;
+
+const mockRes = () => {
+  const r = {
+    statusCode: 200,
+    body: null,
+    status(c) { r.statusCode = c; return r; },
+    json(b) { r.body = b; return r; },
+  };
+  return r;
+};
+
+const pastDate = '2000-01-01';
+
+before(async () => {
+  const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/sajda_grace_test';
+  try {
+    await mongoose.connect(uri, { serverSelectionTimeoutMS: 1500 });
+    db = mongoose.connection;
+  } catch {
+    db = null;
+  }
+});
+
+after(async () => {
+  if (db) {
+    await mongoose.connection.dropDatabase().catch(() => {});
+    await mongoose.disconnect();
+  }
+});
+
+test('group dashboard never exposes gender/grace to members', async (t) => {
+  if (!db) return t.skip('no MongoDB available');
+  const ctrl = await import('../backend/controllers/streakV2Controller.js');
+
+  const owner = await User.create({ displayName: 'Owner', deviceId: 'dev-owner' });
+  const member = await User.create({
+    displayName: 'Member', deviceId: 'dev-member',
+    gender: 'female', graceMode: { enabled: true, activatedAt: new Date() },
+  });
+  const groupId = 'grace-group-1';
+  await Group.create({
+    groupId, name: 'Grace Group', ownerId: owner._id, visibility: 'invite',
+    status: 'active', timezone: TZ, memberCount: 2,
+  });
+  await GroupMember.create([
+    { groupId, userId: owner._id, displayName: 'Owner', role: 'owner', status: 'active', effectiveFromDate: pastDate },
+    { groupId, userId: member._id, displayName: 'Member', role: 'member', status: 'active', effectiveFromDate: pastDate },
+  ]);
+  // Give the member a recent completed day so they are NOT ghost-excluded —
+  // this isolates the grace exclusion + privacy behaviour.
+  await GroupDailyProgress.create({
+    groupId, userId: member._id, dateKey: previousDateKey(activePrayerDayKey(TZ)),
+    fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true,
+    completedCount: 5, isDayComplete: true, eligible: true,
+  });
+  // Protect the member today.
+  await GraceProtectedDay.create({ userId: member._id, dateKey: activePrayerDayKey(TZ), timezone: TZ });
+
+  const res = mockRes();
+  await ctrl.getGroupDashboard(
+    { user: { id: String(owner._id) }, params: { groupId } },
+    res,
+    (e) => { throw e; },
+  );
+
+  assert.equal(res.statusCode, 200);
+  const serialized = JSON.stringify(res.body);
+  assert.ok(!/grace/i.test(serialized), 'payload must not contain "grace"');
+  assert.ok(!/gender/i.test(serialized), 'payload must not contain "gender"');
+
+  const memberDto = res.body.data.members.find((m) => String(m.userId) === String(member._id));
+  assert.ok(memberDto, 'member is present in the dashboard');
+  assert.ok(!('gender' in memberDto));
+  assert.ok(!('grace' in memberDto) && !('graceMode' in memberDto));
+  // Grace-protected member is not required today (reason not disclosed).
+  assert.equal(memberDto.required, false);
+});
+
+test('group dashboard is authorization-gated (non-member denied)', async (t) => {
+  if (!db) return t.skip('no MongoDB available');
+  const ctrl = await import('../backend/controllers/streakV2Controller.js');
+
+  const owner = await User.create({ displayName: 'Owner2', deviceId: 'dev-owner-2' });
+  const outsider = await User.create({ displayName: 'Outsider', deviceId: 'dev-outsider' });
+  const groupId = 'grace-group-2';
+  await Group.create({
+    groupId, name: 'Private', ownerId: owner._id, visibility: 'invite',
+    status: 'active', timezone: TZ, memberCount: 1,
+  });
+  await GroupMember.create({
+    groupId, userId: owner._id, displayName: 'Owner2', role: 'owner', status: 'active', effectiveFromDate: pastDate,
+  });
+
+  const res = mockRes();
+  await ctrl.getGroupDashboard(
+    { user: { id: String(outsider._id) }, params: { groupId } },
+    res,
+    (e) => { throw e; },
+  );
+
+  assert.ok(res.statusCode === 403 || res.statusCode === 404, `expected 403/404, got ${res.statusCode}`);
+  assert.ok(!res.body?.data?.members, 'no member data leaked to a non-member');
+});
+
+test('grace-protected day bridges the solo streak (neutral day)', async (t) => {
+  if (!db) return t.skip('no MongoDB available');
+  const ctrl = await import('../backend/controllers/streakV2Controller.js');
+
+  const u = await User.create({ displayName: 'Streaky', deviceId: 'dev-streaky', timezone: TZ });
+  const today = activePrayerDayKey(TZ);
+  const y1 = previousDateKey(today);
+  const y2 = previousDateKey(y1);
+  await SoloStreak.create({ userId: u._id });
+  // Complete 2 days ago and today; yesterday is protected (neutral).
+  await SoloDailyProgress.create([
+    { userId: u._id, dateKey: y2, fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true, completedCount: 5, isDayComplete: true },
+    { userId: u._id, dateKey: today, fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true, completedCount: 5, isDayComplete: true },
+  ]);
+  await GraceProtectedDay.create({ userId: u._id, dateKey: y1, timezone: TZ });
+
+  const res = mockRes();
+  await ctrl.getSolo({ user: { id: String(u._id) } }, res, (e) => { throw e; });
+  assert.equal(res.statusCode, 200);
+  // Without grace the run would be 1 (today only); the protected yesterday
+  // bridges it to 2.
+  assert.equal(res.body.data.currentStreak, 2);
+});
+
+test('setGraceOn is idempotent (one protected row per day)', async (t) => {
+  if (!db) return t.skip('no MongoDB available');
+  const ctrl = await import('../backend/controllers/streakV2Controller.js');
+
+  const u = await User.create({ displayName: 'Idem', deviceId: 'dev-idem', timezone: TZ });
+  const req = { user: { id: String(u._id) } };
+  await ctrl.setGraceOn(req, mockRes(), (e) => { throw e; });
+  await ctrl.setGraceOn(req, mockRes(), (e) => { throw e; });
+  await ctrl.setGraceOn(req, mockRes(), (e) => { throw e; });
+
+  const count = await GraceProtectedDay.countDocuments({ userId: u._id });
+  assert.equal(count, 1, 'repeated activation must not create duplicate rows');
+});
+
+test('deleteAccount purges grace data', async (t) => {
+  if (!db) return t.skip('no MongoDB available');
+  const ctrlAuth = await import('../backend/controllers/authController.js');
+
+  const u = await User.create({ displayName: 'Doomed', deviceId: 'dev-doomed', timezone: TZ });
+  await GraceProtectedDay.create({ userId: u._id, dateKey: activePrayerDayKey(TZ), timezone: TZ });
+  assert.equal(await GraceProtectedDay.countDocuments({ userId: u._id }), 1);
+
+  const res = mockRes();
+  await ctrlAuth.deleteAccount({ user: { id: String(u._id) } }, res, (e) => { throw e; });
+  assert.equal(res.statusCode, 200);
+  assert.equal(await GraceProtectedDay.countDocuments({ userId: u._id }), 0);
+  assert.equal(await User.countDocuments({ _id: u._id }), 0);
+});

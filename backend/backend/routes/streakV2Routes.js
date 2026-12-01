@@ -3,6 +3,9 @@ import {
   getSolo,
   startSolo,
   getSoloHistory,
+  getGrace,
+  setGraceOn,
+  setGraceOff,
   completePrayer,
   getMyGroups,
   createGroup,
@@ -46,6 +49,11 @@ router.get('/solo', getSolo);
 router.post('/solo/start', W, startSolo);
 router.post('/prayers/complete', W, completePrayer); // THE one canonical prayer tick
 router.get('/solo/history', getSoloHistory);
+
+// ── Grace Mode (private; never exposed to groups) ──
+router.get('/grace', getGrace);
+router.post('/grace/on', W, setGraceOn);
+router.post('/grace/off', W, setGraceOff);
 
 // ── Groups: discovery & listing (static paths BEFORE :groupId) ──
 router.get('/groups', getMyGroups);

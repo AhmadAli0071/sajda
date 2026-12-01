@@ -174,11 +174,14 @@ def mirror_month(days, year: int, month: int, first_required, today: str) -> dic
     for d in range(1, calendar.monthrange(year, month)[1] + 1):
         key = f"{year:04d}-{month:02d}-{d:02d}"
         if key < today:
-            state = "complete" if key in days else "missed"
-            if first_required and key < first_required:
+            if key in days:
+                state = "complete"
+            elif first_required and key < first_required:
                 state = "none"
+            else:
+                state = "missed"
         elif key == today:
-            state = "today"
+            state = "complete" if key in days else "today"
         else:
             state = "future"
         out[key] = state

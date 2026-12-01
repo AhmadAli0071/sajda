@@ -8,6 +8,7 @@ import JoinRequest from '../models/JoinRequest.js';
 import PushToken from '../models/PushToken.js';
 import SoloStreak from '../models/SoloStreak.js';
 import SoloDailyProgress from '../models/SoloDailyProgress.js';
+import GraceProtectedDay from '../models/GraceProtectedDay.js';
 import { v4 as uuidv4 } from 'uuid';
 import { getJwtSecret } from '../middleware/auth.js';
 import { verifyFirebaseIdToken, FirebaseTokenError } from '../services/firebaseAuth.js';
@@ -24,17 +25,25 @@ const generateToken = (user) => {
 
 export const register = async (req, res, next) => {
   try {
-    const { displayName, deviceId } = req.body;
+    const { displayName, deviceId, gender } = req.body;
 
     if (!displayName || displayName.trim().length < 1) {
       return res.status(400).json({ success: false, message: 'Display name is required' });
     }
+
+    const GENDERS = ['female', 'male', 'undisclosed'];
+    const safeGender = GENDERS.includes(gender) ? gender : 'undisclosed';
 
     let user;
     if (deviceId) {
       user = await User.findOne({ deviceId });
       if (user) {
         user.displayName = displayName.trim();
+        // Adopt a gender choice on re-register only when still undisclosed, so
+        // an explicit later preference is never silently overwritten.
+        if (safeGender !== 'undisclosed' && (!user.gender || user.gender === 'undisclosed')) {
+          user.gender = safeGender;
+        }
         await user.save();
         const token = generateToken(user);
         return res.status(200).json({ success: true, data: { user, token, isNew: false } });
@@ -44,6 +53,7 @@ export const register = async (req, res, next) => {
     user = new User({
       displayName: displayName.trim(),
       deviceId: deviceId || uuidv4(),
+      gender: safeGender,
     });
     await user.save();
 
@@ -239,6 +249,7 @@ export const deleteAccount = async (req, res, next) => {
       PushToken.deleteMany({ userId }),
       SoloStreak.deleteMany({ userId }),
       SoloDailyProgress.deleteMany({ userId }),
+      GraceProtectedDay.deleteMany({ userId }),
       GroupDailyProgress.deleteMany({ userId }),
     ]);
     // memberCount recompute for every active group he was in.
@@ -316,7 +327,7 @@ export const submitDeletionRequest = async (req, res, next) => {
 
 export const updateProfile = async (req, res, next) => {  try {
     const userId = req.user?.id || req.user?._id;
-    const { displayName, timezone, city, country } = req.body;
+    const { displayName, timezone, city, country, gender } = req.body;
 
     const user = await User.findById(userId);
     if (!user) {
@@ -327,6 +338,9 @@ export const updateProfile = async (req, res, next) => {  try {
     if (timezone !== undefined) user.timezone = timezone;
     if (city !== undefined) user.city = city;
     if (country !== undefined) user.country = country;
+    if (gender !== undefined && ['female', 'male', 'undisclosed'].includes(gender)) {
+      user.gender = gender;
+    }
 
     await user.save();
     res.json({ success: true, data: { user } });

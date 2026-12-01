@@ -4,6 +4,7 @@ import { timingSafeEqual } from 'node:crypto';
 import User from '../models/User.js';
 import SoloStreak from '../models/SoloStreak.js';
 import SoloDailyProgress from '../models/SoloDailyProgress.js';
+import GraceProtectedDay from '../models/GraceProtectedDay.js';
 import Group from '../models/Group.js';
 import GroupMember from '../models/GroupMember.js';
 import GroupDailyProgress from '../models/GroupDailyProgress.js';
@@ -25,6 +26,7 @@ import {
   isMemberEligibleOn,
   isGroupDaySatisfied,
   currentRunFromDays,
+  currentRunFromDaysWithGrace,
   longestRunFromDays,
   buildMonthHistory,
   activePrayerDayKey,
@@ -51,15 +53,20 @@ const resolveUser = async (req) => {
   const id = String(req.user?.id || req.user?._id);
   let displayName = req.user?.displayName || req.user?.name || 'Anonymous';
   let timezone = req.user?.timezone || 'Asia/Karachi';
+  let fajrMinutes = null;
   try {
-    const u = await User.findById(id).select('displayName timezone notificationsSeenAt').lean();
+    const u = await User.findById(id).select('displayName timezone notificationsSeenAt fajrMinutes').lean();
     if (u) {
       if (u.displayName) displayName = u.displayName;
       if (u.timezone) timezone = u.timezone;
+      if (Number.isFinite(u.fajrMinutes)) fajrMinutes = u.fajrMinutes;
     }
   } catch (_) { /* token fallback */ }
-  return { id, displayName, timezone };
+  return { id, displayName, timezone, fajrMinutes };
 };
+
+const graceMinutesOf = (user) =>
+  Number.isFinite(user?.fajrMinutes) ? user.fajrMinutes : undefined;
 
 const prayerOf = (raw) => String(raw || '').trim().toLowerCase();
 
@@ -71,8 +78,8 @@ const prayerOf = (raw) => String(raw || '').trim().toLowerCase();
 // is never reset during the grace window.
 // ─────────────────────────────────────────────────────────────────────────
 
-const rollForwardSolo = async (solo, userId, timezone) => {
-  const today = activePrayerDayKey(timezone);
+const rollForwardSolo = async (solo, userId, timezone, fajrMinutes) => {
+  const today = activePrayerDayKey(timezone, undefined, fajrMinutes);
   // Bounded read: the CURRENT run cannot start before the recorded start
   // date, so the walk only needs those rows. bestStreak is monotonic —
   // max(stored, current run) needs no full-history scan. When no start date
@@ -85,7 +92,15 @@ const rollForwardSolo = async (solo, userId, timezone) => {
     ...(since ? { dateKey: { $gte: since } } : {}),
   }).select('dateKey').lean();
   const days = new Set(rows.map((r) => r.dateKey));
-  const { run, startDate } = currentRunFromDays(days, today);
+  // Grace Mode: protected days are NEUTRAL — they neither break nor extend
+  // the run. No protected rows => identical behaviour to a plain walk, so
+  // users who never enabled Grace Mode are unaffected.
+  const graceRows = await GraceProtectedDay.find({
+    userId,
+    ...(since ? { dateKey: { $gte: since } } : {}),
+  }).select('dateKey').lean();
+  const neutralDays = new Set(graceRows.map((r) => r.dateKey));
+  const { run, startDate } = currentRunFromDaysWithGrace(days, neutralDays, today);
   let doc = solo;
   if (!doc) doc = await SoloStreak.create({ userId });
   const best = Math.max(doc.bestStreak || 0, run);
@@ -125,6 +140,21 @@ const ghostFreeMembers = async (groupId, dateKey, members) => {
     for (const key of keys) if (String(m.effectiveFromDate || '') <= key) eligibleDays++;
     return !isGhostExcluded(counts, eligibleDays);
   });
+};
+
+// Grace Mode (private): members whose SOLO streak is protected on [dateKey]
+// must NOT block the group day. They are excluded from the requirement
+// SILENTLY — no grace/medical field is ever added to any group payload, so the
+// reason is never disclosed to other members (they simply appear "not
+// required" for that day, exactly like a brand-new joiner).
+const graceActiveSet = async (dateKey, userIds) => {
+  const ids = (userIds || []).map(String).filter(Boolean);
+  if (ids.length === 0) return new Set();
+  const rows = await GraceProtectedDay.find({
+    userId: { $in: ids },
+    dateKey,
+  }).select('userId').lean();
+  return new Set(rows.map((r) => String(r.userId)));
 };
 
 // Weekly group shield (Fix 2b): called for the day that just ENDED (grace
@@ -191,8 +221,8 @@ const maybeApplyGroupShield = async (group, dateKey) => {
   }
 };
 
-const rollForwardGroup = async (group) => {
-  const today = activePrayerDayKey(group.timezone);
+const rollForwardGroup = async (group, fajrMinutes) => {
+  const today = activePrayerDayKey(group.timezone, undefined, fajrMinutes);
   // Same bounded read as the solo roll-forward — see the rationale there.
   const since = group.currentStreakStartDate || null;
   const rows = await GroupDailySummary.find({
@@ -311,16 +341,19 @@ const needsDaySync = (row) =>
 // Checks ALL eligible active members (ghosts excluded — Fix 2a) and —
 // only when everyone required is 5/5 — flips the summary COMPLETE exactly
 // once (atomic conditional update).
-const maybeCompleteGroupDay = async (group, dateKey, actor) => {
+const maybeCompleteGroupDay = async (group, dateKey, actor, fajrMinutes) => {
   const members = await GroupMember.find({
     groupId: group.groupId, status: 'active', effectiveFromDate: { $lte: dateKey },
   }).select('userId effectiveFromDate').lean();
   // Ghost exclusion: members with 0 activity for 3+ days don't block.
   const eligible = await ghostFreeMembers(group.groupId, dateKey, members);
-  if (eligible.length === 0) return false;
+  // Grace Mode: protected members don't block the group day (privately).
+  const graceSet = await graceActiveSet(dateKey, eligible.map((m) => m.userId));
+  const required = eligible.filter((m) => !graceSet.has(String(m.userId)));
+  if (required.length === 0) return false;
   const rows = await GroupDailyProgress.find({ groupId: group.groupId, dateKey, eligible: true })
     .select('userId isDayComplete').lean();
-  if (!isGroupDaySatisfied(eligible, rows)) return false;
+  if (!isGroupDaySatisfied(required, rows)) return false;
 
   const updated = await GroupDailySummary.findOneAndUpdate(
     { groupId: group.groupId, dateKey, isGroupDayComplete: false },
@@ -329,7 +362,7 @@ const maybeCompleteGroupDay = async (group, dateKey, actor) => {
       $set: {
         isGroupDayComplete: true,
         completedAt: new Date(),
-        eligibleCount: eligible.length,
+        eligibleCount: required.length,
         completedCount: rows.filter((r) => r.isDayComplete).length,
       },
     },
@@ -348,11 +381,11 @@ const maybeCompleteGroupDay = async (group, dateKey, actor) => {
     type: 'group_day_completed',
     dateKey,
   });
-  await rollForwardGroup(group);
+  await rollForwardGroup(group, fajrMinutes);
   return true;
 };
 
-const revertGroupDay = async (group, dateKey) => {
+const revertGroupDay = async (group, dateKey, fajrMinutes) => {
   const updated = await GroupDailySummary.findOneAndUpdate(
     { groupId: group.groupId, dateKey, isGroupDayComplete: true },
     { $set: { isGroupDayComplete: false }, $unset: { completedAt: '' } },
@@ -360,7 +393,7 @@ const revertGroupDay = async (group, dateKey) => {
   );
   if (!updated) return false;
   await GroupActivity.deleteOne({ groupId: group.groupId, type: 'group_day_completed', dateKey });
-  await rollForwardGroup(group);
+  await rollForwardGroup(group, fajrMinutes);
   return true;
 };
 
@@ -376,17 +409,26 @@ export const completePrayer = async (req, res, next) => {
     // client's actual prayer times. Fallback 4:00 AM if not provided.
     const fajrMinutes = Math.max(60, Math.min(600,
       Number(req.body?.fajrMinutes) || undefined || 4 * 60));
+    if (req.body?.fajrMinutes != null && Number.isFinite(Number(req.body.fajrMinutes))) {
+      User.updateOne({ _id: user.id }, { $set: { fajrMinutes } }).catch(() => {});
+    }
     const now = new Date();
 
     // ── SOLO (flip + derived day-complete) ──
     // Grace attribution (Fix 1): between midnight and Fajr a tick belongs
-    // to YESTERDAY when yesterday is still incomplete.
+    // to YESTERDAY when yesterday is still incomplete. Only Isha can
+    // legitimately be completed after midnight; every other prayer belongs
+    // to the new calendar day (a pre-Fajr Fajr tick must not overwrite
+    // yesterday's already-ticked Fajr and vanish from today).
+    const graceEligible = prayer === 'isha';
     const yKey = previousDateKey(todayKeyInTz(user.timezone));
     const yRow = await SoloDailyProgress.findOne({
       userId: user.id, dateKey: yKey,
     }).select('isDayComplete completedCount').lean();
     const yesterdayIncomplete = !yRow || (yRow.completedCount || 0) < PRAYERS.length;
-    const soloKey = tickTargetDayKey(user.timezone, now, yesterdayIncomplete, fajrMinutes);
+    const soloKey = graceEligible
+      ? tickTargetDayKey(user.timezone, now, yesterdayIncomplete, fajrMinutes)
+      : todayKeyInTz(user.timezone, now);
 
     // Untick lock (Fix 3): past days are read-only. The server computes
     // the dateKey itself (never from client input) and this guard makes
@@ -410,7 +452,7 @@ export const completePrayer = async (req, res, next) => {
     if (needsDaySync(soloRow)) {
       soloRow = await syncDayComplete(SoloDailyProgress, soloRowFilter);
     }
-    solo = await rollForwardSolo(solo, user.id, user.timezone);
+    solo = await rollForwardSolo(solo, user.id, user.timezone, fajrMinutes);
 
     // ── GROUPS — fan-out of the SAME single tick, groups in parallel ──
     const memberships = await GroupMember.find({ userId: user.id, status: 'active' }).lean();
@@ -428,7 +470,9 @@ export const completePrayer = async (req, res, next) => {
         dateKey: gYesterday,
       }).select('completedCount').lean();
       const gYesterdayIncomplete = !gYRow || (gYRow.completedCount || 0) < PRAYERS.length;
-      const gKey = tickTargetDayKey(group.timezone, now, gYesterdayIncomplete, fajrMinutes);
+      const gKey = graceEligible
+        ? tickTargetDayKey(group.timezone, now, gYesterdayIncomplete, fajrMinutes)
+        : todayKeyInTz(group.timezone, now);
       const membership = memberships.find((m) => m.groupId === group.groupId);
       const eligible = isMemberEligibleOn(membership, gKey);
       const rowFilter = { groupId: group.groupId, userId: new mongoose.Types.ObjectId(user.id), dateKey: gKey };
@@ -445,7 +489,7 @@ export const completePrayer = async (req, res, next) => {
         // Only a member who just finished 5/5 can complete the group day —
         // no point re-checking every member on each of the first four ticks.
         dayCompleted = eligible && freshRow?.isDayComplete === true
-          ? await maybeCompleteGroupDay(group, gKey, { _id: user.id, displayName: user.displayName })
+          ? await maybeCompleteGroupDay(group, gKey, { _id: user.id, displayName: user.displayName }, fajrMinutes)
           : false;
       } else {
         // Untick lock (Fix 3): only the active prayer day of THIS group.
@@ -459,7 +503,7 @@ export const completePrayer = async (req, res, next) => {
         }
         const row = await flipPrayer(GroupDailyProgress, rowFilter, prayer, false);
         if (row?.isDayComplete) await syncDayComplete(GroupDailyProgress, rowFilter);
-        if (eligible) await revertGroupDay(group, gKey);
+        if (eligible) await revertGroupDay(group, gKey, fajrMinutes);
       }
 
       // ── Real-time FCM (fire-and-forget; the tick NEVER depends on it) ──
@@ -519,16 +563,17 @@ export const completePrayer = async (req, res, next) => {
 export const getSolo = async (req, res, next) => {
   try {
     const user = await resolveUser(req);
+    const fm = graceMinutesOf(user);
     // Grace-aware: before Fajr the "open" day is still yesterday.
-    const today = activePrayerDayKey(user.timezone);
+    const today = activePrayerDayKey(user.timezone, undefined, fm);
     const row = await SoloDailyProgress.findOne({ userId: user.id, dateKey: today }).lean();
     if (!row) {
       const solo = await SoloStreak.findOne({ userId: user.id }).lean();
       if (!solo) return res.json({ success: true, data: { started: false, today: { completedCount: 0, isDayComplete: false } } });
-      const fresh = await rollForwardSolo(await SoloStreak.findById(solo._id), user.id, user.timezone);
+      const fresh = await rollForwardSolo(await SoloStreak.findById(solo._id), user.id, user.timezone, fm);
       return res.json({ success: true, data: soloPayload(fresh, null) });
     }
-    const solo = await rollForwardSolo(await SoloStreak.findOne({ userId: user.id }), user.id, user.timezone);
+    const solo = await rollForwardSolo(await SoloStreak.findOne({ userId: user.id }), user.id, user.timezone, fm);
     res.json({ success: true, data: soloPayload(solo, row) });
   } catch (error) {
     next(error);
@@ -538,7 +583,7 @@ export const getSolo = async (req, res, next) => {
 export const startSolo = async (req, res, next) => {
   try {
     const user = await resolveUser(req);
-    const solo = await rollForwardSolo(await SoloStreak.findOne({ userId: user.id }), user.id, user.timezone);
+    const solo = await rollForwardSolo(await SoloStreak.findOne({ userId: user.id }), user.id, user.timezone, graceMinutesOf(user));
     res.status(201).json({ success: true, data: soloPayload(solo, null) });
   } catch (error) {
     next(error);
@@ -548,21 +593,27 @@ export const startSolo = async (req, res, next) => {
 export const getSoloHistory = async (req, res, next) => {
   try {
     const user = await resolveUser(req);
+    const fm = graceMinutesOf(user);
     const now = new Date();
     const year = Number(req.query?.year) || now.getUTCFullYear();
     const month = Number(req.query?.month) || now.getUTCMonth() + 1;
-    const todayKey = activePrayerDayKey(user.timezone);
-    const rows = await SoloDailyProgress.find({
-      userId: user.id,
-      dateKey: { $regex: `^${year}-${String(month).padStart(2, '0')}` },
-    }).select('dateKey isDayComplete completedCount').lean();
+    const todayKey = activePrayerDayKey(user.timezone, undefined, fm);
+    const [rows, solo, firstRow] = await Promise.all([
+      SoloDailyProgress.find({
+        userId: user.id,
+        dateKey: { $regex: `^${year}-${String(month).padStart(2, '0')}` },
+      }).select('dateKey isDayComplete completedCount').lean(),
+      SoloStreak.findOne({ userId: user.id }).lean(),
+      SoloDailyProgress.findOne({ userId: user.id }).sort({ dateKey: 1 }).select('dateKey').lean(),
+    ]);
     const days = new Set(rows.filter((r) => r.isDayComplete).map((r) => r.dateKey));
     const byDate = Object.fromEntries(rows.map((r) => [r.dateKey, r]));
-    const solo = await SoloStreak.findOne({ userId: user.id }).lean();
-    const firstRequired = solo?.currentStreakStartDate || null;
+    // Hide only days before the user's FIRST tracked day — a streak reset
+    // must never hide days that were actually completed earlier.
+    const firstRequired = firstRow?.dateKey || solo?.currentStreakStartDate || null;
     const calendar = buildMonthHistory(days, year, month, firstRequired, todayKey)
       .map((d) => ({ ...d, completedCount: byDate[d.dateKey]?.completedCount || 0 }));
-    const fresh = await rollForwardSolo(await SoloStreak.findOne({ userId: user.id }), user.id, user.timezone);
+    const fresh = await rollForwardSolo(await SoloStreak.findOne({ userId: user.id }), user.id, user.timezone, fm);
     res.json({
       success: true,
       data: {
@@ -571,6 +622,77 @@ export const getSoloHistory = async (req, res, next) => {
         bestStreak: fresh.bestStreak,
       },
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────
+// GRACE MODE (private) — protects the SOLO streak during menstruation without
+// faking completed prayers. The enabled flag + protected days are PRIVATE:
+// they are never returned by group / leaderboard / member endpoints.
+// ─────────────────────────────────────────────────────────────────────────
+
+const gracePayload = (gender, graceMode, protectedDateKey = null) => ({
+  enabled: !!graceMode?.enabled,
+  gender: gender || 'undisclosed',
+  activatedAt: graceMode?.activatedAt || null,
+  deactivatedAt: graceMode?.deactivatedAt || null,
+  protectedDateKey,
+});
+
+export const getGrace = async (req, res, next) => {
+  try {
+    const user = await resolveUser(req);
+    const doc = await User.findById(user.id).select('gender graceMode').lean();
+    res.json({ success: true, data: gracePayload(doc?.gender, doc?.graceMode) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const setGraceOn = async (req, res, next) => {
+  try {
+    const user = await resolveUser(req);
+    const now = new Date();
+    // The protected day is keyed by the user's ACTIVE PRAYER DAY (grace-aware
+    // around midnight/Fajr) so activation near midnight is attributed
+    // consistently with the streak engine.
+    const today = activePrayerDayKey(user.timezone, now, graceMinutesOf(user));
+    const doc = await User.findById(user.id);
+    if (!doc) return fail(res, 404, 'NOT_FOUND', 'User not found');
+    if (!doc.graceMode?.enabled) {
+      doc.graceMode = doc.graceMode || {};
+      doc.graceMode.enabled = true;
+      doc.graceMode.activatedAt = doc.graceMode.activatedAt || now;
+      doc.graceMode.deactivatedAt = null;
+      await doc.save();
+    }
+    // Idempotent: one protected row per (user, day). Re-activation is a no-op.
+    await GraceProtectedDay.updateOne(
+      { userId: user.id, dateKey: today },
+      { $setOnInsert: { userId: user.id, dateKey: today, timezone: user.timezone } },
+      { upsert: true },
+    );
+    res.json({ success: true, data: gracePayload(doc.gender, doc.graceMode, today) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const setGraceOff = async (req, res, next) => {
+  try {
+    const user = await resolveUser(req);
+    const doc = await User.findById(user.id);
+    if (!doc) return fail(res, 404, 'NOT_FOUND', 'User not found');
+    if (doc.graceMode?.enabled) {
+      doc.graceMode.enabled = false;
+      doc.graceMode.deactivatedAt = new Date();
+      await doc.save();
+    }
+    // Protected days are retained as private history; normal streak tracking
+    // resumes from the next applicable prayer/day via the existing rules.
+    res.json({ success: true, data: gracePayload(doc.gender, doc.graceMode) });
   } catch (error) {
     next(error);
   }
@@ -681,9 +803,10 @@ export const getMyGroups = async (req, res, next) => {
     const membershipByGroup = new Map(memberships.map((m) => [m.groupId, m]));
     // Per-group reads run concurrently — a serial await per group made this
     // endpoint O(groups × 6 roundtrips) deep.
+    const fm = graceMinutesOf(user);
     const out = await Promise.all(groups.map(async (g) => {
-      const fresh = await rollForwardGroup(g);
-      const gKey = activePrayerDayKey(g.timezone);
+      const fresh = await rollForwardGroup(g, fm);
+      const gKey = activePrayerDayKey(g.timezone, undefined, fm);
       const membership = membershipByGroup.get(g.groupId);
       const eligible = isMemberEligibleOn(membership, gKey);
       const [myRow, allRequired, doneToday, summaryToday] = await Promise.all([
@@ -770,7 +893,7 @@ export const createGroup = async (req, res, next) => {
         currentStreakStartDate: group.currentStreakStartDate || null,
         isOwner: true,
         myRole: 'owner',
-        dateKey: activePrayerDayKey(group.timezone),
+        dateKey: activePrayerDayKey(group.timezone, undefined, graceMinutesOf(user)),
       },
     });
   } catch (error) {
@@ -785,12 +908,13 @@ export const getGroupDashboard = async (req, res, next) => {
     const ctx = await requireMembership(res, groupId, user.id, { activeOnly: false });
     if (!ctx) return;
     const { group, member } = ctx;
-    const gKey = activePrayerDayKey(group.timezone);
+    const fm = graceMinutesOf(user);
+    const gKey = activePrayerDayKey(group.timezone, undefined, fm);
     // All five reads are independent — run them in ONE parallel round
     // instead of sequentially (each Atlas roundtrip costs ~100ms+, which
     // made opening a group feel like a full reload).
     const [fresh, members, rows, summary, activity] = await Promise.all([
-      rollForwardGroup(group),
+      rollForwardGroup(group, fm),
       GroupMember.find({ groupId, status: 'active' })
         .select('userId displayName role effectiveFromDate status').lean(),
       GroupDailyProgress.find({ groupId, dateKey: gKey }).lean(),
@@ -807,13 +931,18 @@ export const getGroupDashboard = async (req, res, next) => {
     const eligibleMembers = members.filter((m) => isMemberEligibleOn(m, gKey));
     // Ghost exclusion (Fix 2a): members with 0 activity for 3+ days are
     // excluded from today's requirement (and flagged in the payload).
-    const activeRequired = await ghostFreeMembers(groupId, gKey, eligibleMembers);
+    // Grace Mode: protected members are excluded from the requirement too,
+    // SILENTLY (no grace field is ever sent — they read as "not required").
+    const graceSet = await graceActiveSet(gKey, eligibleMembers.map((m) => m.userId));
+    const activeRequired = (await ghostFreeMembers(groupId, gKey, eligibleMembers))
+      .filter((m) => !graceSet.has(String(m.userId)));
     const activeIds = new Set(activeRequired.map((m) => String(m.userId)));
     const memberProgress = members
       .map((m) => {
         const row = rowByUser.get(String(m.userId));
         const isEligible = isMemberEligibleOn(m, gKey);
-        const excluded = isEligible && !activeIds.has(String(m.userId));
+        const inGrace = graceSet.has(String(m.userId));
+        const excluded = isEligible && !activeIds.has(String(m.userId)) && !inGrace;
         return {
           userId: String(m.userId),
           displayName: m.displayName,
@@ -821,9 +950,10 @@ export const getGroupDashboard = async (req, res, next) => {
           // `eligible`/`required`: member is part of TODAY's group-day
           // requirement. New joiners count/display from day one but become
           // required only from the next day, so a late join never blocks
-          // an existing streak day. Ghosts are flagged, not hidden.
+          // an existing streak day. Ghosts are flagged, not hidden. Grace-
+          // protected members are simply not required (reason never sent).
           eligible: isEligible,
-          required: isEligible && !excluded,
+          required: isEligible && !excluded && !inGrace,
           excludedInactive: excluded,
           completedCount: row?.completedCount || 0,
           isDayComplete: !!row?.isDayComplete,
@@ -929,11 +1059,12 @@ export const getGroupHistory = async (req, res, next) => {
     const ctx = await requireMembership(res, groupId, user.id, { activeOnly: false });
     if (!ctx) return;
     const { group } = ctx;
-    const fresh = await rollForwardGroup(group);
+    const fm = graceMinutesOf(user);
+    const fresh = await rollForwardGroup(group, fm);
     const now = new Date();
     const year = Number(req.query?.year) || now.getUTCFullYear();
     const month = Number(req.query?.month) || now.getUTCMonth() + 1;
-    const todayKey = activePrayerDayKey(group.timezone);
+    const todayKey = activePrayerDayKey(group.timezone, undefined, fm);
     const summaries = await GroupDailySummary.find({
       groupId,
       dateKey: { $regex: `^${year}-${String(month).padStart(2, '0')}` },
@@ -973,7 +1104,7 @@ export const getMemberDetail = async (req, res, next) => {
     if (!target || target.status !== 'active') {
       return fail(res, 404, 'NOT_MEMBER', 'That user is not an active member');
     }
-    const gKey = activePrayerDayKey(group.timezone);
+    const gKey = activePrayerDayKey(group.timezone, undefined, graceMinutesOf(user));
     const rows = await GroupDailyProgress.find({
       groupId, userId: new mongoose.Types.ObjectId(userId),
     }).select('dateKey fajr dhuhr asr maghrib isha completedCount isDayComplete').lean();
@@ -1030,7 +1161,7 @@ export const getInvitePreview = async (req, res, next) => {
     if (!group || group.status !== 'active') {
       return fail(res, 404, 'INVALID_INVITE', 'This invite is invalid or the group has ended');
     }
-    const fresh = await rollForwardGroup(group);
+    const fresh = await rollForwardGroup(group, graceMinutesOf(user));
     const member = await memberOf(group.groupId, user.id);
     const request = await JoinRequest.findOne({ groupId: group.groupId, userId: new mongoose.Types.ObjectId(user.id) });
     const owner = await User.findById(group.ownerId).select('displayName').lean();
@@ -1675,7 +1806,7 @@ export const nudgeMember = async (req, res, next) => {
 
     // Rate limiting keyed on the GROUP's active prayer day.
     nudgePrune();
-    const dayKey = activePrayerDayKey(group.timezone);
+    const dayKey = activePrayerDayKey(group.timezone, undefined, graceMinutesOf(user));
     const rateKey = nudgeRateKey(group.groupId, targetUserId, dayKey);
     const nowMs = Date.now();
     const remaining = nudgeRemainingToday(group.groupId, targetUserId, dayKey);

@@ -151,6 +151,23 @@ test('days before the first required day are marked none (not missed)', () => {
   assert.equal(byDay[4], 'missed'); // after streak started but not completed
 });
 
+test('completed days are never hidden by a later first-required day', () => {
+  // Streak reset on 09-03: the earlier completed run must stay visible.
+  const cal = buildMonthHistory(new Set(['2026-09-01']), 2026, 9, '2026-09-03', '2026-09-05');
+  const byDay = Object.fromEntries(cal.map((d) => [d.day, d.state]));
+  assert.equal(byDay[1], 'complete');
+  assert.equal(byDay[2], 'none');
+  assert.equal(byDay[3], 'missed');
+  assert.equal(byDay[4], 'missed');
+});
+
+test('today is marked complete (and flagged) once its day is complete', () => {
+  const cal = buildMonthHistory(new Set(['2026-09-05']), 2026, 9, '2026-09-01', '2026-09-05');
+  const today = cal.find((d) => d.day === 5);
+  assert.equal(today.state, 'complete');
+  assert.equal(today.isToday, true);
+});
+
 // ---------------------------------------------------------------------------
 // CODES & IDS
 // ---------------------------------------------------------------------------
