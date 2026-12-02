@@ -27,13 +27,37 @@ class AppStrings {
     'Isha': 'عشاء',
   };
 
+  /// Friday midday prayer label, gender-aware.
+  ///
+  /// Men attend the congregational Jumu'ah; women are not obligated to
+  /// attend Jumu'ah and keep praying Zuhr. A user who has not disclosed a
+  /// gender keeps the neutral "Friday" label this app used before gender
+  /// preference existed. NEVER used for prayer-time maths — display only.
+  static String fridayPrayerLabel({
+    bool isUrdu = false,
+    String gender = 'undisclosed',
+  }) {
+    switch (gender) {
+      case 'female':
+        return isUrdu ? 'ظہر' : 'Zuhr';
+      case 'male':
+        return isUrdu ? 'جمعہ' : 'Jummah';
+      default:
+        return isUrdu ? 'جمعہ' : 'Friday';
+    }
+  }
+
   /// Returns the localized display name for [prayerName]. On Fridays,
-  /// Dhuhr is shown as "Friday" / "جمعہ" everywhere.
-  static String prayerDisplayName(String prayerName,
-      {bool isUrdu = false, DateTime? date}) {
+  /// Dhuhr resolves through [fridayPrayerLabel] (Zuhr / Jummah / Friday).
+  static String prayerDisplayName(
+    String prayerName, {
+    bool isUrdu = false,
+    DateTime? date,
+    String gender = 'undisclosed',
+  }) {
     final d = date ?? DateTime.now();
     if (prayerName == 'Dhuhr' && d.weekday == DateTime.friday) {
-      return isUrdu ? 'جمعہ' : 'Friday';
+      return fridayPrayerLabel(isUrdu: isUrdu, gender: gender);
     }
     return isUrdu ? (prayerNames[prayerName] ?? prayerName) : prayerName;
   }

@@ -5,12 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:provider/provider.dart';
 
-import '../screens/daily_zikr_screen.dart';
 import '../screens/group_dashboard_screen.dart';
 import '../screens/group_settings_screen.dart';
 import '../screens/ramadan_screen.dart';
+import '../screens/reminder_history_screen.dart';
 import '../state/streak_state.dart';
 import 'api_client.dart';
+import 'reminder_history_store.dart';
 import 'streak_v2_api.dart';
 import 'version_check_service.dart';
 
@@ -176,7 +177,15 @@ class NotificationRouter {
         _routeGroup(data);
         break;
       case 'daily_reminder':
-        _push((_) => const DailyZikrScreen());
+        // Permanent history records the open, then the screen deep-links to
+        // the exact reminder that was tapped.
+        {
+          final date = data['date']?.toString();
+          if (date != null && date.isNotEmpty) {
+            unawaited(ReminderHistoryStore.instance.markOpened(date));
+          }
+          _push((_) => ReminderHistoryScreen(initialDateKey: date));
+        }
         break;
       case 'ramadan_iftar':
         _push((_) => const RamadanScreen());

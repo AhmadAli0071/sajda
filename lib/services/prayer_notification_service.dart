@@ -174,6 +174,7 @@ class PrayerNotificationService {
     String timezone = 'Asia/Karachi',
     Map<String, String>? prayerModes,
     String? city,
+    String gender = 'undisclosed',
   }) async {
     await init();
     await cancelAll();
@@ -222,7 +223,7 @@ class PrayerNotificationService {
       }
 
       final prayerName = (p.name == 'Dhuhr' && azanWhen.weekday == DateTime.friday)
-          ? (isUrdu ? 'جمعہ' : 'Friday')
+          ? AppStrings.fridayPrayerLabel(isUrdu: isUrdu, gender: gender)
           : (isUrdu ? (AppStrings.prayerNames[p.name] ?? p.name) : p.name);
 
       if (pMode == 'full' || pMode == 'silent') {

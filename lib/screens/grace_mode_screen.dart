@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/grace_notification_service.dart';
+import '../services/notification_scheduler.dart';
 import '../services/prayer_notification_service.dart';
 import '../state/app_state.dart';
 import '../state/streak_state.dart';
@@ -49,6 +50,9 @@ class _GraceModeScreenState extends State<GraceModeScreen> {
   }
 
   Future<void> _setReflectionEnabled(bool value, AppState app) async {
+    // Grace reflections are written for women — never schedule them for a
+    // user who identified as male.
+    if (value && app.gender == 'male') return;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kReflectionEnabled, value);
     if (!mounted) return;
@@ -130,6 +134,11 @@ class _GraceModeScreenState extends State<GraceModeScreen> {
     if (ok != true) return;
     setState(() => _busy = true);
     final err = await streak.enableGrace();
+    // Grace Mode suppresses the "Did you pray?" check-ins — apply it now so
+    // an already-queued nudge cannot fire after activation.
+    if (err == null) {
+      await NotificationScheduler.rescheduleAll(app, streak);
+    }
     if (!mounted) return;
     setState(() => _busy = false);
     showAppSnack(
@@ -170,6 +179,10 @@ class _GraceModeScreenState extends State<GraceModeScreen> {
     if (ok != true) return;
     setState(() => _busy = true);
     final err = await streak.disableGrace();
+    // Tracking resumes — re-run the whole scheduler so check-ins come back.
+    if (err == null) {
+      await NotificationScheduler.rescheduleAll(app, streak);
+    }
     if (!mounted) return;
     setState(() => _busy = false);
     showAppSnack(
@@ -286,34 +299,36 @@ class _GraceModeScreenState extends State<GraceModeScreen> {
             ),
           const SizedBox(height: 20),
 
-          // Daily reflection
-          _Card(
-            child: Column(
-              children: [
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _reflectionEnabled,
-                  onChanged: (v) => _setReflectionEnabled(v, app),
-                  title: Text(app.t('Daily Islamic reflection',
-                      'روزانہ اسلامی تذکرہ')),
-                  subtitle: Text(app.t(
-                      'One gentle reminder a day',
-                      'روزانہ ایک نرم یاد دہانی')),
-                  secondary: Icon(Icons.auto_awesome_rounded, color: primary),
-                ),
-                if (_reflectionEnabled) ...[
-                  const Divider(height: 1),
-                  ListTile(
+          // Daily reflection (female-specific content — never offered to
+          // users who identified as male).
+          if (app.gender != 'male')
+            _Card(
+              child: Column(
+                children: [
+                  SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.schedule_rounded, color: primary),
-                    title: Text(app.t('Time', 'وقت')),
-                    trailing: Text(_reflectionTime.format(context)),
-                    onTap: () => _pickTime(app),
+                    value: _reflectionEnabled,
+                    onChanged: (v) => _setReflectionEnabled(v, app),
+                    title: Text(app.t('Daily Islamic reflection',
+                        'روزانہ اسلامی تذکرہ')),
+                    subtitle: Text(app.t(
+                        'One gentle reminder a day',
+                        'روزانہ ایک نرم یاد دہانی')),
+                    secondary: Icon(Icons.auto_awesome_rounded, color: primary),
                   ),
+                  if (_reflectionEnabled) ...[
+                    const Divider(height: 1),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.schedule_rounded, color: primary),
+                      title: Text(app.t('Time', 'وقت')),
+                      trailing: Text(_reflectionTime.format(context)),
+                      onTap: () => _pickTime(app),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
           const SizedBox(height: 20),
 
           // Privacy note

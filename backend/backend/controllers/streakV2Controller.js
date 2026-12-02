@@ -32,6 +32,9 @@ import {
   activePrayerDayKey,
   tickTargetDayKey,
   inGraceWindow,
+  graceModeWindow,
+  inGraceModeWindow,
+  graceModeDayKeys,
   isGhostExcluded,
   weekKeyOf,
   shieldQualifies,
@@ -49,20 +52,48 @@ const PRAYER_LABELS = {
   isha: 'Isha',
 };
 
+// ── Gender-aware Friday label (display/notifications only) ──────────────
+// Men pray the congregational Jumu'ah; women are not obligated to attend
+// Jumu'ah and keep praying Zuhr. Users who never disclosed a gender keep
+// the neutral "Friday". NEVER used for prayer-time maths or day boundaries.
+const isFridayIn = (timeZone) => {
+  try {
+    return (
+      new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'long' }).format(
+        new Date(),
+      ) === 'Friday'
+    );
+  } catch (_) {
+    return false;
+  }
+};
+
+const prayerLabel = (prayer, gender = 'undisclosed', timeZone) => {
+  const base = PRAYER_LABELS[prayer] || prayer;
+  if (prayer !== 'dhuhr' || !timeZone || !isFridayIn(timeZone)) return base;
+  if (gender === 'female') return 'Zuhr';
+  if (gender === 'male') return 'Jummah';
+  return 'Friday';
+};
+
 const resolveUser = async (req) => {
   const id = String(req.user?.id || req.user?._id);
   let displayName = req.user?.displayName || req.user?.name || 'Anonymous';
   let timezone = req.user?.timezone || 'Asia/Karachi';
   let fajrMinutes = null;
+  let graceMode = null;
   try {
-    const u = await User.findById(id).select('displayName timezone notificationsSeenAt fajrMinutes').lean();
+    const u = await User.findById(id)
+      .select('displayName timezone notificationsSeenAt fajrMinutes graceMode')
+      .lean();
     if (u) {
       if (u.displayName) displayName = u.displayName;
       if (u.timezone) timezone = u.timezone;
       if (Number.isFinite(u.fajrMinutes)) fajrMinutes = u.fajrMinutes;
+      graceMode = u.graceMode || null;
     }
   } catch (_) { /* token fallback */ }
-  return { id, displayName, timezone, fajrMinutes };
+  return { id, displayName, timezone, fajrMinutes, graceMode };
 };
 
 const graceMinutesOf = (user) =>
@@ -100,6 +131,23 @@ const rollForwardSolo = async (solo, userId, timezone, fajrMinutes) => {
     ...(since ? { dateKey: { $gte: since } } : {}),
   }).select('dateKey').lean();
   const neutralDays = new Set(graceRows.map((r) => r.dateKey));
+  // Grace Mode ALSO protects every day of an ACTIVE window — the stored row
+  // only covers the activation day, so without this the protection would
+  // silently lapse after day one. Union, never replacement: rows written
+  // before a later deactivation are still honoured.
+  try {
+    const u = await User.findById(userId)
+      .select('graceMode timezone fajrMinutes')
+      .lean();
+    for (const k of graceModeDayKeys(
+      graceModeWindow(u?.graceMode, u?.timezone, graceMinutesOf(u)),
+      since,
+    )) {
+      neutralDays.add(k);
+    }
+  } catch (_) {
+    /* fall back to the stored rows alone */
+  }
   const { run, startDate } = currentRunFromDaysWithGrace(days, neutralDays, today);
   let doc = solo;
   if (!doc) doc = await SoloStreak.create({ userId });
@@ -150,11 +198,29 @@ const ghostFreeMembers = async (groupId, dateKey, members) => {
 const graceActiveSet = async (dateKey, userIds) => {
   const ids = (userIds || []).map(String).filter(Boolean);
   if (ids.length === 0) return new Set();
-  const rows = await GraceProtectedDay.find({
-    userId: { $in: ids },
-    dateKey,
-  }).select('userId').lean();
-  return new Set(rows.map((r) => String(r.userId)));
+  const [rows, users] = await Promise.all([
+    GraceProtectedDay.find({
+      userId: { $in: ids },
+      dateKey,
+    }).select('userId').lean(),
+    // A stored row only exists for the ACTIVATION day; the active Grace Mode
+    // window is what protects every later day of the period.
+    User.find({ _id: { $in: ids } })
+      .select('graceMode timezone fajrMinutes')
+      .lean(),
+  ]);
+  const set = new Set(rows.map((r) => String(r.userId)));
+  const now = new Date();
+  for (const u of users) {
+    const win = graceModeWindow(
+      u.graceMode,
+      u.timezone,
+      graceMinutesOf(u),
+      now,
+    );
+    if (inGraceModeWindow(win, dateKey)) set.add(String(u._id));
+  }
+  return set;
 };
 
 // Weekly group shield (Fix 2b): called for the day that just ENDED (grace
@@ -404,6 +470,18 @@ export const completePrayer = async (req, res, next) => {
     if (!PRAYERS.includes(prayer)) {
       return fail(res, 400, 'INVALID_PRAYER', 'Invalid prayer name');
     }
+    // Grace Mode backstop: while Grace Mode is active NO prayer may be
+    // marked or un-marked. The UI already locks the tiles and cancels the
+    // check-ins, but an already-delivered notification tap (or a stale
+    // client) must never write a completion the user never confirmed.
+    if (user.graceMode?.enabled) {
+      return fail(
+        res,
+        409,
+        'GRACE_MODE_ACTIVE',
+        'Grace Mode is active — prayers cannot be marked',
+      );
+    }
     const completed = req.body?.completed !== false; // default true
     // Dynamic Fajr grace cutoff (minutes since local midnight) from the
     // client's actual prayer times. Fallback 4:00 AM if not provided.
@@ -515,11 +593,31 @@ export const completePrayer = async (req, res, next) => {
           const members = await GroupMember.find({ groupId: group.groupId, status: 'active' })
             .select('userId').lean();
           const others = members.filter((m) => String(m.userId) !== String(user.id));
-          await pushToUsers(others.map((m) => m.userId), {
-            title: group.name,
-            body: `${actorName} completed ${PRAYER_LABELS[prayer]}`,
-            data: { type: 'prayer_completed', groupId: group.groupId, prayer },
-          });
+          // Personalise the Friday prayer name per recipient — a woman
+          // reads "Zuhr", a man reads "Jummah". Because each member only
+          // ever sees their OWN wording, this never leaks anyone's gender
+          // (a single shared body would let readers compare and infer).
+          const genderRows = others.length
+            ? await User.find({ _id: { $in: others.map((m) => m.userId) } })
+                .select('gender')
+                .lean()
+            : [];
+          const genderById = new Map(
+            genderRows.map((g) => [String(g._id), g.gender || 'undisclosed']),
+          );
+          const buckets = new Map(); // gender -> [userId]
+          for (const m of others) {
+            const g = genderById.get(String(m.userId)) || 'undisclosed';
+            if (!buckets.has(g)) buckets.set(g, []);
+            buckets.get(g).push(m.userId);
+          }
+          for (const [g, ids] of buckets) {
+            await pushToUsers(ids, {
+              title: group.name,
+              body: `${actorName} completed ${prayerLabel(prayer, g, group.timezone)}`,
+              data: { type: 'prayer_completed', groupId: group.groupId, prayer },
+            });
+          }
           if (dayCompleted) {
             await pushToUsers(members.map((m) => m.userId), {
               title: `${group.name} — day complete!`,
@@ -1838,7 +1936,18 @@ export const nudgeMember = async (req, res, next) => {
     // Fire-and-forget push — never blocks/negates the nudge response.
     (async () => {
       try {
-        const label = prayerName ? PRAYER_LABELS[prayerName] : 'today\u2019s prayers';
+        // The label is read by the TARGET, so it uses the target's own
+        // gender (their data, sent only to them — no disclosure).
+        const targetUser = await User.findById(targetUserId)
+          .select('gender')
+          .lean();
+        const label = prayerName
+          ? prayerLabel(
+              prayerName,
+              targetUser?.gender || 'undisclosed',
+              group.timezone,
+            )
+          : 'today\u2019s prayers';
         await pushToUsers([targetUserId], {
           title: group.name,
           body: `${user.displayName || 'A member'} is reminding you to complete ${label}`,

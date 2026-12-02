@@ -2,6 +2,7 @@ import 'package:hijri/hijri_calendar.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config.dart';
 import '../models/models.dart';
 import '../services/api_client.dart';
 import '../services/hijri_date_service.dart';
@@ -680,7 +681,10 @@ class _CalendarGrid extends StatelessWidget {
                           greg != null &&
                           greg.weekday == DateTime.friday;
                       final displayName = isFridayDhuhr
-                          ? state.t('Friday', 'جمعہ')
+                          ? AppStrings.fridayPrayerLabel(
+                              isUrdu: state.isUrdu,
+                              gender: state.gender,
+                            )
                           : state.t(n, n);
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 6),

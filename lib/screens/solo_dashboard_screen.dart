@@ -9,6 +9,7 @@ import '../utils/streak_share_text.dart';
 import '../widgets/streak/streak_components.dart';
 import '../widgets/streak/streak_share_card.dart';
 import 'achievements_screen.dart';
+import 'grace_mode_screen.dart';
 import 'solo_history_screen.dart';
 
 /// Full solo streak view: hero, today's ticks, stats, history link.
@@ -106,6 +107,15 @@ class SoloDashboardScreen extends StatelessWidget {
                           dayComplete: solo.today.isDayComplete,
                         ),
                         const SizedBox(height: 12),
+                        if (streak.graceEnabled) ...[
+                          GracePausedBanner(
+                            onOpen: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                  builder: (_) => const GraceModeScreen()),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                         ...['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map(
                           (p) => Padding(
                             padding: const EdgeInsets.only(bottom: 8),
@@ -113,6 +123,8 @@ class SoloDashboardScreen extends StatelessWidget {
                               prayer: p,
                               done: solo.today.of(p),
                               inFlight: streak.isPrayerInFlight(p),
+                              gender: app.gender,
+                              enabled: !streak.graceEnabled,
                               onToggle: (done) async {
                                 final err = await context.read<StreakState>().togglePrayer(p, done);
                                 if (err != null && context.mounted) {

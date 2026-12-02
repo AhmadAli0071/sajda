@@ -204,6 +204,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final nextName = AppStrings.prayerDisplayName(
       clock.next.name,
       isUrdu: state.isUrdu,
+      gender: state.gender,
     );
     final countdown = waiting
         ? '${state.t('Starts in', 'شروع ہونے میں')} ${_fmtCountdown(state, clock.endsInSec)}'
@@ -217,7 +218,11 @@ class _HomeScreenState extends State<HomeScreen> {
       heroLabel: waiting
           ? state.t('NEXT PRAYER', 'اگلی نماز')
           : state.t('CURRENT PRAYER', 'موجودہ نماز'),
-      prayerName: AppStrings.prayerDisplayName(hero.name, isUrdu: state.isUrdu),
+      prayerName: AppStrings.prayerDisplayName(
+        hero.name,
+        isUrdu: state.isUrdu,
+        gender: state.gender,
+      ),
       prayerTime: formatTime12(hero.time),
       waiting: waiting,
       progress: clock.progress,

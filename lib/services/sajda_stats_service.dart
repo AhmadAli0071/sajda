@@ -30,6 +30,16 @@ class SajdaStatsService extends ChangeNotifier {
   String? _owner;
   bool _loaded = false;
 
+  /// Generation counter for the whole cache. Bumped by [clear] only, so a
+  /// read or write that started BEFORE an account switch aborts instead of
+  /// resurrecting the previous owner's days (the "new signup still shows
+  /// old namaz" race: an in-flight history merge / prefs reload landing
+  /// after `clear()` repopulated `_days` and the phantom stuck forever,
+  /// because every later merge is additive-only).
+  int _epoch = 0;
+
+  bool _isCurrent(int epoch) => epoch == _epoch;
+
   bool get loaded => _loaded;
 
   /// Account this cache belongs to — see [ensureOwner].
@@ -115,8 +125,12 @@ class SajdaStatsService extends ChangeNotifier {
 
   @visibleForTesting
   Future<void> reload() async {
+    final epoch = _epoch;
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_kStats);
+    // Superseded by clear() while we awaited prefs — applying now would write
+    // the previous owner's snapshot back over the fresh state.
+    if (!_isCurrent(epoch)) return;
     _days.clear();
     for (final p in _prayers) {
       _prayerCounts[p] = 0;
@@ -162,7 +176,9 @@ class SajdaStatsService extends ChangeNotifier {
 
   /// Mirrors the authoritative solo "today" into local stats.
   Future<void> syncToday(DayProgress today) async {
+    final epoch = _epoch;
     await load();
+    if (!_isCurrent(epoch)) return;
     // Keyed by the streak (location) timezone so the heatmap's "today" cell
     // matches the server's dateKey even when the device tz differs.
     await _writeDay(
@@ -178,44 +194,89 @@ class SajdaStatsService extends ChangeNotifier {
     );
   }
 
-  /// Backfills local stats from a server month history response.
+  /// Reconciles local stats against a server month history response.
   ///
-  /// History exposes counts (not per-prayer flags), BUT a day the server
-  /// marks `complete` proves all five prayers were done — that inference is
-  /// what keeps early_bird/night_guard reachable for days the app never
-  /// opened. Per-day flags remain the source for everything else.
+  /// The server is authoritative for every day the payload covers — this is
+  /// a RECONCILIATION, not an additive merge:
+  ///  * a day the server reports as empty is REMOVED locally. Merging used
+  ///    to be add-only, so one stale day from a previous account (or a
+  ///    corrupt row) could color the heatmap forever — the "achievement
+  ///    shows namaz I never prayed" bug;
+  ///  * a legacy row flagged `complete` while its `completedCount` sits
+  ///    below 5 keeps its real count instead of being inflated to a full
+  ///    day of prayers.
+  ///
+  /// History exposes counts (not per-prayer flags), so per-day flags are
+  /// only inferred when the server itself proves a full day — that inference
+  /// is what keeps early_bird/night_guard reachable for days the app never
+  /// opened.
   Future<void> mergeHistory(HistoryData history) async {
+    final epoch = _epoch;
     await load();
+    if (history.calendar.isEmpty) return;
+    if (!_isCurrent(epoch)) return;
     var changed = false;
     for (final d in history.calendar) {
+      // Account switched while this merge was in flight — drop it whole.
+      if (!_isCurrent(epoch)) return;
       if (d.dateKey.isEmpty) continue;
       final complete = d.state == 'complete';
-      final count = complete
-          ? (d.completedCount >= 5 ? d.completedCount : 5)
-          : d.completedCount;
-      if (count <= 0) continue;
+      // A complete day with no count at all proves all five were done; a
+      // complete day carrying a smaller count is a corrupt/legacy row and
+      // keeps whatever the server actually recorded.
+      final serverCount =
+          (complete && d.completedCount <= 0) ? 5 : d.completedCount;
       final existing = _days[d.dateKey];
-      final existingFlags = existing?.flags;
-      final flags = existingFlags ??
-          (complete && count >= 5
-              ? const [true, true, true, true, true]
-              : null);
-      final needsWrite = existing == null ||
-          existing.count < count ||
-          (existingFlags == null && flags != null);
-      if (!needsWrite) continue;
-      _days[d.dateKey] = _DayRecord(
-        count: existing != null && existing.count > count
-            ? existing.count
-            : count,
-        flags: flags,
-      );
+
+      if (serverCount <= 0) {
+        // Server says this day has nothing — a leftover local day must go.
+        if (existing != null && existing.count > 0) {
+          _days.remove(d.dateKey);
+          changed = true;
+        }
+        continue;
+      }
+
+      final flags = _reconciledFlags(existing, serverCount, complete);
+      if (existing != null &&
+          existing.count == serverCount &&
+          _sameFlags(existing.flags, flags)) {
+        continue;
+      }
+      _days[d.dateKey] = _DayRecord(count: serverCount, flags: flags);
       changed = true;
     }
-    if (changed) {
+    if (changed && _isCurrent(epoch)) {
       _reconcilePrayerCounts(Map<String, int>.from(_prayerCounts));
       await _persist();
     }
+  }
+
+  /// Flags that agree with the server's [serverCount]: all-true only when
+  /// the server proves a full day, otherwise the existing flags are kept
+  /// ONLY when their tally matches the count (a mismatched pair would make
+  /// the per-prayer breakdown disagree with the totals badges read).
+  static List<bool>? _reconciledFlags(
+    _DayRecord? existing,
+    int serverCount,
+    bool complete,
+  ) {
+    if (serverCount >= 5 && complete) {
+      return const [true, true, true, true, true];
+    }
+    final flags = existing?.flags;
+    if (flags == null) return null;
+    return flags.where((f) => f).length == serverCount ? flags : null;
+  }
+
+  static bool _sameFlags(List<bool>? a, List<bool>? b) {
+    if (identical(a, b)) return true;
+    if (a == null || b == null) return false;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   Future<void> addTasbeehSet() async {
@@ -238,6 +299,8 @@ class SajdaStatsService extends ChangeNotifier {
   /// Wipes every stat on this device. Called on logout so one account's
   /// prayer history can never leak into the next sign-in.
   Future<void> clear() async {
+    // Invalidate every write already in flight for the previous owner.
+    _epoch++;
     _days.clear();
     for (final p in _prayers) {
       _prayerCounts[p] = 0;
@@ -288,6 +351,7 @@ class SajdaStatsService extends ChangeNotifier {
     required int count,
     required List<bool> flags,
   }) async {
+    final epoch = _epoch;
     final previous = _days[key];
     final previousFlags = previous?.flags;
     if (previousFlags != null) {
@@ -310,6 +374,8 @@ class SajdaStatsService extends ChangeNotifier {
       count: count < 0 ? 0 : count,
       flags: flags,
     );
+    // Never write a pre-switch day back into a cache that clear() just wiped.
+    if (!_isCurrent(epoch)) return;
     await _persist();
   }
 

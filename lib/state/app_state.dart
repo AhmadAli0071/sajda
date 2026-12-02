@@ -387,6 +387,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         timezone: locationTimezone,
         prayerModes: prayerNotificationModes,
         city: displayCityName,
+        gender: gender,
       );
     } catch (_) {}
   }
@@ -1061,16 +1062,28 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<String?> register(String displayName, {String? gender}) async {
     try {
-      await AuthService.instance.register(displayName, gender: gender ?? _gender);
+      final data = await AuthService.instance.register(
+        displayName,
+        gender: gender ?? _gender,
+      );
       _authToken = AuthService.instance.token;
       _userId = AuthService.instance.userId;
       _displayName = AuthService.instance.displayName;
       if (gender != null) _gender = gender;
-      // Brand-new server account has zero history — start local stats clean
-      // so a previous owner's leftover cache can never render under this
-      // sign-in (the "new signup shows 8 namaz" bug). Awaited before the
-      // notify below so the first frame already shows the clean state.
-      await SajdaStatsService.instance.startFresh(_userId);
+      // The backend reclaims an account when the device already owns one
+      // (`register` returns the SAME user with `isNew: false`), so a
+      // "new signup" is not always a brand-new server account.
+      //   * truly new  -> wipe local stats (a previous owner's leftover
+      //                   cache must never render under this sign-in);
+      //   * reclaimed  -> only re-scope them: wiping would throw away this
+      //                   account's own tasbeeh/quiz counters for no reason,
+      //                   and ensureOwner already drops any foreign cache.
+      // Awaited before the notify below so the first frame is already clean.
+      if (data['isNew'] == false) {
+        await SajdaStatsService.instance.ensureOwner(_userId);
+      } else {
+        await SajdaStatsService.instance.startFresh(_userId);
+      }
       notifyListeners();
       // Ensure the backend User.timezone matches the selected location so
       // streak day-counting agrees with prayer completion records.

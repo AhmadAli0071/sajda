@@ -6,6 +6,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../data/daily_reminders.dart';
 import 'notification_router.dart';
+import 'reminder_history_store.dart';
 
 /// F11 — opt-in daily zikr/du'a notification with a user-selected category.
 class DailyReminderService {
@@ -37,12 +38,17 @@ class DailyReminderService {
 
   /// Re-schedules the next 7 morning reminders. Rotating content (instead of
   /// one repeating text) means each reminder feels fresh.
+  ///
+  /// [gender] filters female-specific content out of the rotation before a
+  /// reminder is picked, so it can never reach a male user. Every scheduled
+  /// row is written to [ReminderHistoryStore] (permanent history).
   Future<void> scheduleNext7Days({
     required String timezone,
     int hour = 8,
     int minute = 0,
     String category = 'all',
     bool isUrdu = false,
+    String gender = 'undisclosed',
   }) async {
     await init();
     await cancelAll();
@@ -56,9 +62,11 @@ class DailyReminderService {
     for (var i = 0; i < 7; i++) {
       final date =
           tz.TZDateTime(location, now.year, now.month, now.day + i);
+      final day = DateTime(date.year, date.month, date.day);
       final reminder = reminderForDay(
-        DateTime(date.year, date.month, date.day),
+        day,
         category: category,
+        gender: gender,
       );
       final when =
           tz.TZDateTime(location, date.year, date.month, date.day, hour, minute);
@@ -69,8 +77,10 @@ class DailyReminderService {
       final body = isUrdu
           ? reminder.translationUr
           : reminder.translationEn;
+      final notifId = _baseId + i;
+      final dateKey = ReminderHistoryStore.dateKeyOf(day);
       await NotificationRouter.instance.plugin.zonedSchedule(
-        id: _baseId + i,
+        id: notifId,
         title: title,
         body: body.length > 180 ? '${body.substring(0, 180)}…' : body,
         scheduledDate: when,
@@ -88,7 +98,21 @@ class DailyReminderService {
         payload: jsonEncode({
           'type': 'daily_reminder',
           'id': reminder.id,
+          'date': dateKey,
+          'notifId': notifId,
         }),
+      );
+      await ReminderHistoryStore.instance.recordScheduled(
+        dateKey: dateKey,
+        reminderId: reminder.id,
+        kind: reminder.kind == ReminderKind.zikr ? 'zikr' : 'dua',
+        titleEn: reminder.titleEn,
+        titleUr: reminder.titleUr,
+        body: body,
+        source: reminder.source,
+        notifId: notifId,
+        scheduledFor:
+            DateTime.fromMillisecondsSinceEpoch(when.millisecondsSinceEpoch),
       );
     }
   }

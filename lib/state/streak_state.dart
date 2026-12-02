@@ -330,6 +330,10 @@ class StreakState extends ChangeNotifier {
   /// is applied immediately; the authoritative server response overwrites
   /// it (and group lists refresh from the fan-out result).
   Future<String?> togglePrayer(String prayer, bool completed) async {
+    // Grace Mode protects the streak: no prayer may be marked while it is
+    // on (the UI locks the tiles too — this is the backstop that keeps a
+    // stale notification action button from ticking behind the scenes).
+    if (_grace?.enabled == true) return null;
     if (_prayersInFlight.contains(prayer)) return null;
     _prayersInFlight.add(prayer);
 

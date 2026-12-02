@@ -163,6 +163,65 @@ test('setGraceOn is idempotent (one protected row per day)', async (t) => {
   assert.equal(count, 1, 'repeated activation must not create duplicate rows');
 });
 
+test('an ACTIVE Grace Mode window protects every day after activation', async (t) => {
+  if (!db) return t.skip('no MongoDB available');
+  const ctrl = await import('../backend/controllers/streakV2Controller.js');
+
+  const today = activePrayerDayKey(TZ);
+  const y1 = previousDateKey(today);
+  const y2 = previousDateKey(y1);
+  const y3 = previousDateKey(y2);
+
+  // Activated 3 days ago. setGraceOn writes exactly ONE row (the activation
+  // day) — nothing for y1, y2 or today. The window must cover them.
+  const u = await User.create({
+    displayName: 'Window', deviceId: 'dev-window', timezone: TZ,
+    graceMode: { enabled: true, activatedAt: new Date(`${y3}T12:00:00+05:00`) },
+  });
+  await GraceProtectedDay.create({ userId: u._id, dateKey: y3, timezone: TZ });
+  await SoloStreak.create({ userId: u._id });
+  // The only completed day is the one BEFORE activation.
+  await SoloDailyProgress.create({
+    userId: u._id, dateKey: previousDateKey(y3),
+    fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true,
+    completedCount: 5, isDayComplete: true,
+  });
+
+  const res = mockRes();
+  await ctrl.getSolo({ user: { id: String(u._id) } }, res, (e) => { throw e; });
+  assert.equal(res.statusCode, 200);
+  // With only the single stored row the walk would stop at y2 (no row for
+  // it) and report 0. The window bridges all the way back to the last
+  // completed day.
+  assert.equal(res.body.data.currentStreak, 1);
+});
+
+test('completePrayer is refused while Grace Mode is active', async (t) => {
+  if (!db) return t.skip('no MongoDB available');
+  const ctrl = await import('../backend/controllers/streakV2Controller.js');
+
+  const u = await User.create({
+    displayName: 'Locked', deviceId: 'dev-locked', timezone: TZ,
+    graceMode: { enabled: true, activatedAt: new Date() },
+  });
+  const req = { user: { id: String(u._id) }, body: { prayer: 'fajr' } };
+
+  const blocked = mockRes();
+  await ctrl.completePrayer(req, blocked, (e) => { throw e; });
+  assert.equal(blocked.statusCode, 409);
+  assert.equal(blocked.body.code, 'GRACE_MODE_ACTIVE');
+  // Never fabricated a completion.
+  assert.equal(await SoloDailyProgress.countDocuments({ userId: u._id }), 0);
+  assert.equal(await SoloStreak.countDocuments({ userId: u._id }), 0);
+
+  // Disabling Grace Mode resumes normal tracking.
+  await ctrl.setGraceOff({ user: { id: String(u._id) } }, mockRes(), (e) => { throw e; });
+  const allowed = mockRes();
+  await ctrl.completePrayer(req, allowed, (e) => { throw e; });
+  assert.equal(allowed.statusCode, 200);
+  assert.equal(await SoloDailyProgress.countDocuments({ userId: u._id }), 1);
+});
+
 test('deleteAccount purges grace data', async (t) => {
   if (!db) return t.skip('no MongoDB available');
   const ctrlAuth = await import('../backend/controllers/authController.js');

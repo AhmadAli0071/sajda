@@ -647,6 +647,14 @@ class _SoloCard extends StatelessWidget {
                 dayComplete: today.isDayComplete,
               ),
               const SizedBox(height: 12),
+              if (streak.graceEnabled) ...[
+                GracePausedBanner(
+                  onOpen: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const GraceModeScreen()),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               ...['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map(
                 (p) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -654,6 +662,8 @@ class _SoloCard extends StatelessWidget {
                     prayer: p,
                     done: today.of(p),
                     inFlight: streak.isPrayerInFlight(p),
+                    gender: app.gender,
+                    enabled: !streak.graceEnabled,
                     onToggle: (done) async {
                       final err = await context
                           .read<StreakState>()
@@ -881,6 +891,7 @@ void showNotificationsSheet(BuildContext context) {
                           },
                           child: ActivityRow(
                             item: n,
+                            gender: app.gender,
                             groupName: n.notifGroupName.isEmpty
                                 ? ''
                                 : ' · ${n.notifGroupName}',

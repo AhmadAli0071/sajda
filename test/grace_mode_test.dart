@@ -65,4 +65,30 @@ void main() {
     expect(find.byType(AlertDialog), findsOneWidget);
     expect(find.text('Turn on'), findsOneWidget);
   });
+
+  group('gender-gated reflection', () {
+    testWidgets('offered to women and to undisclosed users', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final app = AppState();
+      await app.setGender('female');
+      await pumpScreen(tester, app);
+      expect(find.text('Daily Islamic reflection'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      SharedPreferences.setMockInitialValues({});
+      final app2 = AppState();
+      await app2.setGender('undisclosed');
+      await pumpScreen(tester, app2);
+      expect(find.text('Daily Islamic reflection'), findsOneWidget);
+    });
+
+    testWidgets('never shown to men', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final app = AppState();
+      await app.setGender('male');
+      await pumpScreen(tester, app);
+      expect(find.text('Daily Islamic reflection'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

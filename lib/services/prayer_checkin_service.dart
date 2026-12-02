@@ -34,7 +34,11 @@ class PrayerCheckinService {
     _initialized = true;
   }
 
-  Future<void> scheduleCheckIns(List<dynamic> prayers, {String timezone = 'Asia/Karachi'}) async {
+  Future<void> scheduleCheckIns(
+    List<dynamic> prayers, {
+    String timezone = 'Asia/Karachi',
+    String gender = 'undisclosed',
+  }) async {
     await init();
     await cancelAll();
 
@@ -55,9 +59,11 @@ class PrayerCheckinService {
       }
 
       final checkInTime = prayerTime.add(const Duration(hours: 1));
-      final isFridayDhuhr =
-          p.name == 'Dhuhr' && prayerTime.weekday == DateTime.friday;
-      final displayName = isFridayDhuhr ? 'Friday' : p.name;
+      final displayName = checkInDisplayName(
+        p.name,
+        isFriday: prayerTime.weekday == DateTime.friday,
+        gender: gender,
+      );
 
       await _plugin.zonedSchedule(
         id: _idFor(p.name),
@@ -68,6 +74,25 @@ class PrayerCheckinService {
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         payload: jsonEncode({'prayer': p.name, 'timezone': timezone}),
       );
+    }
+  }
+
+  /// Gender-aware label for the "Did you pray?" body. Men are asked about
+  /// Jummah on Friday; women keep the ordinary Zuhr slot; an undisclosed
+  /// gender keeps the neutral "Friday" label.
+  static String checkInDisplayName(
+    String prayer, {
+    required bool isFriday,
+    String gender = 'undisclosed',
+  }) {
+    if (prayer != 'Dhuhr' || !isFriday) return prayer;
+    switch (gender) {
+      case 'female':
+        return 'Zuhr';
+      case 'male':
+        return 'Jummah';
+      default:
+        return 'Friday';
     }
   }
 

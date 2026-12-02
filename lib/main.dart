@@ -319,6 +319,12 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
       userId: link.userId,
       displayName: link.displayName,
     );
+    // A restored account can be a DIFFERENT user than the one whose stats
+    // are cached on this device — re-scope them or the heatmap keeps
+    // showing the previous account's namaz.
+    if (error == null) {
+      unawaited(SajdaStatsService.instance.ensureOwner(link.userId));
+    }
     if (!mounted) return;
     final isUrdu = app.isUrdu;
     await showDialog<void>(

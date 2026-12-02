@@ -16,11 +16,16 @@ class DailyZikrScreen extends StatelessWidget {
     final app = context.watch<AppState>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final now = DateTime.now();
-    final today = reminderForDay(now, category: app.dailyReminderCategory);
+    final today = reminderForDay(
+      now,
+      category: app.dailyReminderCategory,
+      gender: app.gender,
+    );
     final upcoming = List.generate(6, (i) {
       return reminderForDay(
         now.add(Duration(days: i + 1)),
         category: app.dailyReminderCategory,
+        gender: app.gender,
       );
     });
 
@@ -243,6 +248,7 @@ class DailyZikrScreen extends StatelessWidget {
         timezone: app.locationTimezone,
         category: category,
         isUrdu: app.isUrdu,
+        gender: app.gender,
       );
     }
   }

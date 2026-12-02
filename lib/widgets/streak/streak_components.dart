@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../config.dart';
 import '../../data/static_data.dart';
 import '../../models/streak_v2.dart';
 import '../../state/app_state.dart';
@@ -219,12 +220,26 @@ class PrayerTickTile extends StatelessWidget {
   final bool inFlight;
   final ValueChanged<bool> onToggle;
 
+  /// 'female' | 'male' | 'undisclosed' — picks the Friday label
+  /// (Zuhr for women, Jummah for men, neutral "Friday" otherwise).
+  final String gender;
+
+  /// False while Grace Mode protects the streak: the tile renders paused
+  /// and never fires [onToggle], so no prayer can be marked.
+  final bool enabled;
+
+  /// Injected clock so the Friday label is deterministic in tests.
+  final DateTime? date;
+
   const PrayerTickTile({
     super.key,
     required this.prayer,
     required this.done,
     this.inFlight = false,
     required this.onToggle,
+    this.gender = 'undisclosed',
+    this.enabled = true,
+    this.date,
   });
 
   static const _labels = {
@@ -240,9 +255,9 @@ class PrayerTickTile extends StatelessWidget {
     final state = context.watchLanguage;
     final meta = _labels[prayer] ?? (prayer, prayer, Icons.circle_outlined);
     final isFridayDhuhr =
-        prayer == 'dhuhr' && DateTime.now().weekday == DateTime.friday;
+        prayer == 'dhuhr' && (date ?? DateTime.now()).weekday == DateTime.friday;
     final label = isFridayDhuhr
-        ? state.t('Friday', 'جمعہ')
+        ? AppStrings.fridayPrayerLabel(isUrdu: state.isUrdu, gender: gender)
         : state.t(meta.$1, meta.$2);
     final dark = state.darkMode;
     return Material(
@@ -254,62 +269,115 @@ class PrayerTickTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: inFlight ? null : () => onToggle(!done),
+        onTap: enabled && !inFlight ? () => onToggle(!done) : null,
+        child: Opacity(
+          opacity: enabled ? 1 : 0.55,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Icon(
+                  enabled ? meta.$3 : Icons.lock_outline_rounded,
+                  size: 22,
+                  color: done
+                      ? AppColors.primary
+                      : (dark ? AppColors.darkMuted : AppColors.lightMutedText),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: dark ? AppColors.darkText : AppColors.lightText,
+                      decoration: done ? TextDecoration.lineThrough : null,
+                      decorationColor: AppColors.primary,
+                    ),
+                  ),
+                ),
+                if (inFlight)
+                  const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.4),
+                  )
+                else
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: done ? AppColors.primary : Colors.transparent,
+                      border: Border.all(
+                        color: done
+                            ? AppColors.primary
+                            : (dark
+                                  ? AppColors.darkMuted
+                                  : AppColors.lightBorder),
+                        width: 2,
+                      ),
+                    ),
+                    child: done
+                        ? const Icon(
+                            Icons.check_rounded,
+                            size: 18,
+                            color: Colors.white,
+                          )
+                        : null,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown above the prayer tick tiles while Grace Mode protects the streak.
+/// Prayer marking is paused — the tiles are locked and no reminder nags.
+class GracePausedBanner extends StatelessWidget {
+  final VoidCallback? onOpen;
+  const GracePausedBanner({super.key, this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watchLanguage;
+    final dark = state.darkMode;
+    return Material(
+      color: AppColors.primary.withValues(alpha: dark ? 0.16 : 0.08),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onOpen,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
-              Icon(
-                meta.$3,
-                size: 22,
-                color: done
-                    ? AppColors.primary
-                    : (dark ? AppColors.darkMuted : AppColors.lightMutedText),
-              ),
-              const SizedBox(width: 12),
+              const Icon(Icons.favorite_rounded,
+                  size: 20, color: AppColors.primary),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  label,
+                  state.t(
+                    'Grace Mode is on — your streak is protected, so prayer tracking is paused.',
+                    'رحمت موڈ آن ہے — آپ کا سلسلہ محفوظ ہے، اس لیے نماز کی ٹریکنگ جاری نہیں۔',
+                  ),
                   style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 12.5,
+                    height: 1.4,
                     color: dark ? AppColors.darkText : AppColors.lightText,
-                    decoration: done ? TextDecoration.lineThrough : null,
-                    decorationColor: AppColors.primary,
                   ),
                 ),
               ),
-              if (inFlight)
-                const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2.4),
-                )
-              else
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: done ? AppColors.primary : Colors.transparent,
-                    border: Border.all(
-                      color: done
-                          ? AppColors.primary
-                          : (dark
-                                ? AppColors.darkMuted
-                                : AppColors.lightBorder),
-                      width: 2,
-                    ),
-                  ),
-                  child: done
-                      ? const Icon(
-                          Icons.check_rounded,
-                          size: 18,
-                          color: Colors.white,
-                        )
-                      : null,
-                ),
+              if (onOpen != null) ...[
+                const SizedBox(width: 8),
+                Icon(Icons.chevron_right_rounded,
+                    size: 18,
+                    color: dark ? AppColors.darkMuted : AppColors.lightMutedText),
+              ],
             ],
           ),
         ),
@@ -321,7 +389,6 @@ class PrayerTickTile extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────
 // Member row — group dashboard / member list
 // ─────────────────────────────────────────────────────────────────────
-
 class MemberProgressRow extends StatelessWidget {
   final MemberProgress member;
   final String? trailingLabel;
@@ -522,7 +589,15 @@ class ActivityRow extends StatelessWidget {
   final ActivityItem item;
   final String groupName; // when shown in notifications feed
 
-  const ActivityRow({super.key, required this.item, this.groupName = ''});
+  /// Viewer's gender — picks the Friday prayer label for [item].
+  final String gender;
+
+  const ActivityRow({
+    super.key,
+    required this.item,
+    this.groupName = '',
+    this.gender = 'undisclosed',
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -659,7 +734,7 @@ class ActivityRow extends StatelessWidget {
 
   String _prayerLabel(AppState state, String prayer) {
     if (prayer == 'dhuhr' && DateTime.now().weekday == DateTime.friday) {
-      return state.t('Friday', 'جمعہ');
+      return AppStrings.fridayPrayerLabel(isUrdu: state.isUrdu, gender: gender);
     }
     final map = {
       'fajr': ('Fajr', 'فجر'),

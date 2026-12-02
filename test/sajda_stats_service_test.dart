@@ -143,7 +143,7 @@ void main() {
       expect(stats.completeDays, 1);
     });
 
-    test('mergeHistory backfills counts and never downgrades a day', () async {
+    test('mergeHistory backfills counts and completes full days', () async {
       await stats.mergeHistory(HistoryData(
         year: 2026,
         month: 10,
@@ -174,7 +174,25 @@ void main() {
       expect(stats.totalPrayers, 8);
       expect(stats.completeDays, 1);
       expect(stats.activeDays, 2);
+    });
 
+    test('mergeHistory is server-authoritative, not add-only', () async {
+      await stats.mergeHistory(HistoryData(
+        year: 2026,
+        month: 10,
+        calendar: const [
+          MonthDay(
+            dateKey: '2026-10-01',
+            day: 1,
+            state: 'complete',
+            completedCount: 5,
+          ),
+        ],
+      ));
+      expect(stats.countOn(DateTime(2026, 10, 1)), 5);
+
+      // The server's row is the truth: a later, lower value replaces the
+      // local one instead of being out-voted by it forever.
       await stats.mergeHistory(HistoryData(
         year: 2026,
         month: 10,
@@ -185,17 +203,69 @@ void main() {
             state: 'none',
             completedCount: 2,
           ),
+        ],
+      ));
+      expect(stats.countOn(DateTime(2026, 10, 1)), 2);
+      expect(stats.totalPrayers, 2);
+    });
+
+    test('mergeHistory drops a day the server reports empty', () async {
+      // A leftover day — previous account's cache, or a stale write — that
+      // the signed-in server account has no record of must disappear, or it
+      // colors the heatmap forever ("namaz I never prayed").
+      await stats.mergeHistory(HistoryData(
+        year: 2026,
+        month: 10,
+        calendar: const [
           MonthDay(
-            dateKey: '2026-10-02',
-            day: 2,
+            dateKey: '2026-10-07',
+            day: 7,
             state: 'none',
             completedCount: 4,
           ),
         ],
       ));
-      expect(stats.countOn(DateTime(2026, 10, 1)), 5);
-      expect(stats.countOn(DateTime(2026, 10, 2)), 4);
-      expect(stats.totalPrayers, 9);
+      expect(stats.countOn(DateTime(2026, 10, 7)), 4);
+      expect(stats.totalPrayers, 4);
+
+      await stats.mergeHistory(HistoryData(
+        year: 2026,
+        month: 10,
+        calendar: const [
+          MonthDay(
+            dateKey: '2026-10-07',
+            day: 7,
+            state: 'missed',
+            completedCount: 0,
+          ),
+        ],
+      ));
+      expect(stats.countOn(DateTime(2026, 10, 7)), 0);
+      expect(stats.totalPrayers, 0);
+      expect(stats.activeDays, 0);
+      expect(stats.dayCounts.containsKey('2026-10-07'), isFalse);
+    });
+
+    test('mergeHistory never inflates a corrupt complete row', () async {
+      // Legacy rows were flagged isDayComplete after a SINGLE tick — the
+      // server still carries completedCount: 1. Inflating that to a full day
+      // is what unlocked badges and painted heatmap boxes for prayers that
+      // were never read.
+      await stats.mergeHistory(HistoryData(
+        year: 2026,
+        month: 10,
+        calendar: const [
+          MonthDay(
+            dateKey: '2026-10-11',
+            day: 11,
+            state: 'complete',
+            completedCount: 1,
+          ),
+        ],
+      ));
+      expect(stats.countOn(DateTime(2026, 10, 11)), 1);
+      expect(stats.completeDays, 0);
+      expect(stats.totalPrayers, 1);
     });
 
     test('tasbeeh and quiz counters accumulate and persist', () async {

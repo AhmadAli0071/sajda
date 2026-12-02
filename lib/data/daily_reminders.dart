@@ -1,9 +1,15 @@
 enum ReminderKind { zikr, dua }
 
+/// Who a reminder is written for. Female-specific content is never shown
+/// to male users (and, conservatively, not to users who never disclosed a
+/// gender) — filtering happens in [reminderForDay].
+enum ReminderAudience { all, female, male }
+
 /// A daily dhikr or du'a with translation, all public-domain traditional text.
 class DailyReminder {
   final String id;
   final ReminderKind kind;
+  final ReminderAudience audience;
   final String titleEn;
   final String titleUr;
   final String arabic;
@@ -15,6 +21,7 @@ class DailyReminder {
   const DailyReminder({
     required this.id,
     required this.kind,
+    this.audience = ReminderAudience.all,
     required this.titleEn,
     required this.titleUr,
     required this.arabic,
@@ -23,6 +30,14 @@ class DailyReminder {
     required this.translationUr,
     required this.source,
   });
+
+  /// True when a user with [gender] ('female' | 'male' | 'undisclosed')
+  /// should receive this reminder.
+  bool appliesTo(String gender) => switch (audience) {
+        ReminderAudience.all => true,
+        ReminderAudience.female => gender == 'female',
+        ReminderAudience.male => gender == 'male',
+      };
 }
 
 const List<DailyReminder> dailyReminders = [
@@ -168,15 +183,45 @@ const List<DailyReminder> dailyReminders = [
         'بے شک مجھے تکلیف پہنچی ہے اور تو سب سے زیادہ رحم کرنے والا ہے۔',
     source: 'Quran 21:83',
   ),
+  // Female-specific: Maryam (AS) and Zakariya (AS) — kept out of the rotation
+  // for male users and for users who never disclosed a gender.
+  DailyReminder(
+    id: 'zakariya_dua',
+    kind: ReminderKind.dua,
+    audience: ReminderAudience.female,
+    titleEn: 'Dua for a righteous offspring',
+    titleUr: 'نیک اولاد کی دعا',
+    arabic:
+        'هُنَالِكَ دَعَا زَكَرِيَّا رَبَّهُ قَالَ رَبِّ إِنِّي وَهَبَ لِي مِن لَّدُنكَ ذُرِّيَّةً طَيِّبَةً إِنَّكَ سَمِيعُ الدُّعَاءِ',
+    transliteration:
+        'Hunālika daʿā Zakariyyā rabbahū qāla Rabbi innī wahabta lī min ladunka dhurriyyatan ṭayyibatan innaka samīʿu-d-duʿāʾ',
+    translationEn:
+        'There Zakariya called upon his Lord, saying: My Lord, grant me from Yourself a good offspring. Indeed, You are the Hearer of supplication.',
+    translationUr:
+        'وہاں زکریا اپنے رب کو پکارے، اے میرے رب! مجھے اپنی طرف سے اچھی اولاد عطا فرما، بے شک تو دعا سننے والا ہے۔',
+    source: 'Quran 3:38',
+  ),
 ];
 
 /// Stable daily rotation. [category] is `all`, `zikr`, or `dua`.
-DailyReminder reminderForDay(DateTime day, {String category = 'all'}) {
-  final pool = category == 'zikr'
-      ? dailyReminders.where((r) => r.kind == ReminderKind.zikr).toList()
-      : category == 'dua'
-          ? dailyReminders.where((r) => r.kind == ReminderKind.dua).toList()
-          : dailyReminders;
+///
+/// [gender] filters the pool first, so female-specific reminders never reach
+/// male users (or users who have not disclosed a gender). Falls back to the
+/// unfiltered pool if a filter would leave nothing to show.
+DailyReminder reminderForDay(
+  DateTime day, {
+  String category = 'all',
+  String gender = 'undisclosed',
+}) {
+  List<DailyReminder> ofKind(List<DailyReminder> source) =>
+      category == 'zikr'
+          ? source.where((r) => r.kind == ReminderKind.zikr).toList()
+          : category == 'dua'
+              ? source.where((r) => r.kind == ReminderKind.dua).toList()
+              : source;
+
+  final visible = ofKind(dailyReminders).where((r) => r.appliesTo(gender)).toList();
+  final pool = visible.isNotEmpty ? visible : ofKind(dailyReminders);
   final safe = pool.isEmpty ? dailyReminders : pool;
   final dayOfYear = day.difference(DateTime(day.year)).inDays;
   return safe[dayOfYear % safe.length];

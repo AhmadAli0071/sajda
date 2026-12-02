@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../config.dart';
 import '../models/streak_v2.dart';
 import '../services/streak_v2_api.dart';
 import '../services/api_client.dart';
@@ -431,7 +432,9 @@ class _GroupDashboardScreenState extends State<GroupDashboardScreen> {
             ),
             child: Column(
               children: [
-                ..._activity.map((a) => ActivityRow(item: a)),
+                ..._activity.map(
+                  (a) => ActivityRow(item: a, gender: app.gender),
+                ),
                 if (_hasMoreActivity)
                   TextButton(
                     onPressed: _loadMoreActivity,
@@ -956,7 +959,10 @@ class _MemberSheetBodyState extends State<_MemberSheetBody> {
                     'fajr' => app.t('Fajr', 'فجر'),
                     'dhuhr' =>
                       (DateTime.now().weekday == DateTime.friday)
-                          ? app.t('Friday', 'جمعہ')
+                          ? AppStrings.fridayPrayerLabel(
+                              isUrdu: app.isUrdu,
+                              gender: app.gender,
+                            )
                           : app.t('Dhuhr', 'ظہر'),
                     'asr' => app.t('Asr', 'عصر'),
                     'maghrib' => app.t('Maghrib', 'مغرب'),

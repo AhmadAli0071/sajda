@@ -9,14 +9,11 @@ import '../state/app_state.dart';
 import '../state/audio_player_state.dart';
 import '../state/streak_state.dart';
 import '../services/ad_service.dart';
-import '../services/api_client.dart';
-import '../services/ayah_notification_service.dart';
-import '../services/daily_reminder_service.dart';
 import '../services/notification_router.dart';
-import '../services/prayer_checkin_service.dart';
+import '../services/notification_scheduler.dart';
 import '../services/prayer_notification_service.dart';
 import '../services/push_service.dart';
-import '../services/ramadan_service.dart';
+import '../services/reminder_history_store.dart';
 import '../widgets/home/premium_bottom_nav.dart';
 import '../widgets/mini_player_bar.dart';
 import 'achievements_screen.dart';
@@ -267,71 +264,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   /// Schedules ayat (after Zuhr) notifications
   /// using the actual prayer times for the current location.
+  ///
+  /// All recurring notifications funnel through [NotificationScheduler] so
+  /// Grace Mode, gender and every Settings toggle stay consistent.
   Future<void> _scheduleDailyNotifications(BuildContext context) async {
-    final state = context.read<AppState>();
-    final tz = state.locationTimezone;
-
-    var zuhr = 13;
-    var zuhrMin = 30;
-    try {
-      final times = await ApiClient.instance.getPrayerTimesFor(state);
-      for (final p in times.prayers) {
-        final parts = p.time.split(':');
-        if (parts.length != 2) continue;
-        final h = int.tryParse(parts[0]);
-        final m = int.tryParse(parts[1]);
-        if (h == null || m == null) continue;
-        if (p.name == 'Dhuhr') {
-          zuhr = h;
-          zuhrMin = m;
-        }
-      }
-      if (state.notificationsEnabled) {
-        await PrayerNotificationService.instance.scheduleAll(
-          times.prayers,
-          isUrdu: state.isUrdu,
-          timezone: tz,
-          prayerModes: state.prayerNotificationModes,
-          city: state.displayCityName,
-        );
-      }
-      if (state.prayerCheckinEnabled) {
-        await PrayerCheckinService.instance.scheduleCheckIns(
-          times.prayers,
-          timezone: tz,
-        );
-      }
-    } catch (_) {}
-
-    if (state.ayahNotificationsEnabled) {
-      await AyahNotificationService.instance.scheduleNext7Days(
-        hour: zuhr,
-        minute: zuhrMin + 15,
-        timezone: tz,
-      );
-    }
-    if (state.dailyReminderEnabled) {
-      try {
-        await DailyReminderService.instance.scheduleNext7Days(
-          timezone: tz,
-          category: state.dailyReminderCategory,
-          isUrdu: state.isUrdu,
-        );
-      } catch (_) {}
-    }
-    if (state.ramadanRemindersEnabled && RamadanService.isRamadan()) {
-      try {
-        await RamadanService.scheduleIftarReminders(
-          lat: state.lat ?? 0,
-          lng: state.lng ?? 0,
-          timezone: tz,
-          method: state.prayerMethod,
-          school: state.asrSchool,
-          city: state.displayCityName,
-          isUrdu: state.isUrdu,
-        );
-      } catch (_) {}
-    }
+    final app = context.read<AppState>();
+    final streak = context.read<StreakState>();
+    await NotificationScheduler.rescheduleAll(app, streak);
+    // Anything that fired while the app was away is promoted from
+    // `scheduled` to `delivered` in the permanent reminder history.
+    unawaited(ReminderHistoryStore.instance.reconcile());
   }
 }
 

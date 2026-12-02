@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config.dart';
 import '../models/streak_v2.dart';
 import '../services/streak_v2_api.dart';
 import '../services/api_client.dart';
@@ -241,7 +242,10 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
                         const SizedBox(height: 6),
                         Text(
                           (e.key == 'dhuhr' && DateTime.now().weekday == DateTime.friday)
-                              ? app.t('Friday', 'جمعہ')
+                              ? AppStrings.fridayPrayerLabel(
+                                  isUrdu: app.isUrdu,
+                                  gender: app.gender,
+                                )
                               : app.t(e.value.$1, e.value.$2),
                           style: TextStyle(
                             fontSize: 10.5,

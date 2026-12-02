@@ -239,6 +239,54 @@ export const tickTargetDayKey = (
 };
 
 // ─────────────────────────────────────────────────────────────────────────
+// GRACE MODE WINDOW — the SPAN a user's Grace Mode protects. NOT the same
+// as [inGraceWindow] (that is only the midnight→Fajr CLOCK). A protected
+// period covers every active prayer day from the day the user turned Grace
+// Mode ON through the day they turned it OFF (inclusive — tracking resumes
+// the next day). The stored GraceProtectedDay rows stay the durable record;
+// this window is what makes protection span more than just day one.
+// ─────────────────────────────────────────────────────────────────────────
+
+/// `{ start, end, today }` dateKeys, or `null` when Grace Mode was never
+/// activated. `end` is `null` while Grace Mode is still enabled.
+export const graceModeWindow = (
+  graceMode,
+  timezone,
+  fajrMinutes = GRACE_FALLBACK_MINUTES,
+  now = new Date(),
+) => {
+  if (!graceMode?.activatedAt) return null;
+  const tz = timezone || 'Asia/Karachi';
+  const start = activePrayerDayKey(tz, new Date(graceMode.activatedAt), fajrMinutes);
+  const today = activePrayerDayKey(tz, now, fajrMinutes);
+  const end = graceMode.deactivatedAt
+    ? activePrayerDayKey(tz, new Date(graceMode.deactivatedAt), fajrMinutes)
+    : null;
+  return { start, end, today };
+};
+
+/// Whether [dateKey] falls inside the Grace Mode window.
+export const inGraceModeWindow = (window, dateKey) => {
+  if (!window || !dateKey) return false;
+  const last = window.end || window.today;
+  return dateKey >= window.start && dateKey <= last;
+};
+
+/// Every protected dateKey in the window (oldest first), starting no earlier
+/// than `since`. Capped so a corrupt record can never spin forever.
+export const graceModeDayKeys = (window, since = null) => {
+  if (!window) return [];
+  const last = window.end || window.today;
+  let k = since && since > window.start ? since : window.start;
+  const keys = [];
+  for (let guard = 0; guard < 4000 && k <= last; guard++) {
+    keys.push(k);
+    k = nextDateKey(k);
+  }
+  return keys;
+};
+
+// ─────────────────────────────────────────────────────────────────────────
 // GHOST-MEMBER EXCLUSION (Fix 2a) — a member with ZERO completed prayers
 // for GHOST_WINDOW_DAYS consecutive days no longer blocks the group day.
 // Any tick brings them back into the requirement immediately.

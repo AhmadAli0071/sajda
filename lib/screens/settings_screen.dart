@@ -6,11 +6,14 @@ import '../screens/legal_screen.dart';
 import '../screens/location_setup_screen.dart';
 import '../services/api_client.dart';
 import '../services/daily_reminder_service.dart';
+import '../services/notification_scheduler.dart';
 import '../services/prayer_notification_service.dart';
+import '../services/reminder_history_store.dart';
 import '../state/app_state.dart';
 import '../state/streak_state.dart';
 import '../theme/app_theme.dart';
 import '../config.dart';
+import 'reminder_history_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -48,9 +51,12 @@ class SettingsScreen extends StatelessWidget {
           timezone: state.locationTimezone,
           category: state.dailyReminderCategory,
           isUrdu: state.isUrdu,
+          gender: state.gender,
         );
       } else {
         await DailyReminderService.instance.cancelAll();
+        // Queued rows would otherwise linger as "scheduled" forever.
+        await ReminderHistoryStore.instance.cancelScheduled();
       }
       if (!context.mounted) return;
       showAppSnack(
@@ -118,6 +124,7 @@ class SettingsScreen extends StatelessWidget {
                       timezone: state.locationTimezone,
                       category: value,
                       isUrdu: state.isUrdu,
+                      gender: state.gender,
                     );
                   }
                 },
@@ -164,6 +171,7 @@ class SettingsScreen extends StatelessWidget {
             timezone: state.locationTimezone,
             prayerModes: state.prayerNotificationModes,
             city: state.displayCityName,
+            gender: state.gender,
           );
         } catch (e) {
           if (!context.mounted) return;
@@ -211,6 +219,7 @@ class SettingsScreen extends StatelessWidget {
         timezone: state.locationTimezone,
         prayerModes: state.prayerNotificationModes,
         city: state.displayCityName,
+        gender: state.gender,
       );
     } catch (_) {}
   }
@@ -258,6 +267,7 @@ class SettingsScreen extends StatelessWidget {
         timezone: state.locationTimezone,
         prayerModes: state.prayerNotificationModes,
         city: state.displayCityName,
+        gender: state.gender,
       );
     } catch (_) {}
   }
@@ -573,6 +583,14 @@ class SettingsScreen extends StatelessWidget {
                         state.t('Gender preference saved',
                             'جندر کی ترجیح محفوظ ہو گئی'),
                       );
+                      // Gender drives Friday prayer labels and reminder
+                      // content — re-apply every scheduler immediately.
+                      try {
+                        await NotificationScheduler.rescheduleAll(
+                          state,
+                          context.read<StreakState>(),
+                        );
+                      } catch (_) {}
                     },
                     child: Text(state.t('Save', 'محفوظ کریں')),
                   ),
@@ -647,6 +665,7 @@ class SettingsScreen extends StatelessWidget {
                       prayerUr: AppStrings.prayerDisplayName(
                         p,
                         isUrdu: state.isUrdu,
+                        gender: state.gender,
                       ),
                       mode: mode,
                       fullLabel: state.t('Full Azan', 'پورے اذان'),
@@ -670,19 +689,33 @@ class SettingsScreen extends StatelessWidget {
                   value: state.dailyReminderEnabled,
                   onChanged: (v) => _toggleDailyReminder(context, v),
                 ),
-                if (state.dailyReminderEnabled) ...[
-                  const Divider(height: 1, indent: 16, endIndent: 16),
-                  _NavigationTile(
-                    icon: Icons.tune_rounded,
-                    title: state.t('Reminder content', 'یاد دہانی کا مواد'),
-                    subtitle: switch (state.dailyReminderCategory) {
-                      'zikr' => state.t('Zikr only', 'صرف ذکر'),
-                      'dua' => state.t('Du\'a only', 'صرف دعا'),
-                      _ => state.t('Zikr & Du\'a', 'ذکر اور دعا'),
-                    },
-                    onTap: () => _showReminderCategoryPicker(context, state),
-                  ),
-                ],
+                  if (state.dailyReminderEnabled) ...[
+                    const Divider(height: 1, indent: 16, endIndent: 16),
+                    _NavigationTile(
+                      icon: Icons.tune_rounded,
+                      title: state.t('Reminder content', 'یاد دہانی کا مواد'),
+                      subtitle: switch (state.dailyReminderCategory) {
+                        'zikr' => state.t('Zikr only', 'صرف ذکر'),
+                        'dua' => state.t('Du\'a only', 'صرف دعا'),
+                        _ => state.t('Zikr & Du\'a', 'ذکر اور دعا'),
+                      },
+                      onTap: () => _showReminderCategoryPicker(context, state),
+                    ),
+                    const Divider(height: 1, indent: 16, endIndent: 16),
+                    _NavigationTile(
+                      icon: Icons.history_rounded,
+                      title: state.t('Reminder history', 'یاد دہانیوں کی تاریخ'),
+                      subtitle: state.t(
+                        'Everything you have received, kept permanently',
+                        'جو کچھ آپ نے وصول کیا، مستقل محفوظ',
+                      ),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const ReminderHistoryScreen(),
+                        ),
+                      ),
+                    ),
+                  ],
               ],
             ),
           ),
@@ -1294,6 +1327,7 @@ class _ExactAzanTileState extends State<_ExactAzanTile> {
           timezone: state.locationTimezone,
           prayerModes: state.prayerNotificationModes,
           city: state.displayCityName,
+          gender: state.gender,
         );
       } catch (_) {}
       if (!mounted) return;

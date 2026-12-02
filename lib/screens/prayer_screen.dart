@@ -90,7 +90,7 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
       if (state.notificationsEnabled) {
         try {
           await PrayerNotificationService.instance
-              .scheduleAll(times.prayers, isUrdu: state.isUrdu, timezone: state.locationTimezone, prayerModes: state.prayerNotificationModes, city: state.displayCityName);
+              .scheduleAll(times.prayers, isUrdu: state.isUrdu, timezone: state.locationTimezone, prayerModes: state.prayerNotificationModes, city: state.displayCityName, gender: state.gender);
         } catch (_) {}
       }
     } catch (e) {
@@ -248,6 +248,7 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
                               AppStrings.prayerDisplayName(
                                 times.prayers[_nextPrayerIndex(times)!].name,
                                 isUrdu: state.isUrdu,
+                                gender: state.gender,
                               ),
                               style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
                             ),
@@ -296,7 +297,11 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                AppStrings.prayerDisplayName(p.name, isUrdu: state.isUrdu),
+                                AppStrings.prayerDisplayName(
+                                  p.name,
+                                  isUrdu: state.isUrdu,
+                                  gender: state.gender,
+                                ),
                                 style: Theme.of(context).textTheme.titleMedium,
                               ),
                               if (isNext)
