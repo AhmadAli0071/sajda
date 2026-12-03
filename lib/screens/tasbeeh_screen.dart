@@ -14,6 +14,7 @@ import '../services/custom_tasbeeh_service.dart';
 import '../services/sajda_stats_service.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ads/banner_ad_widget.dart';
 
 const _channel = MethodChannel('sajda/prayer_alarm');
 const _kSession = 'sajda_tasbeeh_session';
@@ -672,6 +673,15 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                             vertical: isSmall ? 10 : 12,
                           ),
                         ),
+                      ),
+                    ),
+                    SizedBox(height: isSmall ? 10 : 12),
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isSmall ? 10 : 16,
+                      ),
+                      child: BannerAdWidget(
+                        margin: EdgeInsets.zero,
                       ),
                     ),
                   ],

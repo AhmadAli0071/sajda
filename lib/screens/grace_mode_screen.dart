@@ -138,6 +138,17 @@ class _GraceModeScreenState extends State<GraceModeScreen> {
     // an already-queued nudge cannot fire after activation.
     if (err == null) {
       await NotificationScheduler.rescheduleAll(app, streak);
+      // Private motivational notification — appears in the tray like the
+      // daily reflections (same channel). Request permission first so it
+      // actually shows; failures are non-fatal.
+      try {
+        final granted = await PrayerNotificationService.instance
+            .requestNotificationPermission();
+        if (granted) {
+          await GraceNotificationService.instance
+              .showMotivation(isUrdu: app.isUrdu);
+        }
+      } catch (_) {}
     }
     if (!mounted) return;
     setState(() => _busy = false);

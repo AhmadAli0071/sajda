@@ -19,8 +19,13 @@
     public static void enableEdgeToEdge(android.view.Window);
 }
 
-# ── Ads: AdMob + Meta Audience Network (minify/R8 is enabled for release) ──
+# ── Ads: AdMob + Meta Audience Network mediation (minify/R8 enabled) ──
+# Google Mobile Ads SDK
 -keep class com.google.android.gms.ads.** { *; }
 -dontwarn com.google.android.gms.ads.**
+# Meta Audience Network SDK + AdMob mediation adapter
 -keep class com.facebook.ads.** { *; }
 -dontwarn com.facebook.ads.**
+# Flutter google_mobile_ads plugin
+-keep class io.flutter.plugins.googlemobileads.** { *; }
+-dontwarn io.flutter.plugins.googlemobileads.**

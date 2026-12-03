@@ -6,6 +6,7 @@ import '../services/radio_service.dart';
 import '../state/app_state.dart';
 import '../state/audio_player_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ads/banner_ad_widget.dart';
 import 'audio_player_screen.dart';
 
 /// Live Quran Radio — free public Icecast streams from MP3Quran.net.
@@ -191,9 +192,17 @@ class _RadioScreenState extends State<RadioScreen> {
                           )
                         : ListView.builder(
                             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                            itemCount: stations.length,
+                            itemCount: stations.length + 1,
                             itemBuilder: (ctx, i) {
-                              final station = stations[i];
+                              // Banner-ad tile that scrolls with the channels
+                              // (shown once, after the first few stations).
+                              if (i == 3) {
+                                return const Padding(
+                                  padding: EdgeInsets.only(bottom: 8),
+                                  child: BannerAdWidget(margin: EdgeInsets.zero),
+                                );
+                              }
+                              final station = stations[i > 3 ? i - 1 : i];
                               final active = audio.isPlayingRadio(station);
                               return Padding(
                                 padding: const EdgeInsets.only(bottom: 8),

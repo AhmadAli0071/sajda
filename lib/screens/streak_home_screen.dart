@@ -334,18 +334,21 @@ class _StreakHome extends StatelessWidget {
 
           // ─”€─”€ SOLO ─”€─”€
           _SoloCard(dark: isDark),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _ActionTile(
-                  icon: Icons.self_improvement_rounded,
-                  label: app.t('Grace Mode', 'رحمت موڈ'),
-                  onTap: () => _push(context, const GraceModeScreen()),
+          // Grace Mode is female-only — hidden for male & undisclosed users.
+          if (app.gender == 'female') ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _ActionTile(
+                    icon: Icons.self_improvement_rounded,
+                    label: app.t('Grace Mode', 'رحمت موڈ'),
+                    onTap: () => _push(context, const GraceModeScreen()),
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
           const SizedBox(height: 24),
 
           // ─”€─”€ FRIENDS & FAMILY ─”€─”€
@@ -647,7 +650,7 @@ class _SoloCard extends StatelessWidget {
                 dayComplete: today.isDayComplete,
               ),
               const SizedBox(height: 12),
-              if (streak.graceEnabled) ...[
+              if (app.gender == 'female' && streak.graceEnabled) ...[
                 GracePausedBanner(
                   onOpen: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const GraceModeScreen()),
@@ -663,7 +666,7 @@ class _SoloCard extends StatelessWidget {
                     done: today.of(p),
                     inFlight: streak.isPrayerInFlight(p),
                     gender: app.gender,
-                    enabled: !streak.graceEnabled,
+                    enabled: !(app.gender == 'female' && streak.graceEnabled),
                     onToggle: (done) async {
                       final err = await context
                           .read<StreakState>()

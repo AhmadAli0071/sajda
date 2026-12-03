@@ -60,10 +60,10 @@ test('group dashboard never exposes gender/grace to members', async (t) => {
     displayName: 'Member', deviceId: 'dev-member',
     gender: 'female', graceMode: { enabled: true, activatedAt: new Date() },
   });
-  const groupId = 'grace-group-1';
+  const groupId = 'priv-group-1';
   await Group.create({
-    groupId, name: 'Grace Group', ownerId: owner._id, visibility: 'invite',
-    status: 'active', timezone: TZ, memberCount: 2,
+    groupId, name: 'Privacy Group', ownerId: owner._id, inviteCode: 'PRIV1',
+    visibility: 'invite', status: 'active', timezone: TZ, memberCount: 2,
   });
   await GroupMember.create([
     { groupId, userId: owner._id, displayName: 'Owner', role: 'owner', status: 'active', effectiveFromDate: pastDate },
@@ -105,10 +105,10 @@ test('group dashboard is authorization-gated (non-member denied)', async (t) => 
 
   const owner = await User.create({ displayName: 'Owner2', deviceId: 'dev-owner-2' });
   const outsider = await User.create({ displayName: 'Outsider', deviceId: 'dev-outsider' });
-  const groupId = 'grace-group-2';
+  const groupId = 'priv-group-2';
   await Group.create({
-    groupId, name: 'Private', ownerId: owner._id, visibility: 'invite',
-    status: 'active', timezone: TZ, memberCount: 1,
+    groupId, name: 'Private', ownerId: owner._id, inviteCode: 'PRIV2',
+    visibility: 'invite', status: 'active', timezone: TZ, memberCount: 1,
   });
   await GroupMember.create({
     groupId, userId: owner._id, displayName: 'Owner2', role: 'owner', status: 'active', effectiveFromDate: pastDate,

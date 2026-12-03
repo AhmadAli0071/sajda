@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../screens/grace_mode_screen.dart';
 import '../screens/legal_screen.dart';
 import '../screens/location_setup_screen.dart';
 import '../services/api_client.dart';
@@ -12,6 +11,7 @@ import '../services/reminder_history_store.dart';
 import '../state/app_state.dart';
 import '../state/streak_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ads/banner_ad_widget.dart';
 import '../config.dart';
 import 'reminder_history_screen.dart';
 
@@ -332,8 +332,9 @@ class SettingsScreen extends StatelessWidget {
                                 _calculationMethodHints[id]!.$1,
                                 _calculationMethodHints[id]!.$2,
                               ),
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
+                              // Never ellipsize a hint — at large system font
+                              // sizes the text must wrap fully, not truncate.
+                              maxLines: null,
                               style: TextStyle(
                                 fontSize: 11.5,
                                 color: isSelected
@@ -575,8 +576,16 @@ class SettingsScreen extends StatelessWidget {
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: () async {
+                      final streak = context.read<StreakState>();
                       Navigator.pop(ctx);
                       await state.setGender(selected);
+                      // Grace Mode is female-only: if the user switches away
+                      // from female, turn it off so it can never block prayers.
+                      if (selected != 'female') {
+                        try {
+                          await streak.disableGrace();
+                        } catch (_) {}
+                      }
                       if (!context.mounted) return;
                       showAppSnack(
                         context,
@@ -636,6 +645,8 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
 
+          const SizedBox(height: 20),
+          const BannerAdWidget(),
           const SizedBox(height: 20),
           _SectionHeader(
             icon: Icons.notifications_rounded,
@@ -722,40 +733,24 @@ class SettingsScreen extends StatelessWidget {
 
           const SizedBox(height: 20),
           _SectionHeader(
-            icon: Icons.favorite_rounded,
-            title: state.t('Grace Mode', 'رحمت موڈ'),
+            icon: Icons.person_rounded,
+            title: state.t('Preferences', 'ترجیحات'),
           ),
           const SizedBox(height: 10),
           _SettingsCard(
-            child: Column(
-              children: [
-                _NavigationTile(
-                  icon: Icons.self_improvement_rounded,
-                  title: state.t('Grace Mode', 'رحمت موڈ'),
-                  subtitle: state.t(
-                    'Private streak protection & daily reflection',
-                    'نجی سلسلہ تحفظ اور روزانہ تذکرہ',
-                  ),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const GraceModeScreen()),
-                  ),
-                ),
-                const Divider(height: 1, indent: 16, endIndent: 16),
-                _NavigationTile(
-                  icon: state.gender == 'female'
-                      ? Icons.woman_rounded
-                      : state.gender == 'male'
-                          ? Icons.man_rounded
-                          : Icons.person_outline_rounded,
-                  title: state.t('Gender preference', 'جندر کی ترجیح'),
-                  subtitle: switch (state.gender) {
-                    'female' => state.t('Female', 'خاتون'),
-                    'male' => state.t('Male', 'مرد'),
-                    _ => state.t('Prefer not to say', 'بتانا نہیں چاہتے'),
-                  },
-                  onTap: () => _showGenderPicker(context, state),
-                ),
-              ],
+            child: _NavigationTile(
+              icon: state.gender == 'female'
+                  ? Icons.woman_rounded
+                  : state.gender == 'male'
+                      ? Icons.man_rounded
+                      : Icons.person_outline_rounded,
+              title: state.t('Gender preference', 'جندر کی ترجیح'),
+              subtitle: switch (state.gender) {
+                'female' => state.t('Female', 'خاتون'),
+                'male' => state.t('Male', 'مرد'),
+                _ => state.t('Prefer not to say', 'بتانا نہیں چاہتے'),
+              },
+              onTap: () => _showGenderPicker(context, state),
             ),
           ),
 

@@ -165,14 +165,15 @@ class _QiblaCompassState extends State<QiblaCompass> {
         children: [
           if (!_sensorAvailable) ...[
             // Clear "no magnetometer" message instead of a silently frozen dial.
+            // Always keep a light card so the text stays readable on dark mode.
             Container(
               width: double.infinity,
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.orange.withValues(alpha: 0.12),
+                color: const Color(0xFFFFF6E9),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.orange.withValues(alpha: 0.5)),
+                border: Border.all(color: Colors.orange.withValues(alpha: 0.6)),
               ),
               child: Row(
                 children: [
@@ -191,6 +192,7 @@ class _QiblaCompassState extends State<QiblaCompass> {
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
+                            color: Color(0xFF1E293B),
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -198,7 +200,7 @@ class _QiblaCompassState extends State<QiblaCompass> {
                           _noSensorBody(isUrdu),
                           style: const TextStyle(
                             fontSize: 12,
-                            color: Colors.black54,
+                            color: Color(0xFF475569),
                           ),
                         ),
                       ],

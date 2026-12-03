@@ -80,8 +80,11 @@ flutter {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     implementation("androidx.core:core:1.17.0")
-    // Meta Audience Network SDK (interstitial, direct).
-    implementation("com.facebook.android:audience-network-sdk:6.18.0")
+    // Ads: AdMob mediation + Meta Audience Network are provided entirely by
+    // the Flutter `google_mobile_ads` + `gma_mediation_meta` plugins, which
+    // pull the correct native Google Mobile Ads SDK, Meta Audience Network
+    // SDK, and mediation adapter versions transitively. Do NOT add the
+    // Meta SDK or adapter manually here — that causes version conflicts.
     implementation("androidx.annotation:annotation:1.9.1")
     implementation("androidx.browser:browser:1.9.0")
 }

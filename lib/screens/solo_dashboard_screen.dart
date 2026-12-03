@@ -107,7 +107,7 @@ class SoloDashboardScreen extends StatelessWidget {
                           dayComplete: solo.today.isDayComplete,
                         ),
                         const SizedBox(height: 12),
-                        if (streak.graceEnabled) ...[
+                        if (app.gender == 'female' && streak.graceEnabled) ...[
                           GracePausedBanner(
                             onOpen: () => Navigator.of(context).push(
                               MaterialPageRoute(
@@ -124,7 +124,7 @@ class SoloDashboardScreen extends StatelessWidget {
                               done: solo.today.of(p),
                               inFlight: streak.isPrayerInFlight(p),
                               gender: app.gender,
-                              enabled: !streak.graceEnabled,
+                              enabled: !(app.gender == 'female' && streak.graceEnabled),
                               onToggle: (done) async {
                                 final err = await context.read<StreakState>().togglePrayer(p, done);
                                 if (err != null && context.mounted) {

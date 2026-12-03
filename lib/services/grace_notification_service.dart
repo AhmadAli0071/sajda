@@ -20,6 +20,7 @@ class GraceNotificationService {
   static const _channelName = 'Daily Reflection';
   static const _baseId = 9700;
   static const _slots = 8;
+  static const _motivationId = 9799;
 
   bool _initialized = false;
 
@@ -96,4 +97,51 @@ class GraceNotificationService {
       } catch (_) {}
     }
   }
+
+  /// Show an immediate, PRIVATE Islamic + motivational notification when Grace
+  /// Mode is turned on. Uses the same neutral channel as the daily reflections
+  /// so it appears in the notification tray exactly like them. The title/body
+  /// never mention menstruation or Grace Mode on the lock screen.
+  Future<void> showMotivation({bool isUrdu = false}) async {
+    await init();
+    final title = isUrdu ? 'آپ کا سلسلہ محفوظ ہے' : 'Your streak is protected';
+    // Islamic + motivational: a short Qur'anic reminder plus gentle
+    // encouragement. Private — no reference to the protected period.
+    final verse = _motivationVerses(isUrdu)[
+        DateTime.now().day % _motivationVerses(isUrdu).length];
+    final body = isUrdu
+        ? '$verse آرام کریں اور اپنا خیال رکھیں — آپ بہت اچھا کر رہی ہیں۔'
+        : '$verse Rest and take care of yourself — you are doing great.';
+    try {
+      await NotificationRouter.instance.plugin.show(
+        id: _motivationId,
+        title: title,
+        body: body,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            _channelId,
+            _channelName,
+            channelDescription: 'A short daily Islamic reflection',
+            importance: Importance.high,
+            priority: Priority.high,
+            category: AndroidNotificationCategory.reminder,
+          ),
+        ),
+      );
+    } catch (_) {
+      // Notification permission may be off — never crash the enable flow.
+    }
+  }
+
+  static List<String> _motivationVerses(bool isUrdu) => isUrdu
+      ? const [
+          '«اللہ کسی جان پر اس کی طاقت سے زیادہ بوجھ نہیں ڈالتا» (قرآن ۲:۲۸۶)۔',
+          '«بے شک اللہ صابرین کے ساتھ ہے» (قرآن ۲:۱۵۳)۔',
+          '«ہر تنگی کے ساتھ آسانی ہے» (قرآن ۹۴:۵)۔',
+        ]
+      : const [
+          'Allah does not burden a soul beyond its capacity (Quran 2:286).',
+          'Indeed, Allah is with the patient (Quran 2:153).',
+          'Indeed, with hardship comes ease (Quran 94:5).',
+        ];
 }

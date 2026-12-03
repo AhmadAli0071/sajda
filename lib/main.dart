@@ -57,8 +57,8 @@ Future<void> main() async {
   try {
     await FirebaseAuthService.instance.ensureInitialized();
   } catch (_) {}
-  // Ads (AdMob mediation + Meta Audience Network). Non-blocking: if the SDK
-  // or Play Services is unavailable the app continues normally.
+  // Ads (AdMob mediation + Meta Audience Network bidding). Non-blocking: if
+  // the SDK or Play Services is unavailable the app continues normally.
   unawaited(AdService.instance.init());
   runApp(
     DevicePreview(

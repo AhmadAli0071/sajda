@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:sajda_dataplus/screens/settings_screen.dart';
 import 'package:sajda_dataplus/state/app_state.dart';
+import 'package:sajda_dataplus/state/streak_state.dart';
 
 /// Gender preference lives in Settings (Grace Mode section): the picker
 /// opens from the tile, an explicit Save persists the choice locally and —
@@ -15,8 +16,13 @@ void main() {
   });
 
   Widget harness(AppState state) => MaterialApp(
-    home: ChangeNotifierProvider<AppState>.value(
-      value: state,
+    home: MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AppState>.value(value: state),
+        // The Save handler reads StreakState to disable Grace Mode when
+        // the user switches away from female.
+        ChangeNotifierProvider(create: (_) => StreakState()),
+      ],
       child: const SettingsScreen(),
     ),
   );
