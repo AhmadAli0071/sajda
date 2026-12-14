@@ -9,6 +9,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../config.dart';
 import '../models/models.dart';
+import 'notification_log_service.dart';
 import 'notification_router.dart';
 import 'prayer_native_alarm.dart';
 
@@ -246,7 +247,21 @@ class PrayerNotificationService {
                 when: azanWhen,
                 mode: pMode,
               );
-        if (!ok) failures++;
+        if (!ok) {
+          failures++;
+        } else {
+          await NotificationLogService.instance.log(
+            id: 'azan_${p.name}_${azanWhen.millisecondsSinceEpoch}',
+            type: 'prayer_azan',
+            title: isUrdu ? 'وقتِ نماز: $prayerName' : 'Prayer time: $prayerName',
+            body: isUrdu
+                ? 'اللہ اکبر، اللہ اکبر — $prayerName کا وقت شروع ہو گیا ہے'
+                : 'Allahu Akbar, Allahu Akbar — $prayerName time has started',
+            firesAt:
+                DateTime.fromMillisecondsSinceEpoch(azanWhen.millisecondsSinceEpoch),
+            notifId: id,
+          );
+        }
       }
 
       // Reminder 10 minutes before; if that moment already passed, take
@@ -256,6 +271,7 @@ class PrayerNotificationService {
         reminderWhen = reminderWhen.add(const Duration(days: 1));
       }
       final reminderMillis = reminderWhen.millisecondsSinceEpoch;
+      final reminderId = _reminderIdBase + (id - _notificationIdBase);
       final reminderOk = exact
           ? await PrayerNativeAlarm.scheduleAlarm(
               prayerName: prayerName,
@@ -265,11 +281,11 @@ class PrayerNotificationService {
               isUrdu: isUrdu,
               isReminder: true,
               mode: pMode,
-              notificationId: _reminderIdBase + (id - _notificationIdBase),
+              notificationId: reminderId,
               city: city,
             )
           : await _scheduleInexact(
-              id: _reminderIdBase + (id - _notificationIdBase),
+              id: reminderId,
               title: isUrdu
                   ? 'یاد دہانی: $prayerName'
                   : 'Reminder: $prayerName',
@@ -277,7 +293,21 @@ class PrayerNotificationService {
               when: reminderWhen,
               mode: pMode,
             );
-      if (!reminderOk) failures++;
+      if (!reminderOk) {
+        failures++;
+      } else {
+        await NotificationLogService.instance.log(
+          id: 'reminder_${p.name}_${reminderWhen.millisecondsSinceEpoch}',
+          type: 'prayer_reminder',
+          title: isUrdu ? 'یاد دہانی: $prayerName' : 'Reminder: $prayerName',
+          body: isUrdu
+              ? '$prayerName میں صرف 10 منٹ باقی — وضو کی تیاری کریں'
+              : '$prayerName in 10 minutes — prepare for prayer',
+          firesAt: DateTime.fromMillisecondsSinceEpoch(
+              reminderWhen.millisecondsSinceEpoch),
+          notifId: reminderId,
+        );
+      }
 
       // Special Friday reminder at Dhuhr time — Surah Al-Kahf, Durood, duas.
       if (p.name == 'Dhuhr' && azanWhen.weekday == DateTime.friday) {
@@ -290,7 +320,21 @@ class PrayerNotificationService {
           when: azanWhen,
           mode: 'reminder',
         );
-        if (!jummaOk) failures++;
+        if (!jummaOk) {
+          failures++;
+        } else {
+          await NotificationLogService.instance.log(
+            id: 'jumma_${azanWhen.millisecondsSinceEpoch}',
+            type: 'friday_reminder',
+            title: isUrdu ? 'جمعہ مبارک! 🕌' : 'Friday Mubarak! 🕌',
+            body: isUrdu
+                ? 'سورۃ کہف پڑھیں، نبی کریم ﷺ پر درود پڑھیں، آج دعاوں کو زیادہ کریں۔'
+                : 'Recite Surah Al-Kahf, send Durood upon the Prophet ﷺ, and increase your duas.',
+            firesAt: DateTime.fromMillisecondsSinceEpoch(
+                azanWhen.millisecondsSinceEpoch),
+            notifId: _jummaId,
+          );
+        }
       }
 
       id++;
@@ -378,6 +422,8 @@ class PrayerNotificationService {
     await init();
     await _cancelPrayerIds();
     await PrayerNativeAlarm.cancelAll();
+    await NotificationLogService.instance
+        .cancelPending(const ['azan_', 'reminder_', 'jumma_']);
   }
 
   /// Fires a test azan notification immediately (used by the preview in

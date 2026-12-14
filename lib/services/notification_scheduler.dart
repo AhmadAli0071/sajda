@@ -5,6 +5,7 @@ import '../state/streak_state.dart';
 import 'api_client.dart';
 import 'ayah_notification_service.dart';
 import 'daily_reminder_service.dart';
+import 'notification_log_service.dart';
 import 'prayer_checkin_service.dart';
 import 'prayer_notification_service.dart';
 import 'ramadan_service.dart';
@@ -58,6 +59,9 @@ class NotificationScheduler {
           city: app.displayCityName,
           gender: app.gender,
         );
+      } else {
+        // Master toggle off — drop queued alarms AND their bell rows.
+        await PrayerNotificationService.instance.cancelAll();
       }
       if (shouldScheduleCheckIns(
         graceEnabled: grace,
@@ -85,6 +89,8 @@ class NotificationScheduler {
           timezone: tz,
         );
       } catch (_) {}
+    } else {
+      await AyahNotificationService.instance.cancelAll();
     }
     if (app.dailyReminderEnabled) {
       try {
@@ -95,6 +101,8 @@ class NotificationScheduler {
           gender: app.gender,
         );
       } catch (_) {}
+    } else {
+      await DailyReminderService.instance.cancelAll();
     }
     if (app.ramadanRemindersEnabled && RamadanService.isRamadan()) {
       try {
@@ -109,5 +117,9 @@ class NotificationScheduler {
         );
       } catch (_) {}
     }
+    // Prune anything that aged out while the app was closed.
+    try {
+      await NotificationLogService.instance.pruneExpired();
+    } catch (_) {}
   }
 }

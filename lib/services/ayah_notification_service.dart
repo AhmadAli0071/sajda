@@ -5,6 +5,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../services/quran_service.dart';
+import 'notification_log_service.dart';
 import 'notification_router.dart';
 
 class AyahNotificationService {
@@ -92,14 +93,26 @@ class AyahNotificationService {
       matchDateTimeComponents: DateTimeComponents.time,
       payload: 'daily_ayah',
     );
+    await NotificationLogService.instance.log(
+      id:
+          'ayah_${when.year}-${when.month.toString().padLeft(2, '0')}-${when.day.toString().padLeft(2, '0')}',
+      type: 'daily_ayah',
+      title: title,
+      body: body,
+      firesAt:
+          DateTime.fromMillisecondsSinceEpoch(when.millisecondsSinceEpoch),
+      notifId: _baseId,
+    );
   }
 
   Future<void> cancelAll() async {
-    if (!_initialized) return;
-    for (var id = _baseId; id < _baseId + 100; id++) {
-      try {
-        await _plugin.cancel(id: id);
-      } catch (_) {}
+    if (_initialized) {
+      for (var id = _baseId; id < _baseId + 100; id++) {
+        try {
+          await _plugin.cancel(id: id);
+        } catch (_) {}
+      }
     }
+    await NotificationLogService.instance.cancelPending(const ['ayah_']);
   }
 }

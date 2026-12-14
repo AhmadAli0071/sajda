@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config/ad_config.dart';
 import '../data/static_data.dart';
 import '../models/models.dart';
 import '../screens/main_shell.dart';
@@ -57,8 +58,13 @@ class _LocationSetupScreenState extends State<LocationSetupScreen> {
     );
     await state.setLocation(loc);
     if (!mounted) return;
+    // RouteSettings name marks the session entry — AdNavObserver skips it
+    // so first-time users never see an interstitial right after onboarding.
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const MainShell()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: AdConfig.mainShellRouteName),
+        builder: (_) => const MainShell(),
+      ),
       (route) => false,
     );
   }
@@ -68,7 +74,10 @@ class _LocationSetupScreenState extends State<LocationSetupScreen> {
     await state.setLocation(loc);
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const MainShell()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: AdConfig.mainShellRouteName),
+        builder: (_) => const MainShell(),
+      ),
       (route) => false,
     );
   }

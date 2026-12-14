@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../data/static_data.dart';
+import '../services/ad_service.dart';
 import '../services/custom_tasbeeh_service.dart';
 import '../services/sajda_stats_service.dart';
 import '../state/app_state.dart';
@@ -206,6 +207,12 @@ class _TasbeehScreenState extends State<TasbeehScreen>
     if (completed) {
       unawaited(SajdaStatsService.instance.addTasbeehSet());
       _celebrate(state);
+      // Let the confetti + "MashaAllah" banner land first, then treat the
+      // finished set as a natural break. Cooldown + suppression apply inside.
+      Future<void>.delayed(const Duration(milliseconds: 1500), () {
+        unawaited(
+            AdService.instance.showInterstitialIfDue(source: 'tasbeeh_complete'));
+      });
     }
   }
 
@@ -681,6 +688,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                         horizontal: isSmall ? 10 : 16,
                       ),
                       child: BannerAdWidget(
+                        slot: 'tasbeeh',
                         margin: EdgeInsets.zero,
                       ),
                     ),

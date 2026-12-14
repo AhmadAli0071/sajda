@@ -646,7 +646,7 @@ class SettingsScreen extends StatelessWidget {
           ),
 
           const SizedBox(height: 20),
-          const BannerAdWidget(),
+          const BannerAdWidget(slot: 'settings'),
           const SizedBox(height: 20),
           _SectionHeader(
             icon: Icons.notifications_rounded,
@@ -971,7 +971,7 @@ class SettingsScreen extends StatelessWidget {
             state.t(
               'We collect the following data to provide our services:\n\n'
                   '• Anonymous device identifier (for app functionality)\n'
-                  '• Location data (for Qibla direction and prayer times)\n'
+                  '• Approximate location data (for Qibla direction and prayer times)\n'
                   '• Display name (optional, for streak features)\n'
                   '• Prayer completion data (for streak tracking)\n'
                   '• Notification preferences\n'
@@ -980,7 +980,7 @@ class SettingsScreen extends StatelessWidget {
                   'We do not sell or share your data with third parties for advertising purposes.',
               'ہم درج ذیل ڈیٹا اپنی خدمات فراہم کرنے کے لیے جمع کرتے ہیں:\n\n'
                   '• گمنام ڈیوائس شناختی نمبر (ایپ کی کارکردگی کے لیے)\n'
-                  '• مقام کا ڈیٹا (قبلہ کی سمت اور نماز کے اوقات کے لیے)\n'
+                  '• تقریبی مقام کا ڈیٹا (قبلہ کی سمت اور نماز کے اوقات کے لیے)\n'
                   '• نام (اختیاری، سٹریک خصوصیات کے لیے)\n'
                   '• نماز مکمل ہونے کا ڈیٹا (سٹریک ٹریکنگ کے لیے)\n'
                   '• نوٹیفکیشن ترجیحات\n'

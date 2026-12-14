@@ -5,6 +5,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../data/daily_reminders.dart';
+import 'notification_log_service.dart';
 import 'notification_router.dart';
 import 'reminder_history_store.dart';
 
@@ -114,6 +115,15 @@ class DailyReminderService {
         scheduledFor:
             DateTime.fromMillisecondsSinceEpoch(when.millisecondsSinceEpoch),
       );
+      await NotificationLogService.instance.log(
+        id: 'daily_${dateKey}_$notifId',
+        type: reminder.kind == ReminderKind.zikr ? 'daily_zikr' : 'daily_dua',
+        title: title,
+        body: body.length > 180 ? '${body.substring(0, 180)}…' : body,
+        firesAt:
+            DateTime.fromMillisecondsSinceEpoch(when.millisecondsSinceEpoch),
+        notifId: notifId,
+      );
     }
   }
 
@@ -123,5 +133,6 @@ class DailyReminderService {
         await NotificationRouter.instance.plugin.cancel(id: id);
       } catch (_) {}
     }
+    await NotificationLogService.instance.cancelPending(const ['daily_']);
   }
 }

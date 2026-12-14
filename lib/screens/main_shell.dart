@@ -9,6 +9,7 @@ import '../state/app_state.dart';
 import '../state/audio_player_state.dart';
 import '../state/streak_state.dart';
 import '../services/ad_service.dart';
+import '../services/notification_log_service.dart';
 import '../services/notification_router.dart';
 import '../services/notification_scheduler.dart';
 import '../services/prayer_notification_service.dart';
@@ -150,6 +151,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _scheduleDailyNotifications(context);
+      // Drop bell rows past 24h and cancel their system-tray posts.
+      unawaited(NotificationLogService.instance.pruneExpired());
       // The app may have slept through midnight — refresh streak data when
       // the local day has rolled over (cheap no-op otherwise).
       final streak = context.read<StreakState>();
@@ -247,7 +250,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                   if (i != _index) {
                     // Natural break point: a tab switch may show an
                     // interstitial (cooldown + suppression handled inside).
-                    unawaited(AdService.instance.showInterstitialIfDue());
+                    unawaited(
+                        AdService.instance.showInterstitialIfDue(source: 'tab_switch'));
                   }
                   setState(() => _index = i);
                   if (i == 2) {

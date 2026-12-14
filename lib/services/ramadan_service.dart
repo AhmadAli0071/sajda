@@ -7,6 +7,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'hijri_date_service.dart';
 import 'local_prayer_times_service.dart';
+import 'notification_log_service.dart';
 import 'notification_router.dart';
 import 'sajda_stats_service.dart';
 
@@ -128,6 +129,18 @@ class RamadanService {
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         payload: jsonEncode({'type': 'ramadan_iftar'}),
       );
+      await NotificationLogService.instance.log(
+        id:
+            'ramadan_${localDate.year}-${localDate.month.toString().padLeft(2, '0')}-${localDate.day.toString().padLeft(2, '0')}',
+        type: 'ramadan_iftar',
+        title: isUrdu ? 'رمضان مبارک' : 'Ramadan Mubarak',
+        body: isUrdu
+            ? '$city میں افطار کا وقت $maghribTime ہے'
+            : 'Iftar time in $city is $maghribTime',
+        firesAt:
+            DateTime.fromMillisecondsSinceEpoch(when.millisecondsSinceEpoch),
+        notifId: _baseId + i,
+      );
       scheduled++;
     }
     if (scheduled > 0) {
@@ -141,6 +154,7 @@ class RamadanService {
         await NotificationRouter.instance.plugin.cancel(id: id);
       } catch (_) {}
     }
+    await NotificationLogService.instance.cancelPending(const ['ramadan_']);
     // Allow re-enabling on the same day to schedule again.
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kLastScheduled);

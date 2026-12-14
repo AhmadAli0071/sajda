@@ -217,7 +217,7 @@ All approved features need **zero new permissions** — zero policy surface.
 - [ ] **Developer verification** — required since Sep 30, 2026 (check Play Console home)
 - [ ] **Data deletion** — required for apps with accounts (Firebase Auth) since 2026
 - [ ] **Content rating** — unrated apps not allowed (Jul 2026 clarification)
-- [ ] **Data Safety form** — keep current (location, account info) accurate
+- [ ] **Data Safety form** — location (now **approximate only**: `ACCESS_FINE_LOCATION` removed from manifest Dec 2026; `ACCESS_COARSE_LOCATION` remains for prayer times/Qibla/city/timezone), account info — keep accurate
 
 ---
 

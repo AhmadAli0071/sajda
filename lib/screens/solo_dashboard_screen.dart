@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../services/ad_service.dart';
 import '../state/app_state.dart';
 import '../state/streak_state.dart';
 import '../theme/app_theme.dart';
@@ -126,11 +129,23 @@ class SoloDashboardScreen extends StatelessWidget {
                               gender: app.gender,
                               enabled: !(app.gender == 'female' && streak.graceEnabled),
                               onToggle: (done) async {
-                                final err = await context.read<StreakState>().togglePrayer(p, done);
+                                final wasComplete =
+                                    streak.solo?.today.isDayComplete ?? false;
+                                final err =
+                                    await streak.togglePrayer(p, done);
                                 if (err != null && context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(content: Text(_friendly(app, err))),
                                   );
+                                } else if (done &&
+                                    !wasComplete &&
+                                    (streak.solo?.today.isDayComplete ??
+                                        false)) {
+                                  // All 5 prayers ticked — natural break
+                                  // (cooldown + suppression inside).
+                                  unawaited(AdService.instance
+                                      .showInterstitialIfDue(
+                                          source: 'streak_complete'));
                                 }
                               },
                             ),

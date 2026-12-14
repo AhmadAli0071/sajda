@@ -107,7 +107,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       meaning: 'The Light — wherever you are',
       title: 'Find Your Qibla',
       subtitle:
-          'Precise Qibla compass that works everywhere\nSet your location and pray with confidence',
+          'Accurate Qibla compass that works everywhere\nSet your location and pray with confidence',
       cta: 'Bismillah',
       accent: Color(0xFFE3C46B),
     ),

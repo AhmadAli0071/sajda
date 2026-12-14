@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/streak_v2.dart';
+import '../services/ad_service.dart';
 import '../services/auth_service.dart';
 import '../services/firebase_auth_service.dart';
+import '../services/notification_log_service.dart';
 import '../state/app_state.dart';
 import '../state/streak_state.dart';
 import '../theme/app_theme.dart';
@@ -668,13 +670,20 @@ class _SoloCard extends StatelessWidget {
                     gender: app.gender,
                     enabled: !(app.gender == 'female' && streak.graceEnabled),
                     onToggle: (done) async {
-                      final err = await context
-                          .read<StreakState>()
-                          .togglePrayer(p, done);
+                      final wasComplete =
+                          streak.solo?.today.isDayComplete ?? false;
+                      final err = await streak.togglePrayer(p, done);
                       if (err != null && context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(content: Text(_friendly(app, err))),
                         );
+                      } else if (done &&
+                          !wasComplete &&
+                          (streak.solo?.today.isDayComplete ?? false)) {
+                        // All 5 prayers ticked — a satisfied moment and a
+                        // natural break (cooldown + suppression inside).
+                        unawaited(AdService.instance
+                            .showInterstitialIfDue(source: 'streak_complete'));
                       }
                     },
                   ),
@@ -767,6 +776,8 @@ void showNotificationsSheet(BuildContext context) {
   final app = context.read<AppState>();
   // Pull the latest items (including pending join requests) without marking
   // them read — the user explicitly taps "Mark all read" when ready.
+  // Also drops rows past their 24h window and cancels their tray posts.
+  unawaited(NotificationLogService.instance.pruneExpired());
   unawaited(streak.refreshNotifications());
   showModalBottomSheet(
     context: context,
@@ -837,6 +848,7 @@ void showNotificationsSheet(BuildContext context) {
                 builder: (_, st, _) {
                   final items = st.notifications;
                   final seenAt = st.notificationsSeenAt;
+                  final localSeenAt = st.localNotificationsSeenAt;
                   if (items.isEmpty) {
                     return Padding(
                       padding: const EdgeInsets.all(32),
@@ -862,8 +874,12 @@ void showNotificationsSheet(BuildContext context) {
                     ),
                     itemBuilder: (_, i) {
                       final n = items[i];
+                      // Local rows use the local marker; server rows the
+                      // server marker — each feed keeps its own read state.
+                      final marker =
+                          n.isLocal ? localSeenAt : seenAt;
                       final unread =
-                          seenAt == null || n.createdAt.isAfter(seenAt);
+                          marker == null || n.createdAt.isAfter(marker);
                       final tint = unread
                           ? AppColors.primary.withValues(
                               alpha: isDark ? 0.12 : 0.05,
@@ -878,28 +894,55 @@ void showNotificationsSheet(BuildContext context) {
                           ),
                         );
                       }
-                      return Container(
+                      final row = Container(
                         color: tint,
-                        child: InkWell(
-                          onTap: () {
-                            Navigator.of(ctx).pop();
-                            if (n.groupId.isNotEmpty) {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      GroupDashboardScreen(groupId: n.groupId),
+                        child: n.isLocal
+                            ? _LocalNotificationRow(item: n)
+                            : InkWell(
+                                onTap: () {
+                                  Navigator.of(ctx).pop();
+                                  if (n.groupId.isNotEmpty) {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => GroupDashboardScreen(
+                                            groupId: n.groupId),
+                                      ),
+                                    );
+                                  }
+                                },
+                                child: ActivityRow(
+                                  item: n,
+                                  gender: app.gender,
+                                  groupName: n.notifGroupName.isEmpty
+                                      ? ''
+                                      : ' · ${n.notifGroupName}',
                                 ),
-                              );
-                            }
-                          },
-                          child: ActivityRow(
-                            item: n,
-                            gender: app.gender,
-                            groupName: n.notifGroupName.isEmpty
-                                ? ''
-                                : ' · ${n.notifGroupName}',
-                          ),
+                              ),
+                      );
+                      // Swipe left/right to remove — local rows also cancel
+                      // their system-tray post; server rows are remembered
+                      // in the local dismiss set.
+                      return Dismissible(
+                        key: ValueKey('notif-${n.id}'),
+                        direction: DismissDirection.horizontal,
+                        background: Container(
+                          color: AppColors.danger.withValues(alpha: 0.12),
+                          alignment: Alignment.centerLeft,
+                          padding: const EdgeInsets.only(left: 20),
+                          child: Icon(Icons.delete_outline,
+                              color: AppColors.danger),
                         ),
+                        secondaryBackground: Container(
+                          color: AppColors.danger.withValues(alpha: 0.12),
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 20),
+                          child: Icon(Icons.delete_outline,
+                              color: AppColors.danger),
+                        ),
+                        onDismissed: (_) {
+                          unawaited(st.dismissNotification(n));
+                        },
+                        child: row,
                       );
                     },
                   );
@@ -911,6 +954,107 @@ void showNotificationsSheet(BuildContext context) {
       );
     },
   ).then((_) => streak.refreshNotifications());
+}
+
+/// One device-local notification row (azan, 10-min reminder, daily dua,
+/// grace reflection, check-in, …) rendered from its pre-written title/body.
+class _LocalNotificationRow extends StatelessWidget {
+  final NotificationItem item;
+  const _LocalNotificationRow({required this.item});
+
+  (IconData, Color) _icon() {
+    switch (item.type) {
+      case 'prayer_azan':
+        return (Icons.notifications_active_rounded, AppColors.primary);
+      case 'prayer_reminder':
+        return (Icons.timer_outlined, AppColors.pastelOrange);
+      case 'friday_reminder':
+        return (Icons.mosque_outlined, AppColors.primaryDark);
+      case 'daily_dua':
+      case 'daily_zikr':
+        return (Icons.auto_stories_outlined, AppColors.pastelPurple);
+      case 'daily_ayah':
+        return (Icons.menu_book_outlined, AppColors.success);
+      case 'prayer_checkin':
+        return (Icons.help_outline_rounded, AppColors.pastelOrange);
+      case 'grace_reflection':
+      case 'grace_motivation':
+        return (Icons.favorite_outline_rounded, AppColors.primary);
+      case 'ramadan_iftar':
+        return (Icons.restaurant_outlined, AppColors.success);
+      case 'join_decided':
+        return (Icons.how_to_reg_outlined, AppColors.success);
+      case 'group_shield_used':
+        return (Icons.shield_rounded, AppColors.primary);
+      case 'prayer_completed':
+        return (Icons.check_circle_outline_rounded, AppColors.success);
+      default:
+        return (Icons.notifications_none_rounded, AppColors.lightMutedText);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final app = context.watch<AppState>();
+    final (icon, color) = _icon();
+    final title = item.title ?? item.type;
+    final body = item.body ?? '';
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 15,
+            backgroundColor: color.withValues(alpha: 0.15),
+            child: Icon(icon, size: 16, color: color),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                    color:
+                        isDark ? AppColors.darkText : AppColors.lightText,
+                  ),
+                ),
+                if (body.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    body,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.35,
+                      color: isDark
+                          ? AppColors.darkMuted
+                          : AppColors.lightMutedText,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            relativeTime(item.createdAt, app.t),
+            style: TextStyle(
+              fontSize: 11.5,
+              color: isDark ? AppColors.darkMuted : AppColors.lightMutedText,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Pending group join request inside the bell feed — approve/decline in place.

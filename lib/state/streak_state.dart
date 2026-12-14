@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../models/streak_v2.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
+import '../services/notification_log_service.dart';
 import '../services/push_service.dart';
 import '../services/sajda_stats_service.dart';
 import '../services/streak_clock.dart';
@@ -46,14 +47,25 @@ class StreakState extends ChangeNotifier {
       _groups.where((g) => !g.archived).toList();
 
   // ── Notifications (in-app feed; actor never sees own actions) ──
-  int _unreadCount = 0;
-  List<NotificationItem> _notifications = [];
+  int _serverUnread = 0;
+  List<NotificationItem> _serverNotifications = [];
   DateTime? _notificationsSeenAt;
-  int get unreadCount => _unreadCount;
+  List<NotificationItem> _notifications = [];
+
+  /// Combined feed: server group activity + local log (azan/dua/grace…),
+  /// newest first. What the bell renders.
   List<NotificationItem> get notifications => List.unmodifiable(_notifications);
+
+  /// Badge count = server unread + local unread (24h window).
+  int get unreadCount => _serverUnread + _localUnread;
+  int _localUnread = 0;
 
   /// Server-side read marker; items newer than this are shown as unread.
   DateTime? get notificationsSeenAt => _notificationsSeenAt;
+
+  /// Local-log read marker (azan/dua/grace rows).
+  DateTime? _localSeenAt;
+  DateTime? get localNotificationsSeenAt => _localSeenAt;
 
   // ── In-flight guards (no duplicate submissions) ──
   final Set<String> _prayersInFlight = {};
@@ -111,10 +123,16 @@ class StreakState extends ChangeNotifier {
       _solo = null;
       _groups = [];
       _notifications = [];
-      _unreadCount = 0;
+      _serverNotifications = [];
+      _serverUnread = 0;
+      _localUnread = 0;
       _notificationsSeenAt = null;
+      _localSeenAt = null;
       _soloPhase = StreakLoadPhase.idle;
       _groupsPhase = StreakLoadPhase.idle;
+      // Local bell rows (azan/dua/grace…) are device-level — still show
+      // them signed out; only the server group feed needs a session.
+      unawaited(refreshNotifications());
       notifyListeners();
       return;
     }
@@ -236,25 +254,95 @@ class StreakState extends ChangeNotifier {
   }
 
   Future<void> refreshNotifications() async {
-    if (!AuthService.instance.isAuthenticated) return;
-    try {
-      final feed = await _withAuthRecovery(_api.getNotifications);
-      _notifications = feed.items;
-      _unreadCount = feed.unread;
-      _notificationsSeenAt = feed.seenAt;
-    } catch (_) {
-      // Notifications are supplementary — never break flows on them.
+    // Local log always loads (azan/dua/grace/etc.) — no auth required.
+    List<NotificationItem> serverItems = [];
+    var serverUnread = 0;
+    DateTime? seenAt;
+    if (AuthService.instance.isAuthenticated) {
+      try {
+        final feed = await _withAuthRecovery(_api.getNotifications);
+        serverItems = feed.items;
+        serverUnread = feed.unread;
+        seenAt = feed.seenAt;
+      } catch (_) {
+        // Notifications are supplementary — never break flows on them.
+      }
     }
+
+    // Drop server rows the user swiped away on this device.
+    serverItems = await NotificationLogService.instance
+        .filterDismissed(serverItems, (n) => n.id);
+
+    // Local tray notifications as bell rows (visible only once fired).
+    final localEntries = await NotificationLogService.instance.visible();
+    final localItems = localEntries
+        .map((e) => NotificationItem(
+              id: 'local_${e.id}',
+              groupId: '',
+              notifGroupName: '',
+              userId: 'local',
+              displayName: '',
+              type: e.type,
+              createdAt: e.firesAt,
+              title: e.title,
+              body: e.body,
+              isLocal: true,
+              trayNotifId: e.notifId,
+            ))
+        .toList();
+    final localUnread = await NotificationLogService.instance.unreadCount();
+    _localSeenAt = await NotificationLogService.instance.seenAt;
+
+    _serverNotifications = serverItems;
+    _serverUnread = serverUnread;
+    _notificationsSeenAt = seenAt;
+    _localUnread = localUnread;
+
+    _notifications = [...serverItems, ...localItems]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     notifyListeners();
   }
 
   Future<void> markNotificationsSeen() async {
-    _unreadCount = 0;
+    _serverUnread = 0;
+    _localUnread = 0;
     _notificationsSeenAt = DateTime.now().toUtc();
+    _localSeenAt = DateTime.now();
     notifyListeners();
     try {
       await _api.markNotificationsSeen();
     } catch (_) {}
+    await NotificationLogService.instance.markSeen();
+  }
+
+  /// Swipe-dismiss one bell row: local rows also cancel their tray
+  /// notification; server rows are remembered in the local dismiss set.
+  Future<void> dismissNotification(NotificationItem item) async {
+    // Synchronously drop the row + rebuild first — Dismissible requires
+    // the item to leave the ListView the moment onDismissed fires.
+    _notifications = _notifications.where((n) => n.id != item.id).toList();
+    if (item.isLocal) {
+      _localUnread = _localUnread > 0 ? _localUnread - 1 : 0;
+    } else {
+      _serverNotifications =
+          _serverNotifications.where((n) => n.id != item.id).toList();
+      final seen = _notificationsSeenAt;
+      if (seen == null || seen.isBefore(item.createdAt)) {
+        _serverUnread = _serverUnread > 0 ? _serverUnread - 1 : 0;
+      }
+    }
+    notifyListeners();
+
+    if (item.isLocal) {
+      final localId = item.id.startsWith('local_')
+          ? item.id.substring('local_'.length)
+          : item.id;
+      await NotificationLogService.instance.dismiss(localId);
+      _localUnread = await NotificationLogService.instance.unreadCount();
+    } else {
+      await NotificationLogService.instance.dismissServerId(item.id);
+    }
+    notifyListeners();
   }
 
   // ── Grace Mode (private) ──
@@ -509,8 +597,11 @@ class StreakState extends ChangeNotifier {
     _solo = null;
     _groups = [];
     _notifications = [];
-    _unreadCount = 0;
+    _serverNotifications = [];
+    _serverUnread = 0;
+    _localUnread = 0;
     _notificationsSeenAt = null;
+    _localSeenAt = null;
     _grace = null;
     _soloPhase = StreakLoadPhase.idle;
     _groupsPhase = StreakLoadPhase.idle;

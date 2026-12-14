@@ -604,6 +604,18 @@ class JoinRequestItem {
 
 class NotificationItem extends ActivityItem {
   final String notifGroupName;
+
+  /// Local (device) notifications — title/body are pre-rendered text from
+  /// the notification log; server rows leave these null.
+  final String? title;
+  final String? body;
+
+  /// True for rows sourced from [NotificationLogService] (azan/dua/grace…).
+  final bool isLocal;
+
+  /// System-tray id for local rows (swipe-dismiss cancels it).
+  final int? trayNotifId;
+
   const NotificationItem({
     required super.id,
     required super.groupId,
@@ -613,6 +625,10 @@ class NotificationItem extends ActivityItem {
     required super.type,
     super.prayer,
     required super.createdAt,
+    this.title,
+    this.body,
+    this.isLocal = false,
+    this.trayNotifId,
   });
 
   factory NotificationItem.fromJson(Map<String, dynamic> json) =>

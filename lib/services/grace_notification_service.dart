@@ -5,6 +5,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../data/grace_reflections.dart';
+import 'notification_log_service.dart';
 import 'notification_router.dart';
 
 /// Grace Mode — private daily Islamic reflection notification.
@@ -87,6 +88,15 @@ class GraceNotificationService {
           'id': reflection.id,
         }),
       );
+      await NotificationLogService.instance.log(
+        id: 'grace_${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}_$_baseId$i',
+        type: 'grace_reflection',
+        title: title,
+        body: body.length > 180 ? '${body.substring(0, 180)}…' : body,
+        firesAt:
+            DateTime.fromMillisecondsSinceEpoch(when.millisecondsSinceEpoch),
+        notifId: _baseId + i,
+      );
     }
   }
 
@@ -96,6 +106,7 @@ class GraceNotificationService {
         await NotificationRouter.instance.plugin.cancel(id: id);
       } catch (_) {}
     }
+    await NotificationLogService.instance.cancelPending(const ['grace_']);
   }
 
   /// Show an immediate, PRIVATE Islamic + motivational notification when Grace
@@ -131,6 +142,14 @@ class GraceNotificationService {
     } catch (_) {
       // Notification permission may be off — never crash the enable flow.
     }
+    await NotificationLogService.instance.log(
+      id: 'grace_motivation_${DateTime.now().millisecondsSinceEpoch}',
+      type: 'grace_motivation',
+      title: title,
+      body: body,
+      firesAt: DateTime.now(),
+      notifId: _motivationId,
+    );
   }
 
   static List<String> _motivationVerses(bool isUrdu) => isUrdu

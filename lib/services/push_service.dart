@@ -7,6 +7,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../services/streak_v2_api.dart';
 import 'firebase_auth_service.dart';
+import 'notification_log_service.dart';
 import 'notification_router.dart';
 
 /// FCM push for group streak activity (prayer ticks, day-complete, join
@@ -92,8 +93,9 @@ class PushService {
     final n = message.notification;
     final title = n?.title;
     if (title == null || title.isEmpty) return;
+    final notifId = _nextId++;
     _plugin.show(
-      id: _nextId++,
+      id: notifId,
       title: title,
       body: n?.body,
       payload: jsonEncode(message.data),
@@ -108,6 +110,28 @@ class PushService {
         ),
       ),
     );
+    // Mirror into the in-app bell log (group activity types also arrive via
+    // the server feed — skip those to avoid duplicate rows).
+    const serverCovered = {
+      'group_day_completed',
+      'member_joined',
+      'member_left',
+      'member_removed',
+      'nudge',
+      'join_request',
+    };
+    final type = message.data['type']?.toString() ?? '';
+    if (!serverCovered.contains(type)) {
+      final ts = DateTime.now().millisecondsSinceEpoch;
+      NotificationLogService.instance.log(
+        id: 'fcm_${type}_$ts',
+        type: type.isEmpty ? 'fcm' : type,
+        title: title,
+        body: n?.body ?? '',
+        firesAt: DateTime.now(),
+        notifId: notifId,
+      );
+    }
   }
 
   // ── Tap routing ──

@@ -199,7 +199,10 @@ class _RadioScreenState extends State<RadioScreen> {
                               if (i == 3) {
                                 return const Padding(
                                   padding: EdgeInsets.only(bottom: 8),
-                                  child: BannerAdWidget(margin: EdgeInsets.zero),
+                                  child: BannerAdWidget(
+                                    slot: 'radio',
+                                    margin: EdgeInsets.zero,
+                                  ),
                                 );
                               }
                               final station = stations[i > 3 ? i - 1 : i];

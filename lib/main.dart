@@ -11,6 +11,7 @@ import 'screens/main_shell.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/location_setup_screen.dart';
 import 'services/ad_service.dart';
+import 'services/ad_nav_observer.dart';
 import 'services/ayah_notification_service.dart';
 import 'services/adhkar_service.dart';
 import 'services/azkar_audio_provider.dart';
@@ -117,6 +118,8 @@ class SajdaApp extends StatelessWidget {
       title: 'Sajda: Daily Athan & Qibla',
       // Notification taps route through this key (NotificationRouter).
       navigatorKey: NotificationRouter.navigatorKey,
+      // Entry-based interstitials: one observer covers every screen push.
+      navigatorObservers: [AdNavObserver()],
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,

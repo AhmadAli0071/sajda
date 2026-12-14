@@ -65,9 +65,11 @@ class _QiblaScreenState extends State<QiblaScreen> {
           }
         }
 
+        // Coarse fix is enough: bearing error from a ~1-2 km position is
+        // well under 0.5°, and the dial is read against a ±1-3° magnetometer.
         final position = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.best,
+            accuracy: LocationAccuracy.medium,
           ),
         );
         lat = position.latitude;

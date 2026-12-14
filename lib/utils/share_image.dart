@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -5,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+
+import '../services/ad_service.dart';
 
 /// Shows a preview dialog of [widget] and lets the user share it as a PNG image.
 /// Output is always 1080x1080 for Instagram/Facebook compatibility.
@@ -80,6 +83,10 @@ Future<void> shareWidgetAsImage({
                           if (!ctx.mounted) return;
                           Navigator.pop(ctx, true);
                           await SharePlus.instance.share(ShareParams(files: [XFile(file.path)], text: caption ?? 'SAJDA: DAILY ATHAN & QIBLA'));
+                          // Native share sheet dismissed — a natural break
+                          // (cooldown + suppression handled inside).
+                          unawaited(AdService.instance
+                              .showInterstitialIfDue(source: 'share_done'));
                         } catch (_) {
                           if (ctx.mounted) Navigator.pop(ctx, false);
                         }

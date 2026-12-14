@@ -46,7 +46,12 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
         final requested = await Geolocator.requestPermission();
         if (requested == LocationPermission.denied || requested == LocationPermission.deniedForever) return;
       }
-      final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high));
+      // Approximate fix centers the map within ~1-2 km of the user at
+      // zoom 15 — the pin is draggable before confirm, so GPS precision
+      // is not needed (and only ACCESS_COARSE_LOCATION is declared).
+      final pos = await Geolocator.getCurrentPosition(
+          locationSettings:
+              const LocationSettings(accuracy: LocationAccuracy.medium));
       final latLng = LatLng(pos.latitude, pos.longitude);
       if (!mounted) return;
       setState(() => _pickedPosition = latLng);

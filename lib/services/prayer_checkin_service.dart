@@ -4,6 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'notification_log_service.dart';
 import 'notification_router.dart';
 
 class PrayerCheckinService {
@@ -74,6 +75,16 @@ class PrayerCheckinService {
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         payload: jsonEncode({'prayer': p.name, 'timezone': timezone}),
       );
+      await NotificationLogService.instance.log(
+        id:
+            'checkin_${p.name}_${checkInTime.year}-${checkInTime.month.toString().padLeft(2, '0')}-${checkInTime.day.toString().padLeft(2, '0')}',
+        type: 'prayer_checkin',
+        title: 'Did you pray?',
+        body: 'Did you complete $displayName prayer?',
+        firesAt: DateTime.fromMillisecondsSinceEpoch(
+            checkInTime.millisecondsSinceEpoch),
+        notifId: _idFor(p.name),
+      );
     }
   }
 
@@ -97,11 +108,13 @@ class PrayerCheckinService {
   }
 
   Future<void> cancelAll() async {
-    if (!_initialized) return;
-    const prayers = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
-    for (final p in prayers) {
-      await _plugin.cancel(id: _idFor(p));
+    if (_initialized) {
+      const prayers = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+      for (final p in prayers) {
+        await _plugin.cancel(id: _idFor(p));
+      }
     }
+    await NotificationLogService.instance.cancelPending(const ['checkin_']);
   }
 
   int _idFor(String prayer) {
