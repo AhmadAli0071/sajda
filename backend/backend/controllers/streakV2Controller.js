@@ -619,11 +619,23 @@ export const completePrayer = async (req, res, next) => {
             });
           }
           if (dayCompleted) {
-            await pushToUsers(members.map((m) => m.userId), {
-              title: `${group.name} — day complete!`,
-              body: `Everyone completed all five prayers. Streak is now ${group.currentStreak} — Mubarak!`,
-              data: { type: 'group_day_completed', groupId: group.groupId },
-            });
+            // Only members who actually finished their own 5/5 celebrate —
+            // ghosts, Grace-Mode and behind members are excluded from the
+            // group gate, so "day complete" must never reach non-completers.
+            const doneRows = await GroupDailyProgress.find({
+              groupId: group.groupId, dateKey: gKey, isDayComplete: true,
+            }).select('userId').lean();
+            const doneSet = new Set(doneRows.map((r) => String(r.userId)));
+            const celebrants = members
+              .map((m) => m.userId)
+              .filter((id) => doneSet.has(String(id)));
+            if (celebrants.length > 0) {
+              await pushToUsers(celebrants, {
+                title: `${group.name} — day complete!`,
+                body: `Everyone completed all five prayers. Streak is now ${group.currentStreak} — Mubarak!`,
+                data: { type: 'group_day_completed', groupId: group.groupId },
+              });
+            }
           }
         } catch (e) {
           console.warn('[streak] push fan-out failed:', e.message);
@@ -1763,15 +1775,22 @@ export const getNotifications = async (req, res, next) => {
       .map((m) => m.groupId);
     const groups = await Group.find({ groupId: { $in: groupIds } }).select('groupId name').lean();
     const nameMap = new Map(groups.map((g) => [g.groupId, g.name]));
-    const feedTypes = ['group_day_completed', 'member_joined', 'member_left', 'member_removed'];
     const meId = new mongoose.Types.ObjectId(user.id);
+    // "Group day complete" is a celebration for people who finished their
+    // OWN 5/5 — the group gate excludes ghosts/Grace/new joiners, so the
+    // bell must never show it to a member who was behind (mirrors the push).
+    const doneDateKeys = await GroupDailyProgress.distinct('dateKey', {
+      userId: meId, isDayComplete: true, groupId: { $in: groupIds },
+    });
     // One query covers both shared group events and personal nudges. Nudge
     // rows only match when the viewer is the target, so they never leak to
     // other group members.
     const feedFilter = {
       groupId: { $in: groupIds },
       $or: [
-        { type: { $in: feedTypes }, userId: { $ne: meId } }, // never your own actions
+        // never your own actions
+        { type: { $in: ['member_joined', 'member_left', 'member_removed'] }, userId: { $ne: meId } },
+        { type: 'group_day_completed', userId: { $ne: meId }, dateKey: { $in: doneDateKeys } },
         { type: 'nudge', targetUserId: meId },
       ],
     };

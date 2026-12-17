@@ -142,6 +142,12 @@ class _PrayerGardenScreenState extends State<PrayerGardenScreen>
     try {
       final stats = context.read<SajdaStatsService>();
       final streak = context.read<StreakState>();
+      // The stored streak drives the firefly count — never sync the stale
+      // fallback while the solo streak is still unloaded: fetch it first.
+      // (A null solo used to silently persist the OLD streak forever.)
+      if (streak.solo == null && AuthService.instance.isAuthenticated) {
+        await streak.refreshSolo(silent: true);
+      }
       final result = await _garden.sync(
         activeDays: stats.completeDays,
         tasbeehSets: stats.tasbeehSets,
@@ -317,12 +323,20 @@ class _PrayerGardenScreenState extends State<PrayerGardenScreen>
     final activeWorld = gardenWorldFor(save.activeWorldId) ?? firstGardenWorld;
     final viewedWorld = gardenWorldFor(_viewWorldId) ?? activeWorld;
     final viewingOther = viewedWorld.id != activeWorld.id;
-    final scene = GardenSceneData.fromSave(save, viewedWorld);
+    // Live solo streak wins over the stored copy: even if a sync was missed
+    // the scene/card must show the CURRENT streak (fireflies read this).
+    final liveStreak =
+        context.watch<StreakState>().solo?.currentStreak ?? save.currentStreak;
+    final scene = GardenSceneData.fromSave(
+      save,
+      viewedWorld,
+      streakOverride: liveStreak,
+    );
     final progress = scene.progress;
     final todayPrayers = stats.countOn(DateTime.now()).clamp(0, 5);
     final completion = save.completions[viewedWorld.id];
     final completedCount = save.completions.length;
-    final fireflies = gardenFireflies(save.currentStreak);
+    final fireflies = gardenFireflies(liveStreak);
 
     return Scaffold(
       backgroundColor: isDark
@@ -428,7 +442,7 @@ class _PrayerGardenScreenState extends State<PrayerGardenScreen>
             const SizedBox(height: 12),
             _FirefliesCard(
               app: app,
-              currentStreak: save.currentStreak,
+              currentStreak: liveStreak,
               bestStreak: save.bestStreakHighWater,
               fireflies: fireflies,
               isDark: isDark,

@@ -2,6 +2,7 @@
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
@@ -56,7 +57,14 @@ class MainActivity : AudioServiceActivity() {
                             @Suppress("DEPRECATION")
                             packageManager.getPackageInfo(packageName, 0)
                         }
-                        result.success(mapOf("version" to (info.versionName ?: "")))
+                        // versionCode (longVersionCode) is the Google Play
+                        // update authority; versionName is display-only.
+                        result.success(
+                            mapOf(
+                                "version" to (info.versionName ?: ""),
+                                "versionCode" to versionCodeOf(info).toString()
+                            )
+                        )
                     } catch (e: Exception) {
                         result.error("APP_INFO_FAILED", e.message, null)
                     }
@@ -225,6 +233,15 @@ class MainActivity : AudioServiceActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.enableEdgeToEdge(window)
         handleDeepLinkIntent(intent)
+    }
+
+    private fun versionCodeOf(info: PackageInfo): Long {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.longVersionCode
+        } else {
+            @Suppress("DEPRECATION")
+            info.versionCode.toLong()
+        }
     }
 
     private fun handleDeepLinkIntent(intent: Intent?) {

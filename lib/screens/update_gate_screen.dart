@@ -3,11 +3,14 @@ import 'package:flutter/material.dart';
 import '../services/version_check_service.dart';
 import '../theme/app_theme.dart';
 
-/// Full-screen, non-dismissible update gate.
+/// Full-screen, non-dismissible mandatory update gate.
 ///
 /// This screen is returned by `_Root` instead of the main shell whenever
 /// [VersionCheckService.canEnterApp] is false, so ordinary navigation cannot
-/// bypass it.
+/// bypass it. It also renders the fallback states of the Google Play
+/// In-App Updates flow (see [PlayGatePhase]): Play is attempted first, but
+/// this screen remains the honest fallback — no Later, no Skip, and the
+/// Android back button never dismisses it.
 class UpdateGateScreen extends StatefulWidget {
   const UpdateGateScreen({super.key, required this.service});
 
@@ -19,20 +22,22 @@ class UpdateGateScreen extends StatefulWidget {
 
 class _UpdateGateScreenState extends State<UpdateGateScreen> {
   bool _busy = false;
-  String? _storeError;
+  String? _actionError;
 
-  Future<void> _openStore() async {
+  /// "Update Now": Google's native IMMEDIATE flow first, official Play
+  /// Store listing as fallback. Never reports success it did not achieve.
+  Future<void> _updateNow() async {
     if (_busy) return;
     setState(() {
       _busy = true;
-      _storeError = null;
+      _actionError = null;
     });
-    final opened = await widget.service.openStore();
+    final started = await widget.service.startUpdateFromGate();
     if (!mounted) return;
     setState(() {
       _busy = false;
-      if (!opened) {
-        _storeError =
+      if (!started) {
+        _actionError =
             'Could not open Google Play. Please open the Play Store and update Sajda.';
       }
     });
@@ -67,7 +72,12 @@ class _UpdateGateScreenState extends State<UpdateGateScreen> {
                 final service = widget.service;
                 final required = service.isGateRequired;
                 final retry = service.needsRetry;
-                final busy = _busy || service.isChecking;
+                final playPhase = service.playPhase;
+                final playBusy =
+                    required &&
+                    (playPhase == PlayGatePhase.checking ||
+                        playPhase == PlayGatePhase.starting);
+                final busy = _busy || service.isChecking || playBusy;
                 return LayoutBuilder(
                   builder: (context, constraints) {
                     return SingleChildScrollView(
@@ -84,8 +94,9 @@ class _UpdateGateScreenState extends State<UpdateGateScreen> {
                               retry: retry,
                               busy: busy,
                               service: service,
-                              storeError: _storeError,
-                              onUpdate: _openStore,
+                              playPhase: playPhase,
+                              actionError: _actionError,
+                              onUpdate: _updateNow,
                               onRetry: _retry,
                             ),
                           ),
@@ -109,7 +120,8 @@ class _GateCard extends StatelessWidget {
     required this.retry,
     required this.busy,
     required this.service,
-    required this.storeError,
+    required this.playPhase,
+    required this.actionError,
     required this.onUpdate,
     required this.onRetry,
   });
@@ -118,7 +130,8 @@ class _GateCard extends StatelessWidget {
   final bool retry;
   final bool busy;
   final VersionCheckService service;
-  final String? storeError;
+  final PlayGatePhase playPhase;
+  final String? actionError;
   final Future<void> Function() onUpdate;
   final Future<void> Function() onRetry;
 
@@ -126,29 +139,70 @@ class _GateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isUrdu = Localizations.maybeLocaleOf(context)?.languageCode == 'ur';
+
+    final notYetAvailable =
+        required && playPhase == PlayGatePhase.notYetAvailable;
+    final playCancelled =
+        required &&
+        playPhase == PlayGatePhase.failed &&
+        service.playDetail == 'cancelled';
+    final playFailed =
+        required && playPhase == PlayGatePhase.failed && !playCancelled;
+
     final title = required
-        ? (isUrdu ? 'ایپ ڈیٹ کریں' : 'Update Required')
+        ? (isUrdu ? 'نیا ورژن دستیاب ہے' : 'A New Version Is Available')
         : retry
         ? (isUrdu
               ? 'ایپ ورژن کی تصدیق نہیں ہو سکی'
               : "Can't verify app version")
         : (isUrdu ? 'اپ ڈیٹ چیک ہو رہا ہے' : 'Checking for updates');
-    final body = required
-        ? (isUrdu
-              ? 'ایپ کا یہ ورژن اب سپورٹ نہیں کیا جاتا۔ جاری رکھنے کے لیے Google Play سے اپ ڈیٹ کریں۔'
-              : 'This version of Sajda is no longer supported. Update from Google Play to continue.')
-        : retry
-        ? (isUrdu
-              ? 'ہم تازہ ترین ورژن کی تصدیق نہیں کر سکے۔ اپنا انٹرنیٹ کنیکشن چیک کریں اور دوبارہ کوشش کریں۔'
-              : "We couldn't verify the latest app version. Check your connection and try again.")
-        : (isUrdu
-              ? 'براہ کرم انتظار کریں، ہم آپ کے ورژن کی جانچ کر رہے ہیں۔'
-              : 'Please wait while we check your app version.');
+
+    final String body;
+    if (required && notYetAvailable) {
+      body = isUrdu
+          ? 'مطلوبہ اپ ڈیٹ ابھی Google Play پر دستیاب نہیں ہے۔ چند منٹ بعد دوبارہ چیک کریں۔'
+          : 'The required update is not available on Google Play yet. Please check again in a few minutes.';
+    } else if (required && playCancelled) {
+      body = isUrdu
+          ? 'اپ ڈیٹ منسوخ ہو گیا۔ جاری رکھنے کے لیے دوبارہ کوشش کریں۔'
+          : 'The update was cancelled. Try again to continue using Sajda.';
+    } else if (required && playFailed) {
+      body = isUrdu
+          ? 'Google Play اپ ڈیٹ شروع نہیں کر سکا۔ دوبارہ کوشش کریں، یا پلے اسٹور سے اپ ڈیٹ کریں۔'
+          : "Google Play couldn't start the update. Try again, or update from the Play Store.";
+    } else if (required) {
+      body = isUrdu
+          ? 'اسے جاری رکھنے کے لیے یہ اپ ڈیٹ ضروری ہے۔ Google Play سے سجدہ کا تازہ ترین ورژن انسٹال کریں۔'
+          : 'This update is required to keep using Sajda. Install the latest version from Google Play to continue.';
+    } else if (retry) {
+      body = isUrdu
+          ? 'ہم تازہ ترین ورژن کی تصدیق نہیں کر سکے۔ اپنا انٹرنیٹ کنیکشن چیک کریں اور دوبارہ کوشش کریں۔'
+          : "We couldn't verify the latest app version. Check your connection and try again.";
+    } else {
+      body = isUrdu
+          ? 'براہ کرم انتظار کریں، ہم آپ کے ورژن کی جانچ کر رہے ہیں۔'
+          : 'Please wait while we check your app version.';
+    }
+
     final icon = required
         ? Icons.system_update_rounded
         : retry
         ? Icons.cloud_off_rounded
         : Icons.shield_outlined;
+
+    // Version chip: name + integer build. versionCode is the authority;
+    // versionName is display-only.
+    final installedName = service.currentVersion;
+    final installedCode = service.installedVersionCode;
+    final requiredLabel = service.requiredVersionLabel;
+    final latestName = service.latestVersion;
+    final showLatest =
+        required &&
+        latestName.isNotEmpty &&
+        !requiredLabel.contains(latestName);
+
+    final showStoreError = actionError != null;
+    final showPlayNote = required && (playCancelled || playFailed);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 30, 24, 26),
@@ -178,7 +232,19 @@ class _GateCard extends StatelessWidget {
                 end: Alignment.bottomRight,
               ),
             ),
-            child: Icon(icon, color: Colors.white, size: 36),
+            child: ClipOval(
+              child: required
+                  ? Image.asset(
+                      'assets/app_logo.png',
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Icon(
+                        icon,
+                        color: Colors.white,
+                        size: 36,
+                      ),
+                    )
+                  : Icon(icon, color: Colors.white, size: 36),
+            ),
           ),
           const SizedBox(height: 18),
           Text(
@@ -200,7 +266,7 @@ class _GateCard extends StatelessWidget {
               color: theme.textTheme.bodySmall?.color,
             ),
           ),
-          if (required && service.currentVersion != null) ...[
+          if (required && installedName != null && requiredLabel.isNotEmpty) ...[
             const SizedBox(height: 18),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -209,9 +275,16 @@ class _GateCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Text(
-                isUrdu
-                    ? 'آپ کا ورژن: ${service.currentVersion}\nضروری ورژن: ${service.requiredVersion}'
-                    : 'Your version: ${service.currentVersion}\nRequired: ${service.requiredVersion}',
+                [
+                  isUrdu
+                      ? 'آپ کا ورژن: $installedName${installedCode != null ? ' (build $installedCode)' : ''}'
+                      : 'Your version: $installedName${installedCode != null ? ' (build $installedCode)' : ''}',
+                  isUrdu ? 'مطلوبہ: $requiredLabel' : 'Required: $requiredLabel',
+                  if (showLatest)
+                    isUrdu
+                        ? 'تازہ ترین: $latestName'
+                        : 'Latest: $latestName',
+                ].join('\n'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 13,
@@ -249,10 +322,29 @@ class _GateCard extends StatelessWidget {
               ),
             ),
           ],
-          if (storeError != null) ...[
+          if (showPlayNote) ...[
             const SizedBox(height: 12),
             Text(
-              storeError!,
+              playCancelled
+                  ? (isUrdu
+                        ? 'اپ ڈیٹ ابھی تک مکمل نہیں ہوا۔'
+                        : 'The update has not been completed yet.')
+                  : (isUrdu
+                        ? 'اپ ڈیٹ شروع نہیں ہو سکا۔'
+                        : 'The update could not be started.'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12.5,
+                height: 1.45,
+                fontWeight: FontWeight.w600,
+                color: AppColors.danger,
+              ),
+            ),
+          ],
+          if (showStoreError) ...[
+            const SizedBox(height: 12),
+            Text(
+              actionError!,
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 12.5,
@@ -263,7 +355,45 @@ class _GateCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 22),
-          if (required) ...[
+          if (required && notYetAvailable) ...[
+            // Play has no eligible update yet: Retry only. Never pretend an
+            // install has started.
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: busy ? null : onRetry,
+                icon: busy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.refresh_rounded),
+                label: Text(
+                  isUrdu ? 'دوبارہ کوشش کریں' : 'Retry',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: AppColors.primary.withValues(
+                    alpha: 0.55,
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  elevation: 0,
+                ),
+              ),
+            ),
+          ] else if (required) ...[
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
@@ -340,7 +470,7 @@ class _GateCard extends StatelessWidget {
               height: 34,
               child: CircularProgressIndicator(strokeWidth: 3),
             ),
-          if (required) ...[
+          if (required && !notYetAvailable) ...[
             const SizedBox(height: 10),
             TextButton(
               onPressed: busy ? null : onRetry,

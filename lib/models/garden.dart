@@ -563,7 +563,13 @@ class GardenSceneData {
     required this.stage,
   });
 
-  factory GardenSceneData.fromSave(GardenSave save, GardenWorld world) {
+  /// [streakOverride] lets the caller supply the LIVE streak when it is
+  /// fresher than the stored copy, so fireflies never render stale.
+  factory GardenSceneData.fromSave(
+    GardenSave save,
+    GardenWorld world, {
+    int? streakOverride,
+  }) {
     final completed = save.isCompleted(world.id);
     final progress = completed
         ? GardenProgress(
@@ -574,7 +580,9 @@ class GardenSceneData {
           )
         : save.progressOf(world.id);
     final active = save.activeWorldId == world.id;
-    final fireflies = active ? gardenFireflies(save.currentStreak) : 0;
+    final fireflies = active
+        ? gardenFireflies(streakOverride ?? save.currentStreak)
+        : 0;
     final fraction = world.progressOf(progress);
     return GardenSceneData(
       worldId: world.id,

@@ -94,6 +94,9 @@ class AdService with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
 
     try {
+      await MobileAds.instance.updateRequestConfiguration(
+        RequestConfiguration(maxAdContentRating: MaxAdContentRating.pg),
+      );
       final InitializationStatus status = await MobileAds.instance.initialize();
       _logAdapterStatus(status);
       metrics.log(

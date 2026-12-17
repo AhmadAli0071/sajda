@@ -242,11 +242,18 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
   void _handleLink(String link) {
     // Firebase magic link (passwordless sign-in) takes priority â€” it can
     // arrive while the user is anywhere in the app.
+    // Read the gate state once so every branch behaves consistently: while a
+    // mandatory update gate is active, no normal navigation may start.
+    final gated = !_versionCheck.canEnterApp;
     if (FirebaseAuthService.instance.isSignInLink(link)) {
-      _handleMagicLink(link);
+      // Magic-link sign-in may complete while gated — it only establishes
+      // identity state and never pushes routes above the gate.
+      _handleMagicLink(link, gated: gated);
       return;
     }
-    if (!_versionCheck.canEnterApp) return;
+    // Restore links and group invites are dropped while gated: normal app
+    // navigation must not start above an active mandatory policy.
+    if (gated) return;
     final restore = DeepLinkService.instance.restoreFromLink(link);
     if (restore != null) {
       _handleRestoreLink(restore);
@@ -270,8 +277,10 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
 
   /// Completes magic-link sign-in, exchanges the Firebase ID token on our
   /// backend (binding streak data to the verified identity) and boots the
-  /// streak state.
-  Future<void> _handleMagicLink(String link) async {
+  /// streak state. Never navigates: while [gated] (or if the gate activates
+  /// during the exchange) only the session persists — the root keeps showing
+  /// UpdateGateScreen and no normal route is pushed.
+  Future<void> _handleMagicLink(String link, {required bool gated}) async {
     if (_handlingAuthLink) return;
     _handlingAuthLink = true;
     String? error;
@@ -300,6 +309,21 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
       unawaited(context.read<StreakState>().initialize());
     }
     if (mounted) {
+      // While the mandatory gate owns the root, never claim full access —
+      // the sign-in persists only for after the update.
+      if (error == null && (gated || !_versionCheck.canEnterApp)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              app.t(
+                'Signed in — update the app to continue.',
+                'ڈاکھل ہو گیا — جاری رکھنے کے لیے ایپ اپ ڈیٹ کریں۔',
+              ),
+            ),
+          ),
+        );
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
