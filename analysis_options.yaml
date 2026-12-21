@@ -12,6 +12,8 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+    # Vendored facebook_audience_network (AGP 9 patch) — upstream style lints.
+    - third_party/**
 include: package:flutter_lints/flutter.yaml
 
 linter:
