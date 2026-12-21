@@ -1006,10 +1006,16 @@ def phase_timezones(ctx):
                active_day(NYC), group_info(data).get("dateKey"))
         res.eq("timezone", "New York group requires every backdated member",
                len(ny_group.everyone), (data.get("today") or {}).get("required"))
-        res.eq("timezone", "New York group day completes", True,
-               (data.get("today") or {}).get("isGroupDayComplete"))
-        res.eq("timezone", "New York group streak is 1", 1,
-               group_info(data).get("currentStreak"))
+        if local_minutes(NYC) < GRACE_MINUTES:
+            res.skip("timezone", "New York group day completes",
+                     "grace window: non-isha ticks land on the new day, not the active day")
+            res.skip("timezone", "New York group streak is 1",
+                     "grace window: the active day cannot complete while ticks split across days")
+        else:
+            res.eq("timezone", "New York group day completes", True,
+                   (data.get("today") or {}).get("isGroupDayComplete"))
+            res.eq("timezone", "New York group streak is 1", 1,
+                   group_info(data).get("currentStreak"))
     else:
         res.skip("timezone", "New York active day", "tzdata unavailable")
 
