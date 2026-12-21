@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:facebook_audience_network/facebook_audience_network.dart';
 import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
@@ -10,8 +11,10 @@ import 'ad_metrics.dart';
 /// Single source of truth for all advertising in the app.
 ///
 /// Design goals:
-///  * AdMob is the only entry point; Meta Audience Network participates as a
-///    bidding demand source through the `gma_mediation_meta` adapter.
+///  * [AdConfig.useMetaAds] picks the backend: Meta Audience Network
+///    DIRECT via `facebook_audience_network` (current), or AdMob mediation
+///    with Meta as a bidding demand source through `gma_mediation_meta`.
+///    Every public method branches internally so call sites never care.
 ///  * Never interrupt prayer, Quran/radio playback, or setup flows — callers
 ///    register a [suppressChecker] that returns true to block an ad.
 ///  * Robust lifecycle: preload, retry with backoff, dispose, no leaks.
@@ -47,6 +50,13 @@ class AdService with WidgetsBindingObserver {
   /// backoff so an unfillable unit cannot spam requests all session.
   int _interstitialFailures = 0;
 
+  // ── Meta direct-SDK interstitial state (AdConfig.useMetaAds) ──
+  /// True between the Meta LOADED callback and an accepted show.
+  bool _metaInterstitialLoaded = false;
+  /// True between an accepted show and the DISMISSED callback — blocks a
+  /// double-show and a preload racing the fullscreen ad.
+  bool _metaInterstitialShowing = false;
+
   // ── Rewarded state ──
   RewardedAd? _rewarded;
   bool _rewardedLoading = false;
@@ -65,7 +75,9 @@ class AdService with WidgetsBindingObserver {
   final Map<String, _BannerSlot> _bannerSlots = <String, _BannerSlot>{};
 
   bool get isInitialized => _initialized;
-  bool get isInterstitialReady => _interstitial != null;
+  bool get isInterstitialReady => AdConfig.useMetaAds
+      ? _metaInterstitialLoaded
+      : _interstitial != null;
   bool get isRewardedReady => _rewarded != null;
 
   /// True while running under `flutter test`. The AdMob platform channel is
@@ -78,10 +90,10 @@ class AdService with WidgetsBindingObserver {
   /// [init] guarantees the SDK is ready before any ad is requested.
   Future<void>? _initFuture;
 
-  /// Initialize the Google Mobile Ads SDK, gather UMP consent (best-effort),
-  /// then preload the formats used across the app. Non-blocking and safe to
-  /// call before runApp — failures never crash the app. Idempotent: repeated
-  /// calls return the same in-flight/completed future.
+  /// Initialize the selected ad SDK, gather UMP consent (AdMob only,
+  /// best-effort), then preload the formats used across the app. Non-blocking
+  /// and safe to call before runApp — failures never crash the app.
+  /// Idempotent: repeated calls return the same in-flight/completed future.
   Future<void> init() {
     if (!AdConfig.adsEnabled || _runningUnderTest) return Future.value();
     if (_initFuture != null) return _initFuture!;
@@ -92,6 +104,26 @@ class AdService with WidgetsBindingObserver {
   Future<void> _doInit() async {
     _initialized = true;
     WidgetsBinding.instance.addObserver(this);
+
+    if (AdConfig.useMetaAds) {
+      // Meta direct SDK: no MobileAds, no UMP consent (Google-specific),
+      // no mediation adapter status — one init call, then preload.
+      try {
+        final bool? ok = await FacebookAudienceNetwork.init();
+        metrics.log('init_ok', fields: <String, Object?>{
+          'network': 'meta',
+          'result': ok,
+          'test_ads': AdConfig.useTestAds,
+        });
+      } catch (e) {
+        metrics.log('init_fail',
+            fields: <String, Object?>{'network': 'meta', 'err': e.toString()});
+        return;
+      }
+      _consentReady = true; // consent is handled outside this SDK path
+      unawaited(_preloadAll());
+      return;
+    }
 
     try {
       await MobileAds.instance.updateRequestConfiguration(
@@ -194,6 +226,7 @@ class AdService with WidgetsBindingObserver {
   /// Preload an interstitial if cooldown allows. Safe to call repeatedly.
   Future<void> preloadInterstitial() async {
     if (!AdConfig.adsEnabled || !_initialized) return;
+    if (AdConfig.useMetaAds) return _preloadMetaInterstitial();
     if (_interstitialLoading || _interstitial != null) {
       metrics.log(
         'interstitial_load_skip',
@@ -272,6 +305,108 @@ class AdService with WidgetsBindingObserver {
     unawaited(Future<void>.delayed(delay, preloadInterstitial));
   }
 
+  // ── Interstitial — Meta direct SDK (AdConfig.useMetaAds) ────────────────
+
+  /// Meta keeps a single static interstitial on the native side, so "loaded"
+  /// is a bool rather than an object. The listener stays registered for the
+  /// session and drives load/show state for every subsequent cycle.
+  Future<void> _preloadMetaInterstitial() async {
+    if (_interstitialLoading || _metaInterstitialLoaded ||
+        _metaInterstitialShowing) {
+      metrics.log(
+        'interstitial_load_skip',
+        fields: <String, Object?>{
+          'reason': _interstitialLoading
+              ? 'in_flight'
+              : (_metaInterstitialShowing ? 'showing' : 'already_loaded'),
+        },
+      );
+      return;
+    }
+    final now = DateTime.now();
+    if (now.difference(_lastInterstitialLoad) < AdConfig.loadCooldown) {
+      metrics.log(
+        'interstitial_load_skip',
+        fields: <String, Object?>{'reason': 'load_cooldown'},
+      );
+      return;
+    }
+    _lastInterstitialLoad = now;
+    _interstitialLoading = true;
+    metrics.log(
+      'interstitial_load_start',
+      fields: <String, Object?>{
+        'unit': AdConfig.metaInterstitialPlacementRef,
+        'network': 'meta',
+      },
+    );
+    try {
+      final bool? started = await FacebookAudienceNetwork.loadInterstitialAd(
+        placementId: AdConfig.metaInterstitialPlacementRef,
+        listener: _onMetaInterstitialEvent,
+      );
+      if (started == false && _interstitialLoading) {
+        // Native refused to even start the load (rare — exception path).
+        _interstitialLoading = false;
+        _interstitialFailures++;
+        metrics.log(
+          'interstitial_load_fail',
+          fields: <String, Object?>{
+            'network': 'meta',
+            'msg': 'start_refused',
+            'attempt': _interstitialFailures,
+          },
+        );
+        _scheduleInterstitialRetry();
+      }
+      // LOADED / ERROR arrive async through [_onMetaInterstitialEvent].
+    } catch (e) {
+      _interstitialLoading = false;
+      _interstitialFailures++;
+      metrics.log('interstitial_load_throw',
+          fields: <String, Object?>{'err': e.toString()});
+      _scheduleInterstitialRetry();
+    }
+  }
+
+  /// Single listener for every Meta interstitial event (registered on each
+  /// load; the package keeps one static listener — exactly our one-ad model).
+  void _onMetaInterstitialEvent(InterstitialAdResult result, dynamic data) {
+    switch (result) {
+      case InterstitialAdResult.LOADED:
+        _interstitialLoading = false;
+        _metaInterstitialLoaded = true;
+        _interstitialFailures = 0;
+        metrics.log('interstitial_load_ok');
+      case InterstitialAdResult.ERROR:
+        _interstitialLoading = false;
+        _metaInterstitialLoaded = false;
+        _interstitialFailures++;
+        metrics.log(
+          'interstitial_load_fail',
+          fields: <String, Object?>{
+            'network': 'meta',
+            'code': data is Map ? data['error_code'] : null,
+            'msg': data is Map ? data['error_message'] : '$data',
+            'attempt': _interstitialFailures,
+          },
+        );
+        _scheduleInterstitialRetry();
+      case InterstitialAdResult.DISPLAYED:
+        metrics.log('interstitial_shown');
+      case InterstitialAdResult.LOGGING_IMPRESSION:
+        metrics.log('interstitial_impression');
+      case InterstitialAdResult.CLICKED:
+        metrics.log('interstitial_click');
+      case InterstitialAdResult.DISMISSED:
+        _metaInterstitialShowing = false;
+        _metaInterstitialLoaded = false;
+        metrics.log('interstitial_dismissed');
+        // User is back — warm the next slot.
+        unawaited(preloadInterstitial());
+    }
+  }
+
   /// Show an interstitial if one is ready, not suppressed, and cooldown has
   /// elapsed. Returns true when the ad was accepted for display.
   ///
@@ -303,11 +438,52 @@ class AdService with WidgetsBindingObserver {
       );
       return false;
     }
-    if (_interstitial == null) {
+    if (_interstitial == null && !AdConfig.useMetaAds) {
       metrics.log('interstitial_show_skip',
           fields: <String, Object?>{'reason': 'not_loaded', 'source': source});
       unawaited(preloadInterstitial());
       return false;
+    }
+
+    if (AdConfig.useMetaAds) {
+      if (!_metaInterstitialLoaded || _metaInterstitialShowing) {
+        metrics.log(
+          'interstitial_show_skip',
+          fields: <String, Object?>{
+            'reason':
+                _metaInterstitialShowing ? 'showing' : 'not_loaded',
+            'source': source,
+          },
+        );
+        unawaited(preloadInterstitial());
+        return false;
+      }
+      metrics.log('interstitial_show_attempt',
+          fields: <String, Object?>{'source': source, 'network': 'meta'});
+      try {
+        final bool? shown =
+            await FacebookAudienceNetwork.showInterstitialAd(delay: 0);
+        if (shown == true) {
+          _lastInterstitial = DateTime.now();
+          _metaInterstitialLoaded = false;
+          _metaInterstitialShowing = true;
+          metrics.log('interstitial_show_accepted',
+              fields: <String, Object?>{'source': source});
+          // DISMISSED (via the listener) reloads the next one.
+          return true;
+        }
+        // Native said no (invalidated / never loaded) — do NOT burn cooldown.
+        metrics.log('interstitial_show_fail',
+            fields: <String, Object?>{'source': source, 'msg': 'refused'});
+        _metaInterstitialLoaded = false;
+        unawaited(preloadInterstitial());
+        return false;
+      } catch (e) {
+        metrics.log('interstitial_show_error',
+            fields: <String, Object?>{'err': e.toString()});
+        unawaited(preloadInterstitial());
+        return false;
+      }
     }
 
     final InterstitialAd ad = _interstitial!;
@@ -373,6 +549,7 @@ class AdService with WidgetsBindingObserver {
 
   Future<void> preloadRewarded() async {
     if (!AdConfig.adsEnabled || !_initialized) return;
+    if (AdConfig.useMetaAds) return; // AdMob-only format in this build
     if (_rewardedLoading || _rewarded != null) return;
     final now = DateTime.now();
     if (now.difference(_lastRewardedLoad) < AdConfig.loadCooldown) return;
@@ -420,6 +597,7 @@ class AdService with WidgetsBindingObserver {
     required void Function(RewardItem reward) onReward,
   }) async {
     if (!AdConfig.adsEnabled || _suppressed) return false;
+    if (AdConfig.useMetaAds) return false; // AdMob-only format in this build
     if (_rewarded == null) {
       unawaited(preloadRewarded());
       return false;
@@ -462,6 +640,7 @@ class AdService with WidgetsBindingObserver {
 
   Future<void> preloadAppOpen() async {
     if (!AdConfig.adsEnabled || !_initialized) return;
+    if (AdConfig.useMetaAds) return; // AdMob-only format in this build
     if (_appOpenLoading || _appOpen != null) return;
     _appOpenLoading = true;
     try {
@@ -496,6 +675,7 @@ class AdService with WidgetsBindingObserver {
   /// Show an app-open ad on cold start if available and not suppressed.
   Future<bool> showAppOpenIfAvailable() async {
     if (!AdConfig.adsEnabled || _suppressed) return false;
+    if (AdConfig.useMetaAds) return false; // AdMob-only format in this build
     final now = DateTime.now();
     if (now.difference(_lastAppOpen) < AdConfig.interstitialCooldown) {
       return false;
@@ -697,7 +877,13 @@ class AdService with WidgetsBindingObserver {
 
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _interstitial?.dispose();
+    if (AdConfig.useMetaAds) {
+      unawaited(FacebookAudienceNetwork.destroyInterstitialAd());
+      _metaInterstitialLoaded = false;
+      _metaInterstitialShowing = false;
+    } else {
+      _interstitial?.dispose();
+    }
     _rewarded?.dispose();
     _appOpen?.dispose();
     _interstitial = null;

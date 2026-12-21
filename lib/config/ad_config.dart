@@ -1,9 +1,11 @@
 /// Centralized advertising configuration for the Sajda app.
 ///
-/// Architecture: Google AdMob Mediation with Meta Audience Network as a
-/// bidding demand source. All ad requests go through the Google Mobile Ads
-/// SDK (`google_mobile_ads`); Meta participates via the
-/// `gma_mediation_meta` adapter. There is NO direct Meta SDK usage.
+/// Architecture: [useMetaAds] selects the backend —
+///  * `true` (CURRENT): Meta Audience Network DIRECT via the
+///    `facebook_audience_network` SDK. Google Mobile Ads is not initialized.
+///  * `false`: Google AdMob mediation with Meta Audience Network as a
+///    bidding demand source through the `gma_mediation_meta` adapter.
+///    All ad requests go through the Google Mobile Ads SDK.
 ///
 /// ── IMPORTANT (read before shipping) ─────────────────────────────────────
 /// [useTestAds] == false uses the production ad unit IDs below. Google's
@@ -16,8 +18,15 @@ class AdConfig {
   /// Master switch. Flip to `false` to disable every ad call (kill switch).
   static const bool adsEnabled = true;
 
+  /// Ad backend switch.
+  /// `true`  = Meta Audience Network direct SDK (facebook_audience_network).
+  /// `false` = AdMob (Google Mobile Ads + Meta mediation adapter).
+  /// Flip to roll back — all AdMob code paths stay intact.
+  static const bool useMetaAds = true;
+
   /// When true, Google's official TEST ad unit IDs are used and real ads are
-  /// never requested (safe to click).
+  /// never requested (safe to click). Also passes a testingId to Meta so its
+  /// direct SDK serves test fills.
   ///
   /// >>> LIVE MODE ON (flipped Dec 2026): Banner + Interstitial serve real
   /// ads. App Open + Rewarded have no prod unit IDs yet, so they fall back
@@ -33,10 +42,11 @@ class AdConfig {
   /// Declared in AndroidManifest.xml as `com.facebook.sdk.ApplicationId`.
   static const String metaAppId = '1051048507964609';
 
-  // ── Meta Audience Network placement IDs (REFERENCE ONLY) ────────────────
-  // These are NOT used in code. With AdMob mediation, Meta placement IDs are
-  // mapped inside the AdMob dashboard (Mediation group → Add ad source →
-  // Meta Audience Network). Recorded here only for your reference.
+  // ── Meta Audience Network placement IDs ──────────────────────────────────
+  // Used DIRECTLY by the app when [useMetaAds] is true (direct SDK).
+  // When [useMetaAds] is false they are NOT used in code — with AdMob
+  // mediation, Meta placement IDs are mapped inside the AdMob dashboard
+  // (Mediation group → Add ad source → Meta Audience Network).
   static const String metaBannerPlacementRef =
       '1051048507964609_1051048664631260';
   static const String metaInterstitialPlacementRef =

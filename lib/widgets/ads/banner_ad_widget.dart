@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:facebook_audience_network/facebook_audience_network.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
@@ -9,12 +10,17 @@ import '../../services/ad_service.dart';
 
 /// A self-contained banner-ad tile.
 ///
-/// Acquires a banner from [AdService] for its [slot] and renders it inside an
-/// [AdWidget]. Handles loading / empty / error states gracefully. When ads are
-/// disabled or no ad fills, it renders nothing (zero footprint) so the UI is
-/// never broken.
+/// AdMob path: acquires a banner from [AdService] for its [slot] and renders
+/// it inside an [AdWidget]. Handles loading / empty / error states
+/// gracefully. When ads are disabled or no ad fills, it renders nothing
+/// (zero footprint) so the UI is never broken.
 ///
-/// Two things make this cheap instead of wasteful:
+/// Meta path ([AdConfig.useMetaAds]): renders [FacebookBannerAd] directly —
+/// the Meta widget loads itself on mount, so there is no acquire/release
+/// cycle; the same visibility gate still prevents hidden tabs from paying
+/// for a request.
+///
+/// Two things make the AdMob path cheap instead of wasteful:
 ///
 ///  * **It only loads while visible.** [MainShell] is an `IndexedStack`, so
 ///    every tab is built and laid out at startup. Depending on
@@ -50,12 +56,19 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
   bool _failed = false;
   bool _requested = false;
 
+  // Meta path state: the FacebookBannerAd widget loads on mount and reports
+  // through its listener; there is no AdService slot to own.
+  bool _metaLoaded = false;
+  bool _metaFailed = false;
+
   @override
   void dispose() {
     // Deliberately NOT disposing the ad — see the class docs. AdService
     // releases it after a short grace period so a re-mount can still reuse
     // it, and destroys it for good if nobody comes back.
-    if (_requested) AdService.instance.releaseBanner(widget.slot);
+    if (_requested && !AdConfig.useMetaAds) {
+      AdService.instance.releaseBanner(widget.slot);
+    }
     super.dispose();
   }
 
@@ -65,6 +78,11 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
     // moment IndexedStack selects/deselects our tab. It must be read during
     // build for the dependency to register.
     final bool visible = Visibility.of(context);
+
+    if (AdConfig.useMetaAds) {
+      return _buildMeta(visible);
+    }
+
     if (visible && !_requested && AdConfig.adsEnabled) {
       _requested = true;
       _loading = true;
@@ -105,6 +123,89 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
       ),
     );
   }
+
+  // ── Meta direct-SDK path (AdConfig.useMetaAds) ──────────────────────────
+
+  Widget _buildMeta(bool visible) {
+    if (visible && !_requested && AdConfig.adsEnabled) {
+      _requested = true;
+    }
+    if (!_requested) {
+      // Hidden tab: render nothing so IndexedStack pre-building never pays.
+      return const SizedBox.shrink();
+    }
+    if (_metaFailed) {
+      return const SizedBox.shrink();
+    }
+
+    // Reserve height up front (the Meta view grows in at 0.5px internally
+    // until LOADED — the fixed box keeps the layout stable).
+    return Padding(
+      padding: widget.margin,
+      child: Center(
+        child: SizedBox(
+          width: BannerSize.STANDARD.width.toDouble(),
+          height: BannerSize.STANDARD.height.toDouble(),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              FacebookBannerAd(
+                placementId: AdConfig.metaBannerPlacementRef,
+                bannerSize: BannerSize.STANDARD,
+                listener: _onMetaBannerEvent,
+              ),
+              if (!_metaLoaded)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _onMetaBannerEvent(BannerAdResult result, dynamic data) {
+    if (!mounted) return;
+    switch (result) {
+      case BannerAdResult.LOADED:
+        AdMetrics.instance.log(
+          'banner_load_ok',
+          fields: <String, Object?>{'slot': widget.slot, 'network': 'meta'},
+        );
+        setState(() {
+          _metaLoaded = true;
+          _metaFailed = false;
+        });
+      case BannerAdResult.ERROR:
+        AdMetrics.instance.log(
+          'banner_load_fail',
+          fields: <String, Object?>{
+            'slot': widget.slot,
+            'network': 'meta',
+            'msg': '$data',
+          },
+        );
+        setState(() {
+          _metaFailed = true;
+          _metaLoaded = false;
+        });
+      case BannerAdResult.LOGGING_IMPRESSION:
+        AdMetrics.instance.log(
+          'banner_impression',
+          fields: <String, Object?>{'slot': widget.slot, 'network': 'meta'},
+        );
+      case BannerAdResult.CLICKED:
+        AdMetrics.instance.log(
+          'banner_click',
+          fields: <String, Object?>{'slot': widget.slot, 'network': 'meta'},
+        );
+    }
+  }
+
+  // ── AdMob path ──────────────────────────────────────────────────────────
 
   Future<void> _acquire() async {
     final BannerAd? banner = await AdService.instance.acquireBanner(

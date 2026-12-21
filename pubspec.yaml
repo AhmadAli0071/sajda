@@ -46,6 +46,7 @@ dependencies:
   google_mobile_ads: ^9.2.0
   gma_mediation_meta: ^1.7.2
   in_app_update: ^5.0.0
+  facebook_audience_network: ^1.0.1
 
 dev_dependencies:
   flutter_test:
