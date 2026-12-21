@@ -404,18 +404,17 @@ const syncDayComplete = async (Model, filter) => {
 const needsDaySync = (row) =>
   !!row && ((row.completedCount || 0) >= PRAYERS_TOTAL || row.isDayComplete === true);
 
-// Checks ALL eligible active members (ghosts excluded — Fix 2a) and —
+// Checks EVERY active member required today (grace-protected excluded —
+// they cannot tick, so requiring them would never complete) and —
 // only when everyone required is 5/5 — flips the summary COMPLETE exactly
 // once (atomic conditional update).
 const maybeCompleteGroupDay = async (group, dateKey, actor, fajrMinutes) => {
   const members = await GroupMember.find({
     groupId: group.groupId, status: 'active', effectiveFromDate: { $lte: dateKey },
   }).select('userId effectiveFromDate').lean();
-  // Ghost exclusion: members with 0 activity for 3+ days don't block.
-  const eligible = await ghostFreeMembers(group.groupId, dateKey, members);
   // Grace Mode: protected members don't block the group day (privately).
-  const graceSet = await graceActiveSet(dateKey, eligible.map((m) => m.userId));
-  const required = eligible.filter((m) => !graceSet.has(String(m.userId)));
+  const graceSet = await graceActiveSet(dateKey, members.map((m) => m.userId));
+  const required = members.filter((m) => !graceSet.has(String(m.userId)));
   if (required.length === 0) return false;
   const rows = await GroupDailyProgress.find({ groupId: group.groupId, dateKey, eligible: true })
     .select('userId isDayComplete').lean();
@@ -620,8 +619,8 @@ export const completePrayer = async (req, res, next) => {
           }
           if (dayCompleted) {
             // Only members who actually finished their own 5/5 celebrate —
-            // ghosts, Grace-Mode and behind members are excluded from the
-            // group gate, so "day complete" must never reach non-completers.
+            // Grace-Mode and new joiners sit outside the gate, so "day
+            // complete" must never reach someone who did not complete.
             const doneRows = await GroupDailyProgress.find({
               groupId: group.groupId, dateKey: gKey, isDayComplete: true,
             }).select('userId').lean();
@@ -931,8 +930,10 @@ export const getMyGroups = async (req, res, next) => {
         }),
         GroupDailySummary.findOne({ groupId: g.groupId, dateKey: gKey }).select('isGroupDayComplete shielded').lean(),
       ]);
-      // Ghost exclusion (Fix 2a): required count excludes 3-day ghosts.
-      const requiredToday = (await ghostFreeMembers(g.groupId, gKey, allRequired)).length;
+      // Match the completion gate: every required member minus Grace Mode.
+      const graceSet = await graceActiveSet(gKey, allRequired.map((m) => m.userId));
+      const requiredToday = allRequired
+        .filter((m) => !graceSet.has(String(m.userId))).length;
       return {
         groupId: g.groupId,
         name: g.name,
@@ -1039,20 +1040,16 @@ export const getGroupDashboard = async (req, res, next) => {
     ]);
     const rowByUser = new Map(rows.map((r) => [String(r.userId), r]));
     const eligibleMembers = members.filter((m) => isMemberEligibleOn(m, gKey));
-    // Ghost exclusion (Fix 2a): members with 0 activity for 3+ days are
-    // excluded from today's requirement (and flagged in the payload).
     // Grace Mode: protected members are excluded from the requirement too,
     // SILENTLY (no grace field is ever sent — they read as "not required").
     const graceSet = await graceActiveSet(gKey, eligibleMembers.map((m) => m.userId));
-    const activeRequired = (await ghostFreeMembers(groupId, gKey, eligibleMembers))
+    const activeRequired = eligibleMembers
       .filter((m) => !graceSet.has(String(m.userId)));
-    const activeIds = new Set(activeRequired.map((m) => String(m.userId)));
     const memberProgress = members
       .map((m) => {
         const row = rowByUser.get(String(m.userId));
         const isEligible = isMemberEligibleOn(m, gKey);
         const inGrace = graceSet.has(String(m.userId));
-        const excluded = isEligible && !activeIds.has(String(m.userId)) && !inGrace;
         return {
           userId: String(m.userId),
           displayName: m.displayName,
@@ -1060,11 +1057,11 @@ export const getGroupDashboard = async (req, res, next) => {
           // `eligible`/`required`: member is part of TODAY's group-day
           // requirement. New joiners count/display from day one but become
           // required only from the next day, so a late join never blocks
-          // an existing streak day. Ghosts are flagged, not hidden. Grace-
-          // protected members are simply not required (reason never sent).
+          // an existing streak day. Grace-protected members are simply not
+          // required (reason never sent).
           eligible: isEligible,
-          required: isEligible && !excluded && !inGrace,
-          excludedInactive: excluded,
+          required: isEligible && !inGrace,
+          excludedInactive: false,
           completedCount: row?.completedCount || 0,
           isDayComplete: !!row?.isDayComplete,
           // Per-prayer flags for the Prayer Circle bottom sheet.
@@ -1777,7 +1774,7 @@ export const getNotifications = async (req, res, next) => {
     const nameMap = new Map(groups.map((g) => [g.groupId, g.name]));
     const meId = new mongoose.Types.ObjectId(user.id);
     // "Group day complete" is a celebration for people who finished their
-    // OWN 5/5 — the group gate excludes ghosts/Grace/new joiners, so the
+    // OWN 5/5 — the group gate excludes Grace/new joiners, so the
     // bell must never show it to a member who was behind (mirrors the push).
     const doneDateKeys = await GroupDailyProgress.distinct('dateKey', {
       userId: meId, isDayComplete: true, groupId: { $in: groupIds },

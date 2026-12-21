@@ -287,9 +287,10 @@ export const graceModeDayKeys = (window, since = null) => {
 };
 
 // ─────────────────────────────────────────────────────────────────────────
-// GHOST-MEMBER EXCLUSION (Fix 2a) — a member with ZERO completed prayers
-// for GHOST_WINDOW_DAYS consecutive days no longer blocks the group day.
-// Any tick brings them back into the requirement immediately.
+// GHOST-MEMBER EXCLUSION — a member with ZERO completed prayers for
+// GHOST_WINDOW_DAYS consecutive days. Feeds ONLY the weekly shield's
+// required set; the day-completion gate itself requires every member.
+// Any tick brings them back into the shield's requirement immediately.
 // ─────────────────────────────────────────────────────────────────────────
 
 export const GHOST_WINDOW_DAYS = 3;

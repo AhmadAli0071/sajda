@@ -3,7 +3,7 @@
 
 Creates 10 tagged TEST- groups with fabricated users against a running
 Sajda backend, exercises every group-streak rule (day completion, join
-eligibility, ghost exclusion, weekly shield, grace/strict-day anchors,
+eligibility, idle-member blocking, weekly shield, grace/strict-day anchors,
 month history, timezone boundaries, nudges, join requests, management),
 verifies each result and prints a PASS/FAIL report.
 
@@ -815,29 +815,30 @@ def phase_streak_days(ctx):
 def phase_ghost(ctx):
     res = ctx.res
     group = ctx.groups[2]
-    owner, member_a, member_b, ghost = group.everyone
+    owner, member_a, member_b, idle = group.everyone
     for member in (owner, member_a, member_b):
         tick_all(ctx.api, member, 5)
 
     data = dashboard_data(dashboard(ctx.api, group.owner, group.group_id))
-    res.eq("ghost", "3-day idle member is dropped from required", 3,
+    res.eq("ghost", "idle member still counts towards required", 4,
            (data.get("today") or {}).get("required"))
-    res.eq("ghost", "remaining members still complete the day", True,
+    res.eq("ghost", "completed counts only the finishers", 3,
+           (data.get("today") or {}).get("completed"))
+    res.eq("ghost", "day does not complete while a member is behind", False,
            (data.get("today") or {}).get("isGroupDayComplete"))
-    ghost_row = next((m for m in data.get("members", [])
-                      if m.get("userId") == ghost.uid), None)
-    res.eq("ghost", "ghost row is flagged excludedInactive", True,
-           (ghost_row or {}).get("excludedInactive"))
-    res.eq("ghost", "ghost row is not required", False, (ghost_row or {}).get("required"))
-    res.eq("ghost", "ghost row stays eligible (counts, doesn't block)", True,
-           (ghost_row or {}).get("eligible"))
+    idle_row = next((m for m in data.get("members", [])
+                     if m.get("userId") == idle.uid), None)
+    res.eq("ghost", "idle row is never flagged excludedInactive", False,
+           (idle_row or {}).get("excludedInactive"))
+    res.eq("ghost", "idle row is required", True, (idle_row or {}).get("required"))
+    res.eq("ghost", "idle row stays eligible", True, (idle_row or {}).get("eligible"))
 
-    tick(ctx.api, ghost, "fajr")
+    tick_all(ctx.api, idle, 5)
     data = dashboard_data(dashboard(ctx.api, group.owner, group.group_id))
-    res.eq("ghost", "one tick brings the ghost back into the requirement", 4,
-           (data.get("today") or {}).get("required"))
-    res.eq("ghost", "already-complete day is not reverted by the return", True,
+    res.eq("ghost", "day completes once the last member finishes", True,
            (data.get("today") or {}).get("isGroupDayComplete"))
+    res.eq("ghost", "completed equals required", 4,
+           (data.get("today") or {}).get("completed"))
 
 
 def phase_shield(ctx):
@@ -1338,7 +1339,7 @@ def main():
     run_phase(ctx, "seed: backdate memberships", phase_backdate, needs_db=True)
     run_phase(ctx, "scenario: group day completion gating", phase_completion, needs_db=False)
     run_phase(ctx, "scenario: streak across days", phase_streak_days, needs_db=True)
-    run_phase(ctx, "scenario: ghost-member exclusion", phase_ghost)
+    run_phase(ctx, "scenario: idle member blocks the group day", phase_ghost)
     run_phase(ctx, "scenario: weekly shield saves a day", phase_shield, needs_db=True)
     run_phase(ctx, "scenario: one shield per week", phase_shield_limit, needs_db=True)
     run_phase(ctx, "scenario: new joiner counts from tomorrow", phase_new_joiner, needs_db=True)
