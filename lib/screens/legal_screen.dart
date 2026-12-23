@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -181,7 +182,18 @@ class LegalScreen extends StatelessWidget {
               children: [
                 Text(state.t('App Version', 'ایپ ورژن'), style: theme.textTheme.titleMedium),
                 const SizedBox(height: 6),
-                Text('Sajda: Daily Athan & Qibla v1.0.3', style: theme.textTheme.bodySmall),
+                // Live from PackageInfo so the label can never go stale
+                // (was hardcoded to v1.0.3).
+                FutureBuilder<PackageInfo>(
+                  future: PackageInfo.fromPlatform(),
+                  builder: (context, snap) {
+                    final info = snap.data;
+                    final label = info == null
+                        ? 'Sajda: Daily Athan & Qibla'
+                        : 'Sajda: Daily Athan & Qibla v${info.version} (${info.buildNumber})';
+                    return Text(label, style: theme.textTheme.bodySmall);
+                  },
+                ),
                 Text('Package: com.sajda.dataplus', style: theme.textTheme.bodySmall),
               ],
             ),
